@@ -8,10 +8,13 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Code2,
   Compass,
   Copy,
+  Download,
   ExternalLink,
   Flame,
   ListTree,
@@ -23,6 +26,7 @@ import {
   Terminal,
   Trash2,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { cancelRun, deleteRun, getRun, getRunReport, pauseRun, resumeRun } from '../../../lib/api';
 import { useRunEvents } from '../../../lib/useRunEvents';
@@ -43,6 +47,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
   const [copiedSpec, setCopiedSpec] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showBrowserStream, setShowBrowserStream] = useState(true);
 
   // Subscribe to live SSE events
   const liveState = useRunEvents(runId, initialData?.run);
@@ -93,6 +98,17 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
     navigator.clipboard.writeText(specCode);
     setCopiedSpec(true);
     setTimeout(() => setCopiedSpec(false), 2000);
+  };
+
+  const downloadSpec = () => {
+    if (!specCode) return;
+    const blob = new Blob([specCode], { type: 'text/typescript' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `regression-${runId.slice(0, 8)}.spec.ts`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handlePause = async () => {
@@ -310,31 +326,151 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
         ))}
       </div>
 
+      {/* 🎯 HERO RESULT CARD: Executive QA Bug Summary & 1-Click CI/CD Playwright Spec */}
+      {currentRun?.status === 'completed' && (
+        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border-2 border-gremlin-500/40 rounded-2xl p-6 shadow-2xl space-y-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/80">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono font-extrabold uppercase px-2.5 py-1 rounded bg-gremlin-500/20 text-gremlin-400 border border-gremlin-500/30 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Audit Otonom Selesai
+                </span>
+                <span className="text-xs text-slate-400 font-mono">
+                  {steps.length} langkah dievaluasi
+                </span>
+              </div>
+              <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
+                {findings.length > 0 ? (
+                  <>
+                    <span className="text-rose-400">🚨 Ditemukan {findings.length} Bug / Defect</span>
+                    <span className="text-sm font-normal text-slate-400">pada target web</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-emerald-400">✅ Web Bersih & Stabil</span>
+                    <span className="text-sm font-normal text-slate-400">— Tidak ada crash kritis terdeteksi</span>
+                  </>
+                )}
+              </h2>
+            </div>
+
+            {/* Quick 1-Click Action Buttons for CI/CD */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                onClick={copySpec}
+                disabled={!specCode}
+                className="px-4 py-2.5 rounded-xl bg-gremlin-500 hover:bg-gremlin-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg shadow-gremlin-500/20 transition cursor-pointer disabled:opacity-50"
+              >
+                {copiedSpec ? <Check className="w-4 h-4 text-slate-950" /> : <Copy className="w-4 h-4 text-slate-950" />}
+                <span>{copiedSpec ? 'Tersalin ke Clipboard!' : 'Salin Script Playwright (Siap CI/CD)'}</span>
+              </button>
+
+              <button
+                onClick={downloadSpec}
+                disabled={!specCode}
+                className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                title="Download file regression.spec.ts"
+              >
+                <Download className="w-4 h-4 text-sky-400" />
+                <span>Unduh .spec.ts</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Defect Preview Cards */}
+          {findings.length > 0 ? (
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                Daftar Bug yang Perlu Ditindaklanjuti:
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {findings.slice(0, 3).map((f: any, idx: number) => (
+                  <div
+                    key={f.id || idx}
+                    onClick={() => setActiveTab('findings')}
+                    className="p-3.5 rounded-xl bg-slate-950/70 border border-border hover:border-rose-500/40 cursor-pointer transition flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span
+                          className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded ${
+                            f.severity === 'CRITICAL'
+                              ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                              : f.severity === 'HIGH'
+                              ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                              : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                          }`}
+                        >
+                          {f.severity}
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-mono">Step #{f.stepNumber}</span>
+                      </div>
+                      <div className="font-bold text-xs text-slate-200 line-clamp-1">{f.title}</div>
+                      <p className="text-[11px] text-slate-400 line-clamp-2 mt-1">{f.description}</p>
+                    </div>
+                    <div className="text-[10px] text-rose-400 font-medium mt-2 flex items-center gap-1">
+                      <span>Lihat detail & fix ›</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/20 text-xs text-emerald-300">
+              💡 Tidak ditemukan uncaught JavaScript error, dead click, atau respons HTTP 500 selama sesi penjelajahan {steps.length} langkah ini.
+            </div>
+          )}
+
+          {/* Collapsible Toggle for Live Browser Stream to save vertical space */}
+          <div className="pt-2 flex items-center justify-between text-xs text-slate-400 border-t border-border/50">
+            <span>Rekaman layar browser sesi ini dapat dilihat di bawah.</span>
+            <button
+              type="button"
+              onClick={() => setShowBrowserStream(!showBrowserStream)}
+              className="text-gremlin-400 hover:text-gremlin-300 font-medium flex items-center gap-1 cursor-pointer"
+            >
+              {showBrowserStream ? (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" /> Sembunyikan Layar Browser
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5" /> Tampilkan Layar Browser
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Main 2-Column Split Layout */}
       {/* Kiri/Tengah: Layar Live Chromium + Card Bawah */}
       {/* Kanan: List Step dan Menu */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Kolom Kiri/Tengah (7 cols on lg, 8 cols on xl) */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-          {/* 1. Layar Live Chromium */}
-          <div>
-            <LiveBrowserView
-              runId={runId}
-              targetUrl={currentRun?.url || 'http://localhost:3002'}
-              currentUrl={currentRun?.url}
-              isRunning={isRunning}
-              isPaused={isPaused}
-              onPause={handlePause}
-              onResume={handleResume}
-              onManualAction={fetchFullReport}
-              onRequestLogin={() => setShowAuthModal(true)}
-              currentThought={currentThought}
-              latestScreenshotPath={latestScreenshotPath}
-              currentStep={steps.length}
-              maxSteps={currentRun?.maxSteps || 20}
-              viewport={currentRun?.viewport}
-            />
-          </div>
+          {/* 1. Layar Live Chromium (Collapsible saat selesai) */}
+          {showBrowserStream && (
+            <div>
+              <LiveBrowserView
+                runId={runId}
+                targetUrl={currentRun?.url || 'http://localhost:3002'}
+                currentUrl={currentRun?.url}
+                isRunning={isRunning}
+                isPaused={isPaused}
+                onPause={handlePause}
+                onResume={handleResume}
+                onManualAction={fetchFullReport}
+                onRequestLogin={() => setShowAuthModal(true)}
+                currentThought={currentThought}
+                latestScreenshotPath={latestScreenshotPath}
+                currentStep={steps.length}
+                maxSteps={currentRun?.maxSteps || 20}
+                viewport={currentRun?.viewport}
+              />
+            </div>
+          )}
 
           {/* 2. Bawah Layar Live: Card Detail, Metrik & Findings */}
           <div className="bg-card border border-border rounded-2xl p-6 shadow-xl space-y-6">

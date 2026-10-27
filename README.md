@@ -4,282 +4,356 @@
   <img src="./gremlin.jpeg" alt="Gremlin Autonomous AI Agent" width="640" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" />
 </p>
 
-**Gremlin** is an autonomous AI-powered exploratory and chaos testing agent designed for modern web applications. Powered by **Bun 1.4**, **Elysia.js**, **Playwright**, and **Next.js**, Gremlin combines multimodal visual reasoning, automated DOM exploration, and real-time chaos injection. It watches live Chromium execution, reasons about user actions using persona-driven prompts, executes interactions with virtual cursor animations, and synthesizes bugs with visual annotations and self-healing regression test suites.
+<p align="center">
+  <strong>Autonomous AI Quality Assurance & Chaos Engineering Agent for Modern Web Applications</strong><br />
+  <em>Watches live Chromium execution, reasons visually about user journeys, breaks edge cases, and writes production-ready Playwright regression tests.</em>
+</p>
+
+<p align="center">
+  <a href="#-kenapa-gremlin-ada-filosofi--value-proposition">Filosofi</a> •
+  <a href="#-meta-ai-model-suite-architecture">Meta AI Suite</a> •
+  <a href="#-end-to-end-execution-flow-the-life-of-a-run">Alur Eksekusi</a> •
+  <a href="#-arsitektur-dan-anatomi-seluruh-kode-codebase-anatomy">Anatomi Kode</a> •
+  <a href="#-3-path-authentication-architecture">Autentikasi</a> •
+  <a href="#-honest-scenario-planning--verdict-engine">Verdict Engine</a> •
+  <a href="#-quick-start">Quick Start</a>
+</p>
+
+---
+
+## 💡 Kenapa Gremlin Ada? (Filosofi & Value Proposition)
+
+### Masalah Nyata di Industri QA & Developer
+1. **Menulis Test E2E Manual Itu Lambat dan Mahal**: Developer dan QA menghabiskan puluhan jam menulis script Playwright/Cypress dari nol, mencari selector DOM, dan memelihara test yang rapuh (*flaky tests*).
+2. **Keterbatasan Monkey Testing Tradisional**: Fuzz testing atau random clicker tidak memahami konteks bisnis. Mereka hanya mengklik sembarangan tanpa tujuan logis (misalnya, tidak tahu cara mengisi form checkout atau mencari tombol diskon).
+3. **Jebakan "AI Show-off"**: Banyak aplikasi AI hanya menjadi tontonan *"live streaming clicker"* yang lambat dan membingungkan pengguna tanpa memberikan hasil konkret yang dapat langsung dipakai.
+
+### Solusi Gremlin: Dari Beban Manual Menjadi Hasil Nyata
+Gremlin bukan sekadar alat rekam klik. Gremlin adalah **rekan kerja QA otonom** dengan siklus nilai nyata:
+```
+[ Input URL ] ──▶ [ Autentikasi & Reconnaissance ] ──▶ [ Eksekusi ReAct Otonom ] ──▶ [ Hasil: Laporan Bug + Script Playwright ]
+```
+- **Bukan Sekadar Nonton**: Output utama Gremlin bukanlah layar streamingnya, melainkan **Executive Bug Report** (ringkasan defect kritis lengkap dengan bukti visual) dan **Executable Playwright Regression Spec** (`regression.spec.ts`) yang siap ditempel langsung ke pipeline CI/CD (GitHub Actions / GitLab CI).
+- **Kejujuran Pengujian (*Honest Verdicts*)**: Gremlin tidak memaksakan status lulus jika skenario terhalang. Jika ada bug atau state tidak terpenuhi, Gremlin memberikan status `failed` atau `inconclusive` disertai daftar kriteria verifikasi yang terlanggar.
 
 ---
 
 ## 🧠 Meta AI Model Suite Architecture
 
-Gremlin is built specifically to harness Meta's cutting-edge AI models for modern autonomous software engineering:
+Gremlin menggabungkan model fondasi Meta dengan engine automasi browser headless:
 
-| Meta Model | System Role | Capabilities & Responsibilities |
+| Model / Komponen | Peran Sistem | Tanggung Jawab & Kemampuan |
 |---|---|---|
-| **Meta Muse Spark** | **Vision & Action Strategist** | Performs initial application reconnaissance, formulates multi-phase test plans, and evaluates visual screenshots + interactive DOM trees to decide exploratory actions. Detects mobile layout shifts and UI element clipping. |
-| **Meta Muse Code** | **Synthesis & Spec Engineering** | Analyzes aggregated runtime signals (console exceptions, HTTP 500s, dead clicks), determines root cause, and generates executable self-contained Playwright regression tests (`regression.spec.ts`). |
-| **Meta SAM 3.1** *(Segment Anything)* | **Visual Defect Segmentation** | Pinpoints exact coordinates of visual defects, unresponsive dead-click areas, and obscured UI controls directly onto screenshots, outputting vector SVG bounding boxes. |
-| **Heuristic Fallback Engine** | **Deterministic Resilience** | Guarantees zero downtime. If external LLM endpoints hit rate limits or connection timeouts during live chaos testing, Gremlin gracefully falls back to deterministic heuristic exploration. |
+| **Meta Muse Spark** | **Vision & Action Strategist** | Mengamati screenshot halaman dan snapshot ARIA accessibility tree. Melakukan reconnaissance awal, merumuskan skenario pengujian, dan memutuskan tindakan interaksi (klik, ketik, scroll) berdasarkan persona. |
+| **Meta Muse Code** | **Synthesis & Spec Engineering** | Menganalisis anomali runtime (console error, HTTP 500, dead click), menyimpulkan akar penyebab (*root cause*), dan mengompilasi langkah-langkah uji menjadi file tes Playwright standar (`regression.spec.ts`). |
+| **Meta SAM 3.1** *(Segment Anything)* | **Visual Defect Segmentation** | Menandai koordinat bounding box elemen rusak, dead click, atau teks terpotong langsung di atas screenshot, menghasilkan layer SVG anotasi visual. |
+| **Heuristic Fallback Engine** | **Deterministic Resilience** | Menjamin sistem tetap berjalan 100% tanpa downtime. Jika API LLM timeout, terkena rate-limit, atau offline, engine heuristik mengambil alih navigasi form dan tombol secara deterministik. |
+
+---
+
+## 🔄 End-to-End Execution Flow (The Life of a Run)
+
+Berikut adalah diagram alur data lengkap dari saat pengguna memasukkan URL hingga script regresi dihasilkan:
 
 ```mermaid
 flowchart TD
-    User["👨‍💻 QA Engineer / Developer"] -->|Configures Persona & Viewport| UI["🖥️ Next.js 15 Web Dashboard"]
-    UI -->|REST & SSE Stream| API["⚡ Elysia.js Backend (Bun 1.4)"]
-    
-    subgraph Execution_Engine ["Playwright Chromium Engine"]
-        Chromium["Headless Chromium Browser"]
-        CDP["CDP Screencast Relay (30 FPS)"]
-        Cursor["Virtual Cursor & Ripple Injector"]
-        Chromium --> CDP
-        Chromium --> Cursor
+    User["👨‍💻 QA / Developer"] -->|Input URL, Kredensial, Persona| UI["🖥️ Next.js 15 Web Dashboard"]
+    UI -->|POST /runs| API["⚡ Elysia.js Backend (Bun 1.4)"]
+    API -->|Insert Record| DB[(SQLite Database)]
+    API -->|Enqueue Run| Queue["⚙️ In-Memory Run Queue"]
+
+    subgraph Phase_1 ["Tahap 1: Navigasi & Cek Auth Wall"]
+        Chromium["Headless Chromium (Playwright)"]
+        NavCheck{"Redirect ke Login?"}
+        PromptModal["Modal Input Kredensial (90s countdown)"]
+        SaveAuth["Simpan Cookies / storageState"]
     end
 
-    API -->|Spawns Session| Execution_Engine
-    CDP -->|Live MJPEG Stream| UI
-    
-    subgraph Meta_AI_Pipeline ["Meta AI Intelligence Pipeline"]
-        Recon["Meta Muse Spark: Reconnaissance & Test Plan"]
-        Vision["Meta Muse Spark: Multimodal Vision + DOM Decision"]
-        SAM["Meta SAM 3.1: Visual Defect Segmentation"]
-        Code["Meta Muse Code: Root Cause & Playwright Spec"]
+    Queue --> Chromium
+    Chromium --> NavCheck
+    NavCheck -- Ya & Belum Auth --> PromptModal
+    PromptModal --> SaveAuth
+    SaveAuth --> Phase_2
+    NavCheck -- Tidak / Sudah Auth --> Phase_2
+
+    subgraph Phase_2 ["Tahap 2 & 3: Reconnaissance & Rencana Skenario"]
+        ReconVision["Meta Muse Spark: Analisis Visual & DOM"]
+        PlanGenerator["Generate Skenario & Kriteria Verifikasi"]
     end
-    
-    Execution_Engine -->|Screenshot + DOM| Recon
-    Recon -->|Strategy Plan| Vision
-    Vision -->|Next Action| Chromium
-    
-    subgraph Telemetry_Detectors ["Runtime Chaos & Anomaly Detectors"]
-        ConsoleDet["Console & Uncaught Exception Detector"]
-        NetDet["HTTP 5xx & Network Failure Detector"]
-        DeadClickDet["Dead Click Detector (0 DOM/URL mutation)"]
-        StuckDet["State Machine Loop Detector"]
+
+    Phase_2 --> Phase_3
+
+    subgraph Phase_3 ["Tahap 4: Siklus ReAct (Observe - Decide - Act)"]
+        Observe["Observe: Snapshot Layar + ARIA Tree"]
+        Decide["Decide: LLM Vision / Heuristic"]
+        VirtualCursor["Injeksi Kursor Virtual & Animasi Ripple"]
+        Act["Act: Playwright Click / Type / Scroll"]
+        Detectors["Sensor: Console Error, Network 500, Dead Click"]
+        Verdict["Verdict Engine: Evaluasi Kriteria Lulus/Gagal"]
+
+        Observe --> Decide
+        Decide --> VirtualCursor
+        VirtualCursor --> Act
+        Act --> Detectors
+        Detectors --> Verdict
     end
-    
-    Chromium --> Telemetry_Detectors
-    Telemetry_Detectors -->|Signals & Steps| SAM
-    Telemetry_Detectors -->|Signals & Steps| Code
-    SAM -->|Annotated Defect SVG| UI
-    Code -->|regression.spec.ts| UI
+
+    Phase_3 --> Phase_4
+
+    subgraph Phase_4 ["Tahap 5: Laporan Defect & Ekspor Kode"]
+        ReportBuilder["Report Builder: Agregasi Temuan"]
+        SAMAnnotator["Meta SAM 3.1: Anotasi SVG Defect"]
+        SpecExporter["exportRegressionSpec: Generate Playwright Code"]
+    end
+
+    Phase_4 --> Artifacts["📁 data/runs/{id}/\n• regression.spec.ts\n• trace.zip\n• screenshots/*.png"]
+    Artifacts --> UI
 ```
 
 ---
 
-## 🏗️ Architecture & Monorepo Structure
+## 📂 Arsitektur dan Anatomi Seluruh Kode (Codebase Anatomy)
+
+Repositori ini menggunakan struktur monorepo terpadu yang dikelola oleh Bun:
 
 ```
 gremlin/
-├── package.json                 # Monorepo workspaces & orchestrator scripts
-├── bun.lock                     # Lockfile (committed)
-├── .env.example                 # Environment variables reference
-├── docker-compose.yml           # Containerized multi-service deployment
-├── README.md                    # System documentation
-├── apps/
-│   ├── api/                     # Elysia.js + Bun 1.4 + SQLite Backend
-│   │   ├── package.json
-│   │   ├── src/
-│   │   │   ├── index.ts         # Elysia application entrypoint & plugin wiring
-│   │   │   ├── routes/
-│   │   │   │   ├── runs.ts      # POST /runs, GET /runs, GET /runs/:id, artifacts & MJPEG stream
-│   │   │   │   ├── events.ts    # GET /runs/:id/events (Server-Sent Events)
-│   │   │   │   └── report.ts    # GET /runs/:id/report (synthesized findings)
-│   │   │   ├── db/
-│   │   │   │   ├── client.ts    # bun:sqlite client with WAL mode
-│   │   │   │   ├── schema.sql   # Relational schema (runs, steps, signals, findings)
-│   │   │   │   ├── migrate.ts   # Auto-migration runner
-│   │   │   │   └── repo/        # runs.ts, steps.ts, signals.ts, findings.ts
-│   │   │   ├── agent/
-│   │   │   │   ├── loop.ts      # Core autonomous loop (Observe -> Decide -> Act -> Detect)
-│   │   │   │   ├── recon.ts     # Meta Muse Spark autonomous reconnaissance & strategy
-│   │   │   │   ├── cursor.ts    # Virtual cursor injection & click ripple animation
-│   │   │   │   ├── observe.ts   # High-res screenshot, ARIA tree & interactive DOM parsing
-│   │   │   │   ├── decide.ts    # Multimodal vision & action prompt formatting
-│   │   │   │   ├── act.ts       # Playwright execution (click, dblclick, type, scroll, wait)
-│   │   │   │   ├── guardrails.ts# Step limits, run timeouts, and loop detection
-│   │   │   │   ├── personas.ts  # Testing personas (Chaos Gremlin, Shopper, Skeptic, Speed Demon)
-│   │   │   │   └── detectors/
-│   │   │   │       ├── console.ts   # Uncaught errors, warnings & page errors
-│   │   │   │       ├── network.ts   # HTTP 4xx/5xx responses & failed fetches
-│   │   │   │       ├── deadClick.ts # Clicks with 0 DOM change, 0 URL change & 0 network calls
-│   │   │   │       └── stuck.ts     # Repetitive state traps
-│   │   │   ├── report/
-│   │   │   │   ├── builder.ts   # Telemetry synthesis into categorized findings
-│   │   │   │   ├── annotator.ts # Meta SAM 3.1 visual bounding box defect annotator
-│   │   │   │   ├── dedupe.ts    # Signal deduplication
-│   │   │   │   └── exportSpec.ts# Playwright regression test generator
-│   │   │   ├── llm/
-│   │   │   │   ├── client.ts    # Multimodal OpenAI/Meta client + heuristic fallback
-│   │   │   │   └── prompts/     # decide.md, report.md
-│   │   │   └── lib/
-│   │   │       ├── events.ts    # Pub/Sub event bus & SQLite persistence
-│   │   │       ├── queue.ts     # In-memory concurrent run queue
-│   │   │       ├── stream.ts    # Chrome DevTools Protocol MJPEG video stream manager
-│   │   │       └── storage.ts   # Run artifacts management
-│   │   └── tests/
-│   │       └── compat.test.ts   # API, DB, and compatibility test suite
-│   └── web/                     # Next.js 15 Web Application
-│       ├── package.json
-│       └── src/
-│           ├── app/
-│           │   ├── page.tsx             # Run configuration & dispatch form
-│           │   ├── runs/page.tsx        # Historical exploratory sessions
-│           │   └── runs/[id]/page.tsx   # Real-time Chromium stream, timeline & findings
-│           ├── components/
-│           │   ├── LiveBrowserView.tsx  # Interactive live browser with thought bubble
-│           │   ├── RunForm.tsx          # Persona & mobile/desktop viewport toggle
-│           │   ├── StepTimeline.tsx     # Visual step-by-step audit trail
-│           │   └── FindingCard.tsx      # Severity pills, SAM 3.1 annotations & fix suggestions
-│           └── lib/
-│               ├── api.ts              # API client functions
-│               └── useRunEvents.ts     # Real-time SSE hook
+├── package.json                 # Konfigurasi workspace monorepo & script orkestrasi
+├── bun.lock                     # Lockfile dependensi Bun
 ├── packages/
-│   └── shared/                  # Common TypeScript schemas
-│       ├── package.json
-│       └── src/
-│           ├── types.ts         # Run, Step, Signal, Finding, TestPlan, SAM types
-│           ├── events.ts        # Server-Sent Event types
-│           └── actions.ts       # Agent Action schemas & discriminated unions
-├── demo-app/                    # GlitchMart - E-Commerce store with deliberate bugs
-│   ├── package.json
-│   └── src/
-│       └── index.ts             # Functional, visual, and auth defect testbed
-├── data/                        # Persistent database and run artifacts (gitignored)
-│   ├── gremlin.db
-│   └── runs/{run_id}/
-│       ├── steps/001.png
-│       ├── steps/001_annotated.svg
-│       ├── trace.zip
-│       └── regression.spec.ts
-└── scripts/
-    └── seed-personas.ts         # Persona seeding & configuration inspection
+│   └── shared/                  # Tipe data bersama (TypeScript contracts)
+├── apps/
+│   ├── api/                     # Backend server (Elysia.js + Playwright + SQLite)
+│   └── web/                     # Frontend dashboard (Next.js 15 App Router)
+├── demo-app/                    # GlitchMart (Aplikasi demo dengan 9 bug terencana)
+└── data/                        # Penyimpanan lokal SQLite & artefak pengujian (gitignored)
+```
+
+---
+
+### 1. `packages/shared/` — Tipe Data Bersama & Kontrak API
+
+Direktori ini mendefinisikan seluruh tipe data TypeScript yang digunakan bersama oleh backend (`apps/api`) dan frontend (`apps/web`), mencegah ketidakcocokan tipe antarmuka (*type mismatch*).
+
+| File | Penjelasan Fungsi |
+|---|---|
+| [`src/types.ts`](packages/shared/src/types.ts) | **Inti Skema Sistem**: Mendefinisikan interface utama: `Run` (status, viewport, persona), `Step` (tindakan, pemikiran agen, aktor human/agent), `Signal` (anomali runtime), `Finding` (laporan defect terstruktur), `Scenario` (rencana uji), `VerdictCheck` (kriteria kejujuran verifikasi), dan `SAMAnnotation`. |
+| [`src/actions.ts`](packages/shared/src/actions.ts) | **Skema Tindakan Agen**: Mendefinisikan discriminated union untuk setiap aksi browser: `click`, `dblclick`, `type`, `press`, `scroll`, `hover`, `wait`, dan `navigate`. |
+| [`src/events.ts`](packages/shared/src/events.ts) | **Event SSE**: Kontrak pesan Server-Sent Events real-time (`run:started`, `step:acted`, `signal:detected`, `finding:created`, `run:completed`). |
+| [`src/index.ts`](packages/shared/src/index.ts) | Entrypoint ekspor untuk modul `@gremlin/shared`. |
+
+---
+
+### 2. `apps/api/` — Backend Engine (Elysia.js + Bun 1.4 + Playwright)
+
+Backend bertugas mengendalikan browser Chromium, memproses model AI multimodal, mendeteksi anomali runtime, dan menyimpan seluruh log serta artefak.
+
+#### A. Entrypoint & Database (`src/index.ts`, `src/db/`)
+- [`src/index.ts`](apps/api/src/index.ts): Inisialisasi server Elysia.js pada port 3001, CORS middleware, registrasi rute REST API, dan aktivasi event bus.
+- [`src/db/client.ts`](apps/api/src/db/client.ts): Inisialisasi koneksi `bun:sqlite` dengan mode Write-Ahead Logging (WAL) untuk performa tinggi dan konkurensi aman.
+- [`src/db/schema.sql`](apps/api/src/db/schema.sql): Skema relasional tabel: `runs`, `steps`, `signals`, `findings`, dan indeks pencarian.
+- [`src/db/migrate.ts`](apps/api/src/db/migrate.ts): Eksekutor migrasi otomatis saat server pertama kali dinyalakan.
+- [`src/db/repo/`](apps/api/src/db/repo/): Layer akses data (Data Access Objects) untuk operasi CRUD: `runs.ts`, `steps.ts`, `signals.ts`, dan `findings.ts`.
+
+#### B. API Routing (`src/routes/`)
+- [`src/routes/runs.ts`](apps/api/src/routes/runs.ts):
+  - `POST /runs`: Membuat sesi pengujian baru dan memasukkannya ke antrean.
+  - `GET /runs`: Mengambil daftar histori pengujian.
+  - `GET /runs/:id`: Mengambil detail run lengkap beserta skenario dan kredensial uji.
+  - `GET /runs/:id/stream`: Endpoint MJPEG video stream dari Chrome DevTools Protocol (CDP).
+  - `GET /runs/:id/stream/frame`: Mengambil satu frame snapshot JPEG atau SVG placeholder jika browser sedang inisialisasi.
+  - `POST /runs/:id/input`: Menerima input interaksi manual pengguna (Playground takeover: klik, ketik, scroll).
+  - `POST /runs/:id/auth`: Menerima kredensial login yang dikirimkan pengguna saat terhalang auth wall.
+- [`src/routes/events.ts`](apps/api/src/routes/events.ts): Menyediakan stream Server-Sent Events (SSE) `GET /runs/:id/events` untuk pembaruan dashboard real-time tanpa polling.
+- [`src/routes/report.ts`](apps/api/src/routes/report.ts): Menghasilkan ringkasan laporan temuan akhir dan download file `regression.spec.ts`.
+
+#### C. Autonomous Agent Engine (`src/agent/`)
+- [`src/agent/loop.ts`](apps/api/src/agent/loop.ts): **Jantung Agen ReAct**. Mengatur alur hidup pengujian: inisialisasi Chromium -> deteksi login wall awal -> reconnaissance fitur -> perumusan skenario -> perulangan langkah (Observe -> Decide -> Act) -> evaluasi verdict -> pembuatan laporan akhir.
+- [`src/agent/recon.ts`](apps/api/src/agent/recon.ts): Modul reconnaissance berbasis Meta Muse Spark. Memindai halaman pertama kali, memetakan tombol & alur bisnis, dan menyusun skenario pengujian berbobot risiko.
+- [`src/agent/auth.ts`](apps/api/src/agent/auth.ts):
+  - `detectLoginWall()`: Mendeteksi apakah URL saat ini adalah halaman login (berdasarkan path `/login`, `/signin`, atau keberadaan input password).
+  - `performLogin()`: Mengisi form login secara otomatis di browser menggunakan kredensial yang disediakan, menunggu navigasi, dan menyimpan session kuki/token.
+  - `isLoggedIn()`: Memeriksa apakah sesi pengguna saat ini valid.
+- [`src/agent/verdict.ts`](apps/api/src/agent/verdict.ts): **Honest Verdict Engine**. Mengevaluasi apakah suatu skenario berstatus `passed`, `failed`, atau `inconclusive` berdasarkan kriteria verifikasi yang telah ditentukan.
+- [`src/agent/observe.ts`](apps/api/src/agent/observe.ts): Mengambil tangkapan layar beresolusi tinggi, mengekstrak accessibility tree (ARIA snapshot), dan menyaring elemen yang dapat diinteraksi (*actionable elements*).
+- [`src/agent/decide.ts`](apps/api/src/agent/decide.ts): Mengemas prompt multimodal berisi visual snapshot + DOM tree + instruksi persona untuk dikirimkan ke model vision.
+- [`src/agent/act.ts`](apps/api/src/agent/act.ts): Menerjemahkan instruksi tindakan dari agen menjadi eksekusi Playwright nyata (`click`, `dblclick`, `fill`, `scroll`, `press`).
+- [`src/agent/cursor.ts`](apps/api/src/agent/cursor.ts): Menyuntikkan kursor SVG visual dan animasi gelombang riak (*ripple wave*) ke dalam DOM Chromium sehingga aksi otomatis terlihat jelas di live stream.
+- [`src/agent/personas.ts`](apps/api/src/agent/personas.ts): Konfigurasi 5 persona pengujian (*Chaos Gremlin*, *Happy Path Shopper*, *Edge Case Skeptic*, *Speed Demon*, *Keyboard Explorer*).
+- [`src/agent/guardrails.ts`](apps/api/src/agent/guardrails.ts): Pengaman batas langkah maksimal, timeout sesi, dan pencegah loop tanpa akhir (*stuck detection*).
+- [`src/agent/detectors/`](apps/api/src/agent/detectors/): Sensor runtime pasif:
+  - `console.ts`: Menangkap unhandled exceptions, JavaScript error, dan console warning.
+  - `network.ts`: Mendeteksi HTTP status 4xx/5xx dan API network failure.
+  - `deadClick.ts`: Mendeteksi tombol atau elemen yang diklik namun tidak memicu perubahan DOM, URL, maupun panggilan jaringan.
+  - `stuck.ts`: Mendeteksi pengulangan aksi pada state halaman yang sama.
+
+#### D. Artificial Intelligence & LLM Integration (`src/llm/`)
+- [`src/llm/client.ts`](apps/api/src/llm/client.ts): Klien integrasi model Meta AI (Muse Spark & Muse Code) melalui antarmuka multimodal standard (OpenAI-compatible). Dilengkapi **Deterministic Heuristic Fallback** yang otomatis aktif jika API eksternal mengalami kendala.
+- [`src/llm/prompts/`](apps/api/src/llm/prompts/): Template prompt terstruktur untuk pengambilan keputusan langkah (`decide.md`) dan penyusunan laporan temuan (`report.md`).
+
+#### E. Infrastruktur Pendukung (`src/lib/`)
+- [`src/lib/session.ts`](apps/api/src/lib/session.ts): Mengelola lifecycle instance browser Chromium yang sedang aktif, menangani pause/resume, state Playground takeover, dan penyimpanan `storageState` autentikasi.
+- [`src/lib/queue.ts`](apps/api/src/lib/queue.ts): Antrean antri eksekusi run in-memory untuk memastikan efisiensi sumber daya sistem.
+- [`src/lib/stream.ts`](apps/api/src/lib/stream.ts): Menghubungkan Chrome DevTools Protocol (`Page.startScreencast`) langsung ke endpoint broadcast MJPEG HTTP stream.
+- [`src/lib/storage.ts`](apps/api/src/lib/storage.ts): Mengatur hierarki penyimpanan file artefak per sesi (`data/runs/{run_id}/`).
+- [`src/lib/events.ts`](apps/api/src/lib/events.ts): Pub/sub event bus untuk menyalurkan event telemetry ke database dan SSE stream.
+
+#### F. Pelaporan & Sintesis Kode (`src/report/`)
+- [`src/report/builder.ts`](apps/api/src/report/builder.ts): Mengagregasi sinyal anomali mentah, mengelompokkannya menjadi temuan terstruktur (*Findings*), dan menentukan tingkat keparahan (*CRITICAL*, *HIGH*, *MEDIUM*, *LOW*).
+- [`src/report/annotator.ts`](apps/api/src/report/annotator.ts): Memanfaatkan Meta SAM 3.1 untuk menghasilkan layer SVG visual defect bounding box pada screenshot.
+- [`src/report/exportSpec.ts`](apps/api/src/report/exportSpec.ts): Mengompilasi seluruh urutan langkah interaksi (baik oleh agen maupun co-pilot manusia) menjadi file test Playwright yang dapat dijalankan secara mandiri (`regression.spec.ts`).
+
+---
+
+### 3. `apps/web/` — Frontend Dashboard (Next.js 15 App Router)
+
+Dashboard modern yang dibangun dengan Next.js 15, React 19, Tailwind CSS, dan Lucide Icons untuk memonitor, mengendalikan, dan menganalisis pengujian.
+
+#### A. Halaman Aplikasi (`src/app/`)
+- [`src/app/page.tsx`](apps/web/src/app/page.tsx): Halaman utama untuk memasukkan target URL, memilih mode pengujian, mengatur persona, dan memulai run baru.
+- [`src/app/runs/page.tsx`](apps/web/src/app/runs/page.tsx): Halaman histori seluruh sesi pengujian sebelumnya beserta status dan jumlah temuan bug.
+- [`src/app/runs/[id]/page.tsx`](apps/web/src/app/runs/[id]/page.tsx): **Ruang Kendali Pengujian**. Menampilkan Stepper 5 Tahap, Live Browser Stream, Timeline Langkah, Daftar Skenario, dan Kartu Laporan Bug.
+
+#### B. Komponen Antarmuka (`src/components/`)
+- [`src/components/LiveBrowserView.tsx`](apps/web/src/components/LiveBrowserView.tsx): Menampilkan stream visual browser Chromium real-time. Dilengkapi kanvas interaktif untuk *Playground Takeover* (menerjemahkan klik mouse, scroll, dan ketikan keyboard pengguna langsung ke browser Chromium) dan thought bubble AI.
+- [`src/components/ScenarioPlanManager.tsx`](apps/web/src/components/ScenarioPlanManager.tsx): Menampilkan rencana skenario uji yang dibuat oleh AI, status eksekusinya (`passed`, `failed`, `inconclusive`), mode auth, dan checklist kriteria verifikasi.
+- [`src/components/AuthPromptModal.tsx`](apps/web/src/components/AuthPromptModal.tsx): Modal dialog interaktif yang muncul jika Gremlin mendeteksi login wall di tengah jalan. Dilengkapi countdown 90 detik dan tombol preset demo GlitchMart.
+- [`src/components/RunForm.tsx`](apps/web/src/components/RunForm.tsx): Form konfigurasi run awal dengan opsi URL, persona, viewport mobile/desktop, dan input kredensial akun uji opsional.
+- [`src/components/StepTimeline.tsx`](apps/web/src/components/StepTimeline.tsx): Audit trail visual yang mencatat setiap langkah yang dilakukan oleh AI maupun manusia, lengkap dengan screenshot dan pemikiran agen.
+- [`src/components/FindingCard.tsx`](apps/web/src/components/FindingCard.tsx): Kartu representasi defect bug yang mencantumkan tingkat keparahan, deskripsi anomali, screenshot dengan anotasi SAM 3.1, dan saran perbaikan teknis.
+- [`src/components/ScreenshotViewer.tsx`](apps/web/src/components/ScreenshotViewer.tsx): Modal viewer untuk melihat screenshot resolusi penuh beserta layer anotasi defect SVG.
+
+---
+
+### 4. `demo-app/` — GlitchMart (Target Uji Demo)
+
+Aplikasi toko e-commerce lokal (`http://localhost:3002`) yang dibangun menggunakan Bun & HTML/JS murni, sengaja disiapkan dengan 9 kategori bug realistis:
+
+| No | Kategori | Nama Defect | Kondisi Pemicu | Anomali yang Terdeteksi |
+|---|---|---|---|---|
+| 1 | **Functional** | **Double-Click Checkout** | Mengklik cepat tombol "Place Order" dua kali | Race condition yang memicu tagihan ganda (*duplicate charge*) |
+| 2 | **Crash** | **Emoji Client Crash** | Mengetik karakter emoji (`👾`) pada form checkout | Uncaught `TypeError` di browser JavaScript runtime |
+| 3 | **UX** | **Dead Click** | Mengklik tombol "Apply Coupon" kosong | Event handler kosong: 0 mutasi DOM, 0 panggilan jaringan |
+| 4 | **Network** | **HTTP 500 Server Error** | Memasukkan kode promo `DISCOUNT99` | Endpoint API melempar error HTTP 500 NullPointerException |
+| 5 | **Functional** | **Negative Quantity** | Menekan tombol decrement `-` pada keranjang | Nilai item berkurang di bawah nol, total belanja negatif |
+| 6 | **Visual** | **Obstructed Checkout Button** | Membuka dalam viewport mobile (<600px) | Banner promosi dengan `z-index: 45` menutupi tombol checkout |
+| 7 | **Visual** | **Low Contrast Disclaimer** | Membaca catatan disclaimer di footer | Rasio kontras teks hanya 1.5:1 (pelanggaran WCAG 1.4.3) |
+| 8 | **Visual** | **Clipped Description Text** | Melihat produk headset (Product 3) | CSS height overflow terpotong sehingga teks deskripsi hilang |
+| 9 | **Auth** | **Email Enumeration Leak** | Mengirim form login sembarang | Respon login membocorkan apakah email terdaftar di database |
+
+---
+
+## 🔐 3-Path Authentication Architecture
+
+Situs web modern umumnya membutuhkan login sebelum alur fitur utama dapat diuji. Gremlin menyediakan 3 jalur autentikasi fleksibel tanpa membocorkan password ke database:
+
+```
+                  ┌───────────────────────────────────────────────┐
+                  │ 3 Jalur Autentikasi Fleksibel Gremlin         │
+                  └───────────────────────┬───────────────────────┘
+                                          │
+         ┌────────────────────────────────┼──────────────────────────────┐
+         ▼                                ▼                              ▼
+   [ Jalur 1 ]                      [ Jalur 2 ]                    [ Jalur 3 ]
+  Upfront Form                  Mid-Run Interactive             Manual Playground
+(Input akun di awal)            (Prompt saat kena Login Wall)  (Login manual & CAPTCHA)
+         │                                │                              │
+         ▼                                ▼                              ▼
+[ Langsung Login ]               [ Pause 90 Detik ]            [ Pause & Take Over ]
+         │                                │                              │
+         └────────────────────────────────┼──────────────────────────────┘
+                                          ▼
+                         [ Tangkap Cookies / storageState ]
+                                          ▼
+                      [ Lanjutkan Pengujian Terotentikasi ]
+```
+
+1. **Jalur 1: Upfront Credentials**: Pengguna memasukkan username/email dan password di form awal `RunForm.tsx`. Gremlin langsung melakukan login sebelum eksplorasi dimulai.
+2. **Jalur 2: Mid-Run Interactive Prompt**: Jika di tengah navigasi Gremlin terlempar ke halaman login (`detectLoginWall()`), agen akan **pause** otomatis, menampilkan modal prompt dengan countdown 90 detik, dan meminta input kredensial dari pengguna.
+3. **Jalur 3: Manual Playground Login**: Untuk login yang memerlukan CAPTCHA, 2FA/OTP, atau Google OAuth, pengguna cukup mengklik `⏸️ Pause & Take Over`, melakukan login sendiri secara manual di live stream, lalu resume. Gremlin menangkap `storageState` browser dan melanjutkan pengujian otomatis sebagai user yang sudah login.
+
+---
+
+## ⚖️ Honest Scenario Planning & Verdict Engine
+
+Banyak AI testing tool memalsukan status pengujian ("Semua test lulus!") meskipun aplikasi sebenarnya macet. Gremlin menerapkan filosofi **Honest Verdict Engine** di [`apps/api/src/agent/verdict.ts`](apps/api/src/agent/verdict.ts):
+
+- **Passed**: Seluruh langkah berhasil dijalankan dan semua kriteria verifikasi terpenuhi tanpa anomali kritis.
+- **Failed**: Ditemukan console crash, HTTP 500, dead click pada tombol aksi utama, atau kriteria bisnis dilanggar.
+- **Inconclusive**: Pengujian tidak dapat disimpulkan karena alur terblokir di luar kendali agen (misalnya terhalang auth wall tanpa kredensial, form ter-disable, atau server mati).
+
+Setiap skenario dilengkapi dengan rincian `checks`:
+```json
+[
+  { "id": "chk-1", "description": "Form input email dapat menerima teks", "status": "met" },
+  { "id": "chk-2", "description": "Respon server tidak mengembalikan HTTP 500", "status": "violated" }
+]
 ```
 
 ---
 
 ## ⚡ Quick Start
 
-### 1. Requirements
-- **Bun 1.4+** (`bun --version`)
-- Headless browser dependencies (installed via `bun node_modules/.bun/playwright@*/node_modules/playwright/cli.js install chromium`)
+### 1. Kebutuhan Sistem
+- **Bun 1.4+** ([Instalasi Bun](https://bun.sh))
+- Playwright Chromium binaries:
+  ```bash
+  bun node_modules/.bun/playwright@*/node_modules/playwright/cli.js install chromium
+  ```
 
-### 2. Install Dependencies
+### 2. Instalasi Dependensi
 ```bash
 bun install
 ```
 
-### 3. Start Development Services
-Run each service in separate terminal windows or background sessions:
+### 3. Menjalankan Seluruh Layanan (Development Mode)
+Jalankan ketiga perintah berikut pada terminal terpisah:
 
 ```bash
-# 1. Start the Demo Store (Port 3002)
+# Terminal 1: Aplikasi Demo Toko GlitchMart (Port 3002)
 bun run dev:demo
 
-# 2. Start the Backend API (Port 3001)
+# Terminal 2: Backend API Elysia & Agent Engine (Port 3001)
 bun run dev:api
 
-# 3. Start the Next.js Frontend (Port 3000)
+# Terminal 3: Frontend Web Dashboard Next.js (Port 3000)
 bun run dev:web
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the Gremlin dashboard.
+Buka **[http://localhost:3000](http://localhost:3000)** pada browser Anda untuk mengakses dashboard Gremlin.
 
 ---
 
-## 🧪 Testing Personas
+## 🧪 Menjalankan Automated Test Suite
 
-Gremlin provides 5 purpose-built testing personas:
+Repositori ini dilengkapi dengan unit test, integration test, dan compatibility test komprehensif:
 
-1. **👾 The Chaos Gremlin** (`chaosLevel: 0.9`): Rapidly interacts with elements, double clicks submit buttons, enters emoji strings and special characters, and searches for unhandled edge states.
-2. **🛍️ Happy Path Shopper** (`chaosLevel: 0.1`): Simulates standard customers browsing catalog items, adding products to cart, filling valid details, and walking through checkout.
-3. **🧐 Edge Case Skeptic** (`chaosLevel: 0.6`): Enters negative numbers, empty form submissions, special characters, and boundary codes (`DISCOUNT99`).
-4. **⚡ Speed Demon** (`chaosLevel: 0.8`): Tests race conditions and duplicate submissions by double-clicking actionable controls before response completion.
-5. **⌨️ Keyboard Explorer** (`chaosLevel: 0.3`): Navigates using Tab, Shift-Tab, Enter, and Space to verify keyboard accessibility and focus traps.
-
----
-
-## 🛒 Deliberate Bugs in `demo-app` (GlitchMart)
-
-The included demo application (`http://localhost:3002`) provides a realistic storefront containing functional, visual, and security bugs designed for rigorous testing:
-
-| Category | Defect Title | Trigger / Condition | Detected Anomaly |
-|---|---|---|---|
-| **Functional** | **Double-Click Checkout** | Double-clicking "Place Order" button | Race condition resulting in duplicate charge and duplicate order records |
-| **Crash** | **Emoji Client Crash** | Typing emoji (e.g. `👾` or `🛒`) in Name/Address | Uncaught `TypeError` crashing client application JavaScript state |
-| **UX** | **Dead Click** | Clicking "Apply Coupon" button | Button has empty event handler: 0 DOM mutation, 0 URL change, 0 network |
-| **Network** | **HTTP 500 Server Error** | Entering coupon code `DISCOUNT99` | Backend `/api/coupon` throws HTTP 500 NullPointerException |
-| **Functional** | **Negative Quantity** | Clicking `-` button on item quantity | Decrements quantity below zero, producing negative cart totals |
-| **Visual** | **Obstructed Checkout Button** | Mobile viewport (<600px width) | Promo flash banner with `z-index: 45` overlaps and blocks checkout button |
-| **Visual** | **Low Contrast Disclaimer** | Viewing checkout section | Terms disclaimer text contrast ratio is only 1.5:1 (WCAG 1.4.3 violation) |
-| **Visual** | **Clipped Description Text** | Viewing Product 3 (Headset) | Text has fixed `height: 18px; line-height: 28px` with hidden overflow clipping words |
-| **Auth** | **Email Enumeration Leak** | Submitting `/login` form | Backend returns differing error messages disclosing whether an account exists |
-
----
-
-## 🎮 Gremlin Playground (Interactive Co-Pilot & Pause-and-Click Takeover)
-
-Gremlin can operate in two complementary modes: **Autonomous Mode** (hands-off exploration) and **Playground Mode** (interactive human-AI pair QA):
-
-1. **Instant Pause & Live Takeover**: Click `⏸️ Pause & Take Over` at any moment. Gremlin halts between steps and unlocks the live Chromium stream. Clicking, typing, or scrolling directly on the screencast translates coordinates and executes real mouse and keyboard actions inside Chromium.
-2. **Component Inspector ("Target for Chaos")**: Hover or click on any UI component in Playground mode to inspect its DOM tag, text, and CSS selector. Click `🎯 Target with Chaos Gremlin` to instruct Meta Muse Spark to focus adversarial testing specifically on that component.
-3. **Natural Language Steering**: Type instructions into the Playground steering bar (e.g. *"Try placing order with discount code DISCOUNT99 and empty name"*). On resume, Meta Muse Spark prioritizes your command.
-4. **Frictionless Authentication & Session Storage**: Manual login allows users to enter credentials, solve CAPTCHAs, or pass 2FA without exposing passwords to the LLM. Gremlin captures the browser's `storageState` on resume and continues testing as an authenticated user.
-5. **Unified Dual-Actor Regression Specs**: Every human action is recorded alongside AI steps (`actor: 'human'` vs `actor: 'agent'`). The generated Playwright regression suite outputs clean, human-readable test steps:
-   ```ts
-   // Step 2 [HUMAN CO-PILOT]: Click
-   await page.locator('#nav-login').first().click();
-
-   // Step 3 [HUMAN CO-PILOT]: Type
-   await page.locator('#input-login-email').first().pressSequentially("admin@glitchmart.com");
-
-   // Step 4 [GREMLIN AI]: Rapid Double Click
-   await page.locator('#btn-checkout-submit').first().dblclick({ delay: 50 });
-   ```
-
----
-
-## 📺 Real-Time Chromium Screencast & Virtual Cursor
-
-Unlike blind testing tools, Gremlin provides a real-time window into the agent's mind:
-
-1. **High-Performance CDP Screencast**: Playwright connects directly to the Chrome DevTools Protocol (`Page.startScreencast`), capturing browser viewport frames natively at 15–30 FPS with zero overhead.
-2. **Zero-Plugin MJPEG Streaming**: Frames are broadcast via standard HTTP `multipart/x-mixed-replace` (`/runs/:id/stream`), enabling native rendering in `<img />` tags across all browsers without WebRTC or heavy third-party players.
-3. **Animated Virtual Cursor**: In headless Chromium environments where OS pointers are hidden, Gremlin injects a high-visibility SVG cursor and radiating ripple waves (`CLICK`, `DOUBLE CLICK`, `TYPE`) directly into the DOM, making automated actions clearly visible to human observers.
-
----
-
-## 📡 Telemetry & Server-Sent Events (SSE)
-
-Real-time streaming is powered by Elysia SSE at `GET /runs/:id/events`:
-- `run:started`: Session initialized.
-- `test_plan:ready`: Strategic multi-phase reconnaissance formulated by Meta Muse Spark.
-- `step:acted`: Step executed with screenshot, ARIA snapshot, and agent thought.
-- `signal:detected`: Real-time console error, network failure, or dead click.
-- `finding:created`: Defect categorized by severity (CRITICAL, HIGH, MEDIUM, LOW) with Meta SAM 3.1 visual annotation.
-- `run:completed`: Exploration finished; Playwright regression spec generated.
-
----
-
-## 📜 Executable Playwright Regression Specs
-
-Every completed run automatically synthesizes an executable Playwright test script saved to:
-`data/runs/{run_id}/regression.spec.ts`
-
-You can run the generated regression test directly in Playwright:
 ```bash
-bunx playwright test data/runs/<RUN_ID>/regression.spec.ts
-```
-
----
-
-## ⚠️ Scope & Operational Limitations
-
-Gremlin is engineered specifically for autonomous quality assurance in development, staging, and preview environments:
-- **Environment Focus**: Targeted at local dev servers and staging testbeds; not designed to attack third-party production infrastructure.
-- **Bot Countermeasures**: Gremlin does not attempt to bypass CAPTCHA challenges, Cloudflare turnstiles, or SMS/2FA out-of-band verification.
-- **Credential Storage**: Gremlin does not store production secrets; test credentials should be provided via sandboxed testbed fixtures.
-
----
-
-## 🧪 Running Tests
-
-To run the automated compatibility and backend test suite:
-```bash
+# Jalankan seluruh test suite backend
 bun test
+
+# Menjalankan test modul spesifik
+bun test apps/api/tests/verdict.test.ts
+bun test apps/api/tests/auth.test.ts
+bun test apps/api/tests/scenarios.test.ts
+bun test apps/api/tests/compat.test.ts
 ```
+
+---
+
+## 📜 Menjalankan Script Regresi Playwright yang Dihasilkan
+
+Setelah sesi pengujian selesai, file regresi Playwright disimpan di:
+`data/runs/{RUN_ID}/regression.spec.ts`
+
+Jalankan test regresi langsung di terminal menggunakan Playwright Test Runner:
+```bash
+bunx playwright test data/runs/<RUN_ID>/regression.spec.ts --headed
+```
+
+---
+
+## 🛡️ Keamanan & Batasan Operasional
+- **Fokus Lingkungan**: Gremlin dirancang untuk lingkungan lokal development, preview staging, dan CI/CD testbed.
+- **Bypass Proteksi**: Gremlin tidak dirancang untuk membobol proteksi bot (Cloudflare Turnstile, hCaptcha) secara ilegal.
+- **Higienitas Kredensial**: Password dan rahasia login hanya diproses di memori browser aktif untuk sesi pengujian dan **tidak pernah disimpan ke SQLite atau ditulis mentah ke file `regression.spec.ts`**.
