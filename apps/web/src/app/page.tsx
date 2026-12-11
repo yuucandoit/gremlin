@@ -1,76 +1,83 @@
 import { RunForm } from '../components/RunForm';
-import { Bot, Bug, Cpu, ShieldAlert, Sparkles, Terminal } from 'lucide-react';
+import { Badge } from '../components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Cpu, ShieldAlert, Sparkles, Terminal } from 'lucide-react';
 
 export default function HomePage() {
   return (
-    <div className="max-w-4xl mx-auto space-y-12">
-      {/* Hero Header */}
-      <div className="text-center space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gremlin-500/10 border border-gremlin-500/20 text-gremlin-400 text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5" /> Next-Gen Autonomous Exploratory & Chaos Testing
-        </div>
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
-          Unleash <span className="text-gremlin-400">Gremlin</span> on your App
+    <div className="max-w-4xl mx-auto space-y-8">
+      {/* Compact Header */}
+      <div className="space-y-3 text-center">
+        <Badge variant="outline" className="gap-1.5 px-3 py-1 text-xs">
+          <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+          One-Prompt Autonomous QA & Chaos Testing
+        </Badge>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+          Uji Web App dari Satu Prompt
         </h1>
-        <p className="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
-          Point Gremlin to any web application. The AI agent observes the DOM, plans exploratory
-          steps, simulates realistic or chaotic user personas, and detects crashes, dead clicks,
-          and race conditions.
+        <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto">
+          Pilih tipe pengujian (Functional E2E, Chaos, API, Visual, Accessibility), tulis 1 prompt,
+          dan Gremlin otomatis menyusun seluruh task pengujian, mengeksekusinya di Chromium, lalu
+          menghasilkan script Playwright siap CI/CD.
         </p>
       </div>
 
-      {/* Feature Pills */}
+      {/* Main shadcn Configuration Card */}
+      <Card>
+        <CardHeader className="border-b border-border pb-4">
+          <CardTitle className="text-lg">Mulai Sesi Pengujian</CardTitle>
+          <CardDescription>
+            Gunakan One-Prompt Generator untuk menyusun seluruh skenario & test case otomatis, atau pilih mode cepat 1-klik.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <RunForm />
+        </CardContent>
+      </Card>
+
+      {/* Capabilities Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-card border border-border flex items-start gap-3">
-          <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400">
-            <Cpu className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="text-sm font-semibold text-slate-200">Vision & ARIA Observe</h4>
-            <p className="text-xs text-slate-400 mt-1">
-              Takes high-res screenshots and accessibility trees to understand page context.
-            </p>
-          </div>
-        </div>
+        <Card className="bg-card/50">
+          <CardContent className="p-4 flex items-start gap-3">
+            <div className="p-2 rounded-md bg-secondary text-foreground">
+              <Cpu className="w-4 h-4" />
+            </div>
+            <div>
+              <h4 className="text-xs font-semibold text-foreground">Vision & ARIA Observe</h4>
+              <p className="text-xs text-muted-foreground mt-1">
+                Membaca screenshot visual dan accessibility tree di setiap langkah.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
-        <div className="p-4 rounded-xl bg-card border border-border flex items-start gap-3">
-          <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
-            <ShieldAlert className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="text-sm font-semibold text-slate-200">Real-time Anomaly Detectors</h4>
-            <p className="text-xs text-slate-400 mt-1">
-              Catches console errors, HTTP 500s, dead clicks, and focus/infinite loop traps.
-            </p>
-          </div>
-        </div>
+        <Card className="bg-card/50">
+          <CardContent className="p-4 flex items-start gap-3">
+            <div className="p-2 rounded-md bg-secondary text-foreground">
+              <ShieldAlert className="w-4 h-4" />
+            </div>
+            <div>
+              <h4 className="text-xs font-semibold text-foreground">Real-time Detectors</h4>
+              <p className="text-xs text-muted-foreground mt-1">
+                Menangkap console crash, HTTP 500, dead click, dan loop tanpa henti.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
-        <div className="p-4 rounded-xl bg-card border border-border flex items-start gap-3">
-          <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
-            <Terminal className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="text-sm font-semibold text-slate-200">Auto Regression Spec</h4>
-            <p className="text-xs text-slate-400 mt-1">
-              Generates executable Playwright test scripts reproducing discovered bugs.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Configuration Form Card */}
-      <div className="bg-card/70 border border-border rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur">
-        <div className="flex items-center justify-between pb-6 mb-6 border-b border-border">
-          <div>
-            <h2 className="text-xl font-bold text-white">Configure New Test Session</h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Select your target environment and persona to dispatch the agent.
-            </p>
-          </div>
-          <span className="text-2xl">🤖</span>
-        </div>
-
-        <RunForm />
+        <Card className="bg-card/50">
+          <CardContent className="p-4 flex items-start gap-3">
+            <div className="p-2 rounded-md bg-secondary text-foreground">
+              <Terminal className="w-4 h-4" />
+            </div>
+            <div>
+              <h4 className="text-xs font-semibold text-foreground">Playwright CI/CD Spec</h4>
+              <p className="text-xs text-muted-foreground mt-1">
+                Otomatis mengompilasi hasil pengujian menjadi file regression.spec.ts.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

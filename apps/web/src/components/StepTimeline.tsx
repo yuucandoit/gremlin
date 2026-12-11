@@ -18,9 +18,17 @@ interface StepTimelineProps {
   runId: string;
   steps: Step[];
   signals?: Signal[];
+  selectedStepNumber?: number | null;
+  onSelectStep?: (step: Step) => void;
 }
 
-export function StepTimeline({ runId, steps, signals = [] }: StepTimelineProps) {
+export function StepTimeline({
+  runId,
+  steps,
+  signals = [],
+  selectedStepNumber = null,
+  onSelectStep,
+}: StepTimelineProps) {
   const [selectedScreenshot, setSelectedScreenshot] = useState<{
     path: string;
     stepNumber: number;
@@ -59,6 +67,18 @@ export function StepTimeline({ runId, steps, signals = [] }: StepTimelineProps) 
             SCROLL
           </span>
         );
+      case 'hover':
+        return (
+          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+            HOVER
+          </span>
+        );
+      case 'select':
+        return (
+          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-teal-500/20 text-teal-300 border border-teal-500/30">
+            SELECT
+          </span>
+        );
       case 'finish':
         return (
           <span className="px-2 py-0.5 rounded text-xs font-semibold bg-teal-500/20 text-teal-300 border border-teal-500/30">
@@ -91,21 +111,38 @@ export function StepTimeline({ runId, steps, signals = [] }: StepTimelineProps) 
               s.type === 'http_5xx'
           );
 
+          const isSelected = selectedStepNumber === step.stepNumber;
+
           return (
             <div key={step.id || step.stepNumber} className="relative group">
               {/* Node dot on timeline */}
               <div
                 className={`absolute -left-[27px] top-4 w-4 h-4 rounded-full border-2 transition-transform group-hover:scale-125 ${
-                  hasError
+                  isSelected
+                    ? 'bg-primary border-background ring-2 ring-primary scale-125'
+                    : hasError
                     ? 'bg-rose-500 border-rose-900 shadow-[0_0_8px_rgba(244,63,94,0.6)]'
                     : 'bg-gremlin-500 border-slate-900'
                 }`}
               />
 
-              {/* Step Card */}
+              {/* Step Card (Clickable to inspect step snapshot in main browser view) */}
               <div
-                className={`bg-card border rounded-xl p-4 shadow-md transition-all hover:border-slate-600 ${
-                  hasError ? 'border-rose-900/40 bg-rose-950/10' : 'border-border'
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectStep?.(step)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectStep?.(step);
+                  }
+                }}
+                className={`bg-card border rounded-xl p-4 shadow-md transition-all cursor-pointer ${
+                  isSelected
+                    ? 'border-primary ring-1 ring-primary bg-accent/50'
+                    : hasError
+                    ? 'border-rose-900/40 bg-rose-950/10 hover:border-rose-500/60'
+                    : 'border-border hover:border-muted-foreground/50 hover:bg-accent/20'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
@@ -177,16 +214,18 @@ export function StepTimeline({ runId, steps, signals = [] }: StepTimelineProps) 
                 {step.screenshotPath && (
                   <div className="mt-3 flex items-center justify-between pt-2 border-t border-slate-800/80">
                     <button
-                      onClick={() =>
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setSelectedScreenshot({
                           path: step.screenshotPath!,
                           stepNumber: step.stepNumber,
                           thought: step.thought,
-                        })
-                      }
-                      className="text-xs flex items-center gap-1.5 text-slate-400 hover:text-gremlin-400 transition"
+                        });
+                      }}
+                      className="text-xs flex items-center gap-1.5 text-slate-400 hover:text-gremlin-400 transition cursor-pointer"
                     >
-                      <Eye className="w-3.5 h-3.5" /> Inspect Step Screenshot
+                      <Eye className="w-3.5 h-3.5" /> Fullscreen Screenshot
                     </button>
                     <span className="text-[10px] text-slate-500 font-mono">
                       {step.screenshotPath}

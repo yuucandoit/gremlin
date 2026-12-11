@@ -248,6 +248,8 @@ export class ReportBuilder {
       if (action.type === 'double_click') return `${idx + 1}. Rapidly double-click element '${action.selector}'`;
       if (action.type === 'type') return `${idx + 1}. Type "${action.text}" into '${action.selector}'`;
       if (action.type === 'press_key') return `${idx + 1}. Press key '${action.key}'`;
+      if (action.type === 'hover') return `${idx + 1}. Hover element '${action.selector}'`;
+      if (action.type === 'select') return `${idx + 1}. Select option '${action.value}' in '${action.selector}'`;
       return `${idx + 1}. Execute action ${action.type}`;
     });
   }

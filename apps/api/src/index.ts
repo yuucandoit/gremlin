@@ -1,3 +1,6 @@
+import { loadRootEnv } from './lib/env';
+loadRootEnv();
+
 import cors from '@elysiajs/cors';
 import { Elysia } from 'elysia';
 import { runAgentLoop } from './agent/loop';
@@ -5,12 +8,19 @@ import { PERSONAS } from './agent/personas';
 import { runMigrations } from './db/migrate';
 import { runQueue } from './lib/queue';
 import { llmClient } from './llm/client';
+import { authRoutes } from './routes/auth';
 import { eventsRoutes } from './routes/events';
+import { usersRepo } from './db/repo/users';
+import { manualRoutes } from './routes/manual';
+import { projectsRoutes } from './routes/projects';
 import { reportRoutes } from './routes/report';
 import { runsRoutes } from './routes/runs';
+import { verifyRoutes } from './routes/verify';
+import { ledgerRoutes } from './routes/ledger';
 
-// 1. Initialize SQLite tables
+// 1. Initialize SQLite tables & default admin user
 runMigrations();
+usersRepo.ensureDefaultAdmin().catch(() => {});
 
 // 2. Wire queue worker to agent execution loop
 runQueue.setHandler(async (runId: string) => {
@@ -38,9 +48,14 @@ const app = new Elysia()
     },
   }))
   .get('/personas', () => Object.values(PERSONAS))
+  .use(authRoutes)
   .use(runsRoutes)
+  .use(projectsRoutes)
+  .use(verifyRoutes)
+  .use(manualRoutes)
   .use(eventsRoutes)
   .use(reportRoutes)
+  .use(ledgerRoutes)
   .listen(port);
 
 console.log(`👾 Gremlin API running on http://localhost:${port}`);

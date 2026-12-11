@@ -12,6 +12,33 @@ export interface LoginWallResult {
 }
 
 /**
+ * Extracts inline test credentials from a natural language prompt if provided.
+ * Supports patterns like:
+ * - "email: admin@glitchmart.com password: SuperSecret123!"
+ * - "username=tester pass=123456"
+ */
+export function extractCredentialsFromText(
+  text: string
+): { username: string; password: string } | null {
+  if (!text) return null;
+
+  const userMatch =
+    text.match(/(?:email|username|user|akun)\s*[:=]\s*["']?([^\s,"';]+)["']?/i) ||
+    text.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+
+  const passMatch = text.match(/(?:password|pass|pwd|sandi)\s*[:=]\s*["']?([^\s,"';]+)["']?/i);
+
+  if (userMatch?.[1] && passMatch?.[1]) {
+    return {
+      username: userMatch[1].trim(),
+      password: passMatch[1].trim(),
+    };
+  }
+
+  return null;
+}
+
+/**
  * Detects if the current page presents an authentication wall or login form.
  */
 export async function detectLoginWall(page: Page): Promise<LoginWallResult> {
@@ -217,6 +244,124 @@ export async function performLogin(
     return {
       success: false,
       message: `Login error: ${err?.message || err}`,
+    };
+  }
+}
+
+/**
+ * Ensures the session is authenticated before testing targetUrl.
+ * No login link required from user: automatically handles auth middleware redirects,
+ * DOM login links, or common login endpoints (/login, /signin, /auth).
+ * Navigates to targetUrl in authenticated state upon success.
+ */
+export async function ensureAuthenticated(
+  page: Page,
+  targetUrl: string,
+  creds: { username: string; password: string }
+): Promise<{ success: boolean; finalUrl: string; message: string }> {
+  try {
+    // 1. First visit targetUrl to check if application middleware redirects to a login wall
+    await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(600); // Allow any client-side redirect / middleware to settle
+
+    // 2. Check if already logged in (e.g. from existing cookies or public page)
+    if (await isLoggedIn(page)) {
+      return { success: true, finalUrl: page.url(), message: 'Sudah terautentikasi' };
+    }
+
+    // 3. Check if targetUrl redirected to a login wall (e.g. middleware guard)
+    let wall = await detectLoginWall(page);
+    let loginPageUrl = page.url();
+
+    // 4. If targetUrl did not redirect to a login wall, discover login entry point automatically
+    if (!wall.isLoginWall) {
+      console.log(`[Auth] Target URL ${targetUrl} did not redirect to a login wall. Auto-discovering login entry point...`);
+
+      // A. Check for login link or button in the page DOM
+      const domLoginHref = await page
+        .evaluate(() => {
+          const links = Array.from(document.querySelectorAll('a, button, [role="button"]'));
+          for (const el of links) {
+            const text = (el.textContent || '').trim().toLowerCase();
+            const href = (el as HTMLAnchorElement).href;
+            if (
+              text.includes('sign in') ||
+              text.includes('login') ||
+              text.includes('log in') ||
+              text.includes('masuk') ||
+              (href && (href.includes('/login') || href.includes('/signin') || href.includes('/auth')))
+            ) {
+              return href || (el as HTMLElement).getAttribute('data-href') || null;
+            }
+          }
+          return null;
+        })
+        .catch(() => null);
+
+      if (domLoginHref) {
+        console.log(`[Auth] Discovered login link in page DOM: ${domLoginHref}`);
+        await page.goto(domLoginHref, { waitUntil: 'domcontentloaded', timeout: 10000 }).catch(() => {});
+        await page.waitForTimeout(600);
+        wall = await detectLoginWall(page);
+        loginPageUrl = page.url();
+      }
+
+      // B. If still not on login wall, try standard routes on same origin (/login, /signin, /auth)
+      if (!wall.isLoginWall) {
+        try {
+          const origin = new URL(targetUrl).origin;
+          const candidateRoutes = ['/login', '/signin', '/auth/login', '/auth'];
+          for (const route of candidateRoutes) {
+            const candidateUrl = `${origin}${route}`;
+            try {
+              await page.goto(candidateUrl, { waitUntil: 'domcontentloaded', timeout: 8000 });
+              await page.waitForTimeout(500);
+              const candidateWall = await detectLoginWall(page);
+              if (candidateWall.isLoginWall) {
+                wall = candidateWall;
+                loginPageUrl = candidateUrl;
+                console.log(`[Auth] Found active login route at: ${candidateUrl}`);
+                break;
+              }
+            } catch {
+              // try next candidate
+            }
+          }
+        } catch {
+          // ignore invalid url
+        }
+      }
+    }
+
+    // 5. If login wall found, perform login with provided credentials
+    if (wall.isLoginWall) {
+      console.log(`[Auth] 🔐 Executing authentication on ${loginPageUrl} for user '${creds.username}'...`);
+      const res = await performLogin(page, creds, wall.selectors);
+
+      if (res.success) {
+        // Ensure we land on the intended targetUrl after successful login
+        const currentUrl = page.url();
+        if (currentUrl !== targetUrl && !currentUrl.includes(new URL(targetUrl).pathname)) {
+          console.log(`[Auth] Navigating to intended target URL after login: ${targetUrl}`);
+          await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+          await page.waitForTimeout(800);
+        }
+        return { success: true, finalUrl: page.url(), message: 'Autentikasi awal berhasil!' };
+      } else {
+        return { success: false, finalUrl: page.url(), message: res.message };
+      }
+    }
+
+    return {
+      success: false,
+      finalUrl: page.url(),
+      message: 'Tidak ditemukan halaman atau form login untuk kredensial yang diberikan.',
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      finalUrl: page.url(),
+      message: `Auth error: ${err?.message || err}`,
     };
   }
 }

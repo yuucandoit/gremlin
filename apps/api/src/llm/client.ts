@@ -1,6 +1,7 @@
 import type { DecisionResult } from '@gremlin/shared';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { loadRootEnv } from '../lib/env';
 
 export interface ObservationData {
   url: string;
@@ -51,36 +52,17 @@ export class LLMClient {
   private apiKey: string | undefined;
   private baseUrl: string;
   private model: string;
-  private museSparkModel: string;
-  private museCodeModel: string;
-  private samModel: string;
   private decidePromptTemplate: string;
   private reportPromptTemplate: string;
 
   constructor() {
-    this.apiKey = process.env.META_API_KEY || process.env.LLM_API_KEY || process.env.OPENAI_API_KEY;
-    this.baseUrl =
-      process.env.META_MODEL_BASE_URL ||
+    loadRootEnv();
+    this.apiKey = process.env.LLM_API_KEY || process.env.OPENAI_API_KEY;
+    this.baseUrl = (
       process.env.LLM_BASE_URL ||
-      'https://api.openai.com/v1';
-
-    // Model mappings for Meta Hackathon stack:
-    // Muse Spark for Multimodal Vision & Action Decision
-    this.museSparkModel =
-      process.env.MUSE_SPARK_MODEL ||
-      process.env.LLM_MODEL ||
-      'meta-muse/muse-spark';
-
-    // Muse Code for Root Cause Synthesis & Regression Test Generation
-    this.museCodeModel =
-      process.env.MUSE_CODE_MODEL ||
-      process.env.LLM_MODEL ||
-      'meta-muse/muse-code';
-
-    // SAM 3.1 for Visual Defect Bounding Box & Anomaly Segmentation
-    this.samModel = process.env.SAM_MODEL || 'meta-sam/sam-3.1';
-
-    this.model = this.museSparkModel;
+      'https://api.openai.com/v1'
+    ).replace(/\/+$/, '');
+    this.model = process.env.LLM_MODEL || 'Heuristic Fallback (No LLM_MODEL in .env)';
 
     try {
       this.decidePromptTemplate = readFileSync(
@@ -105,11 +87,11 @@ export class LLMClient {
     return this.model;
   }
 
-  getMetaModels() {
+  getProviderInfo() {
     return {
-      spark: this.museSparkModel,
-      code: this.museCodeModel,
-      sam: this.samModel,
+      configured: this.hasLLMConfigured(),
+      model: this.model,
+      baseUrl: this.baseUrl,
     };
   }
 
@@ -119,13 +101,13 @@ export class LLMClient {
   ): Promise<DecisionResult> {
     if (this.apiKey) {
       try {
-        console.log(`[Gremlin AI] 🧠 Querying Meta Muse Spark (${this.museSparkModel}) with Vision for step ${obs.stepNumber}/${obs.maxSteps}...`);
+        console.log(`[Gremlin AI] 🧠 Querying LLM (${this.model}) for step ${obs.stepNumber}/${obs.maxSteps}...`);
         const result = await this.callLLMForDecision(obs, personaSystemPrompt);
         console.log(`[Gremlin AI] 💡 Model Thought: "${result.thought}"`);
         console.log(`[Gremlin AI] 🎯 Decided Action: ${result.action.type} ${'selector' in result.action ? `-> ${result.action.selector}` : ''}`);
         return result;
       } catch (err) {
-        console.warn(`[Gremlin AI] ⚠️ API call to ${this.museSparkModel} failed, falling back to autonomous heuristic:`, err);
+        console.warn(`[Gremlin AI] ⚠️ API call to ${this.model} failed, falling back to autonomous heuristic:`, err);
       }
     } else {
       console.log(`[Gremlin AI] ⚡ Autonomous heuristic engine active (no LLM_API_KEY found)`);
@@ -194,7 +176,7 @@ Decide the best next action:`;
         Authorization: `Bearer ${this.apiKey}`,
       },
       body: JSON.stringify({
-        model: this.museSparkModel,
+        model: this.model,
         messages: [
           { role: 'system', content: prompt },
           { role: 'user', content: hasVision ? userContent : userMessage },
@@ -213,7 +195,7 @@ Decide the best next action:`;
           Authorization: `Bearer ${this.apiKey}`,
         },
         body: JSON.stringify({
-          model: this.museSparkModel,
+          model: this.model,
           messages: [
             { role: 'system', content: prompt },
             { role: 'user', content: userMessage },
@@ -249,7 +231,7 @@ Decide the best next action:`;
           Authorization: `Bearer ${this.apiKey}`,
         },
         body: JSON.stringify({
-          model: this.museSparkModel,
+          model: this.model,
           messages: [{ role: 'user', content: prompt }],
           temperature: 0.3,
         }),
@@ -555,7 +537,7 @@ Decide the best next action:`;
   ): Promise<any[]> {
     if (this.apiKey) {
       try {
-        console.log(`[Gremlin AI] 🔍 Synthesizing findings with Meta Muse Code (${this.museCodeModel})...`);
+        console.log(`[Gremlin AI] 🔍 Synthesizing findings with LLM (${this.model})...`);
         const res = await fetch(`${this.baseUrl}/chat/completions`, {
           method: 'POST',
           headers: {
@@ -563,7 +545,7 @@ Decide the best next action:`;
             Authorization: `Bearer ${this.apiKey}`,
           },
           body: JSON.stringify({
-            model: this.museCodeModel,
+            model: this.model,
             messages: [
               { role: 'system', content: this.reportPromptTemplate },
               {
@@ -579,11 +561,11 @@ Decide the best next action:`;
           const data = await res.json();
           const content = data.choices?.[0]?.message?.content || '[]';
           const parsed = JSON.parse(cleanJson(content));
-          console.log(`[Gremlin AI] ✅ Successfully synthesized ${parsed.length} findings via ${this.museCodeModel}`);
+          console.log(`[Gremlin AI] ✅ Successfully synthesized ${parsed.length} findings via ${this.model}`);
           return parsed;
         }
       } catch (err) {
-        console.warn(`[Gremlin AI] ⚠️ Report synthesis via ${this.museCodeModel} failed, falling back to deterministic builder:`, err);
+        console.warn(`[Gremlin AI] ⚠️ Report synthesis via ${this.model} failed, falling back to deterministic builder:`, err);
       }
     }
 

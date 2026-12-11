@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 function getWorkspaceRoot(): string {
@@ -56,8 +56,44 @@ export const storage = {
     return join(this.getRunDir(runId), 'trace.zip');
   },
 
+  getVideoDir(runId: string): string {
+    const dir = join(this.getRunDir(runId), 'videos');
+    if (!existsSync(dir)) {
+      mkdirSync(dir, { recursive: true });
+    }
+    return dir;
+  },
+
+  getVideoPath(runId: string): string {
+    return join(this.getRunDir(runId), 'video.webm');
+  },
+
+  findRecordedVideoPath(runId: string): string | null {
+    const primary = this.getVideoPath(runId);
+    if (existsSync(primary)) return primary;
+
+    const videoDir = join(this.getRunDir(runId), 'videos');
+    if (existsSync(videoDir)) {
+      const files = readdirSync(videoDir).filter((f) => f.endsWith('.webm'));
+      if (files.length > 0) {
+        return join(videoDir, files[0]);
+      }
+    }
+    return null;
+  },
+
+  getMinimalSpecPath(runId: string): string {
+    return join(this.getRunDir(runId), 'minimal-repro.spec.ts');
+  },
+
   saveRegressionSpec(runId: string, content: string): string {
     const filePath = this.getRegressionSpecPath(runId);
+    writeFileSync(filePath, content, 'utf-8');
+    return filePath;
+  },
+
+  saveMinimalSpec(runId: string, content: string): string {
+    const filePath = this.getMinimalSpecPath(runId);
     writeFileSync(filePath, content, 'utf-8');
     return filePath;
   },

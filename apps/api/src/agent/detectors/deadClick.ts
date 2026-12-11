@@ -4,6 +4,7 @@ import type { Page } from 'playwright';
 export interface PreClickSnapshot {
   url: string;
   bodyLength: number;
+  bodyHash: number;
   timestamp: number;
 }
 
@@ -21,14 +22,22 @@ export class DeadClickDetector {
 
   async capturePreClick(page: Page): Promise<PreClickSnapshot> {
     try {
-      const state = await page.evaluate(() => ({
-        url: window.location.href,
-        bodyLength: document.body?.innerHTML?.length || 0,
-        timestamp: Date.now(),
-      }));
+      const state = await page.evaluate(() => {
+        const html = document.body?.innerHTML || '';
+        let hash = 0;
+        for (let i = 0; i < html.length; i++) {
+          hash = (hash * 31 + html.charCodeAt(i)) | 0;
+        }
+        return {
+          url: window.location.href,
+          bodyLength: html.length,
+          bodyHash: hash,
+          timestamp: Date.now(),
+        };
+      });
       return state;
     } catch {
-      return { url: '', bodyLength: 0, timestamp: Date.now() };
+      return { url: '', bodyLength: 0, bodyHash: 0, timestamp: Date.now() };
     }
   }
 
@@ -42,13 +51,21 @@ export class DeadClickDetector {
       // Small pause to allow animations or reactions
       await page.waitForTimeout(300);
 
-      const post = await page.evaluate(() => ({
-        url: window.location.href,
-        bodyLength: document.body?.innerHTML?.length || 0,
-      }));
+      const post = await page.evaluate(() => {
+        const html = document.body?.innerHTML || '';
+        let hash = 0;
+        for (let i = 0; i < html.length; i++) {
+          hash = (hash * 31 + html.charCodeAt(i)) | 0;
+        }
+        return {
+          url: window.location.href,
+          bodyLength: html.length,
+          bodyHash: hash,
+        };
+      });
 
       const urlChanged = post.url !== pre.url;
-      const domChanged = Math.abs(post.bodyLength - pre.bodyLength) > 5;
+      const domChanged = post.bodyHash !== pre.bodyHash;
       const hasNetwork = networkRequestsTriggered > 0;
 
       // If nothing happened at all:

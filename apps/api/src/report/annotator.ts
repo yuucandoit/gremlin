@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { storage } from '../lib/storage';
 
 /**
- * Meta SAM 3.1 (Segment Anything) Visual Defect Annotator
+ * Gremlin Visual Defect Annotator
  * Highlights defective areas, collision zones, and dead elements directly on screenshots.
  */
 export class SamVisualAnnotator {
@@ -34,7 +34,7 @@ export class SamVisualAnnotator {
 
       const svgOverlay = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800">
   <image href="data:image/png;base64,${base64}" x="0" y="0" width="1280" height="800" />
-  <!-- SAM 3.1 Segment Bounding Box -->
+  <!-- Visual Defect Bounding Box -->
   <rect x="${bbox.x}" y="${bbox.y}" width="${bbox.width}" height="${bbox.height}" 
         fill="rgba(239, 68, 68, 0.22)" stroke="#ef4444" stroke-width="3.5" rx="6" />
   <rect x="${bbox.x}" y="${Math.max(bbox.y - 28, 6)}" width="${Math.min(title.length * 8 + 30, 320)}" height="24" 

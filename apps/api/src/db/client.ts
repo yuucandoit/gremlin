@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 function getWorkspaceRoot(): string {
@@ -29,3 +29,42 @@ export const db = new Database(DB_PATH, { create: true });
 db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec('PRAGMA synchronous = NORMAL;');
+
+// Ensure the schema is present as soon as the database module is loaded. This
+// keeps CLI scripts, tests, and the API aligned without every entrypoint having
+// to remember to call runMigrations() first.
+try {
+  db.exec(readFileSync(join(import.meta.dir, 'schema.sql'), 'utf-8'));
+} catch (err) {
+  console.error('[DB] Failed to apply base schema:', err);
+}
+
+// Forward-compatible additive migrations for databases created by older builds.
+for (const statement of [
+  `ALTER TABLE runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'auto';`,
+  `ALTER TABLE runs ADD COLUMN viewport TEXT DEFAULT 'desktop';`,
+  `ALTER TABLE runs ADD COLUMN auto_approve INTEGER DEFAULT 0;`,
+  `ALTER TABLE runs ADD COLUMN test_plan_json TEXT;`,
+  `ALTER TABLE signals ADD COLUMN confidence REAL DEFAULT 1.0;`,
+  `ALTER TABLE findings ADD COLUMN annotated_screenshot_path TEXT;`,
+  `ALTER TABLE findings ADD COLUMN visual_bbox_json TEXT;`,
+  `ALTER TABLE findings ADD COLUMN fingerprint TEXT;`,
+  `CREATE INDEX IF NOT EXISTS idx_findings_fingerprint ON findings(fingerprint);`,
+  `ALTER TABLE steps ADD COLUMN actor TEXT DEFAULT 'agent';`,
+  `ALTER TABLE steps ADD COLUMN scenario_id TEXT;`,
+  `ALTER TABLE findings ADD COLUMN scenario_id TEXT;`,
+  `ALTER TABLE scenarios ADD COLUMN auth_mode TEXT DEFAULT 'none';`,
+  `ALTER TABLE scenarios ADD COLUMN checks_json TEXT;`,
+]) {
+  try {
+    db.exec(statement);
+  } catch {
+    // Column already exists.
+  }
+}
+
+try {
+  db.exec(
+    `UPDATE scenarios SET auth_mode = 'requires' WHERE needs_auth = 1 AND (auth_mode IS NULL OR auth_mode = 'none');`
+  );
+} catch {}

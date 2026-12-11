@@ -6,7 +6,6 @@ import {
   createScenario,
   getArtifactUrl,
   inspectPlaygroundElement,
-  sendPlaygroundInput,
   submitPlaygroundGuidance,
 } from '../lib/api';
 import type { InspectElementResult } from '@gremlin/shared';
@@ -15,12 +14,10 @@ import {
   Crosshair,
   ExternalLink,
   Globe,
-  Keyboard,
   Lock,
   Maximize2,
   Minimize2,
   Monitor,
-  MousePointer,
   Pause,
   Play,
   RefreshCw,
@@ -67,13 +64,11 @@ export function LiveBrowserView({
   const [streamKey, setStreamKey] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Playground state
-  const [activeTool, setActiveTool] = useState<'interact' | 'inspect'>('interact');
-  const [typeInput, setTypeInput] = useState('');
+  // Inspector / Steering state (no manual click/type takeover)
+  const [inspectMode, setInspectMode] = useState(false);
   const [guidanceInput, setGuidanceInput] = useState('');
   const [guidanceSuccess, setGuidanceSuccess] = useState(false);
   const [inspectedElement, setInspectedElement] = useState<InspectElementResult | null>(null);
-  const [localRipple, setLocalRipple] = useState<{ x: number; y: number } | null>(null);
   const [isActionPending, setIsActionPending] = useState(false);
 
   const imageRef = useRef<HTMLImageElement>(null);
@@ -110,9 +105,10 @@ export function LiveBrowserView({
     setStreamKey(Date.now());
   };
 
-  // Handle direct clicks on the live stream during Playground mode
+  // Only inspect DOM element when Inspect Mode is explicitly toggled while paused.
+  // Clicking the viewport never dispatches manual browser clicks/inputs.
   const handleViewportClick = async (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isPaused || isActionPending) return;
+    if (!isPaused || !inspectMode || isActionPending) return;
     const img = imageRef.current;
     if (!img) return;
 
@@ -125,51 +121,18 @@ export function LiveBrowserView({
     const normX = Math.max(0, Math.min(1, clickX / rect.width));
     const normY = Math.max(0, Math.min(1, clickY / rect.height));
 
-    if (activeTool === 'inspect') {
-      setIsActionPending(true);
-      try {
-        const inspected = await inspectPlaygroundElement(runId, normX, normY);
-        setInspectedElement(inspected);
-      } catch (err) {
-        console.warn('Inspect element failed:', err);
-      } finally {
-        setIsActionPending(false);
-      }
-    } else {
-      // Manual interactive click
-      setIsActionPending(true);
-      setLocalRipple({ x: clickX, y: clickY });
-      setTimeout(() => setLocalRipple(null), 600);
-
-      try {
-        await sendPlaygroundInput(runId, { type: 'click', x: normX, y: normY });
-        onManualAction?.();
-      } catch (err) {
-        console.warn('Manual click failed:', err);
-      } finally {
-        setIsActionPending(false);
-      }
-    }
-  };
-
-  // Send keystrokes into currently focused element
-  const handleSendText = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!typeInput.trim() || !isPaused || isActionPending) return;
-
     setIsActionPending(true);
     try {
-      await sendPlaygroundInput(runId, { type: 'type', text: typeInput });
-      setTypeInput('');
-      onManualAction?.();
+      const inspected = await inspectPlaygroundElement(runId, normX, normY);
+      setInspectedElement(inspected);
     } catch (err) {
-      console.warn('Manual type failed:', err);
+      console.warn('Inspect element failed:', err);
     } finally {
       setIsActionPending(false);
     }
   };
 
-  // Submit steering prompt to Meta Muse Spark
+  // Submit steering prompt to Gremlin AI
   const handleSendGuidance = async (e?: React.FormEvent, customInstruction?: string) => {
     if (e) e.preventDefault();
     const instruction = customInstruction || guidanceInput;
@@ -229,37 +192,29 @@ export function LiveBrowserView({
 
         {/* Right: Playground Pause/Resume, Status Badge & Controls */}
         <div className="flex items-center gap-2">
-          {/* Pause / Resume Playground Trigger */}
+          {/* Pause / Resume Agent Trigger */}
           {isRunning && !isPaused && onPause && (
             <button
               onClick={onPause}
               className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
-              title="Pause autonomous agent to take manual control"
+              title="Pause autonomous agent"
             >
               <Pause className="w-3.5 h-3.5" />
-              <span>Pause & Take Over</span>
+              <span>Pause</span>
             </button>
           )}
 
           {isPaused && onResume && (
             <button
-              onClick={onResume}
-              className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition animate-pulse cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.2)]"
+              onClick={() => {
+                setInspectMode(false);
+                onResume();
+              }}
+              className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
               title="Resume autonomous Gremlin exploration"
             >
               <Play className="w-3.5 h-3.5 fill-emerald-300" />
-              <span>Resume Gremlin</span>
-            </button>
-          )}
-
-          {isPaused && onRequestLogin && (
-            <button
-              onClick={onRequestLogin}
-              className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
-              title="Buka form input login"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Login Akun</span>
+              <span>Resume</span>
             </button>
           )}
 
@@ -312,12 +267,12 @@ export function LiveBrowserView({
         </div>
       </div>
 
-      {/* Main Screen Area with Interactive Canvas Overlay */}
+      {/* Main Screen Area */}
       <div
         ref={containerRef}
         onClick={handleViewportClick}
         className={`relative w-full aspect-[16/10] bg-black flex items-center justify-center overflow-hidden ${
-          isPaused ? (activeTool === 'inspect' ? 'cursor-help' : 'cursor-crosshair') : ''
+          isPaused && inspectMode ? 'cursor-crosshair' : ''
         }`}
       >
         {/* Stream image */}
@@ -346,14 +301,6 @@ export function LiveBrowserView({
           </div>
         )}
 
-        {/* Local Click Ripple Feedback when user clicks stream in Playground */}
-        {localRipple && (
-          <div
-            className="absolute pointer-events-none w-8 h-8 rounded-full border-2 border-cyan-400 bg-cyan-400/30 -translate-x-1/2 -translate-y-1/2 animate-ping"
-            style={{ left: localRipple.x, top: localRipple.y }}
-          />
-        )}
-
         {/* Inspected Element Highlight Box Overlay */}
         {isPaused && inspectedElement && (
           <div
@@ -367,78 +314,35 @@ export function LiveBrowserView({
           />
         )}
 
-        {/* Playground Active Top Toolbar Overlay */}
+        {/* Paused Top Toolbar: Optional Component Inspector & AI Steering (no manual click/type input) */}
         {isPaused && (
-          <div className="absolute top-3 left-3 right-3 bg-slate-950/90 backdrop-blur-md border border-amber-500/40 p-2.5 rounded-xl shadow-2xl flex flex-wrap items-center justify-between gap-3 z-40 text-xs">
-            {/* Tool Toggles */}
-            <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveTool('interact');
-                }}
-                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition cursor-pointer ${
-                  activeTool === 'interact'
-                    ? 'bg-amber-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <MousePointer className="w-3.5 h-3.5" />
-                <span>Click & Takeover</span>
-              </button>
-
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActiveTool('inspect');
-                }}
-                className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition cursor-pointer ${
-                  activeTool === 'inspect'
-                    ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Crosshair className="w-3.5 h-3.5" />
-                <span>Inspect Component</span>
-              </button>
-            </div>
-
-            {/* Quick Type Input Form */}
-            <form
-              onSubmit={handleSendText}
-              onClick={(e) => e.stopPropagation()}
-              className="flex items-center gap-1.5 flex-1 max-w-xs"
+          <div className="absolute top-3 left-3 right-3 bg-slate-950/90 backdrop-blur-md border border-border p-2.5 rounded-xl shadow-2xl flex flex-wrap items-center justify-between gap-3 z-40 text-xs">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setInspectMode(!inspectMode);
+              }}
+              className={`px-2.5 py-1 rounded-md font-semibold flex items-center gap-1.5 transition cursor-pointer border ${
+                inspectMode
+                  ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm'
+                  : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
+              }`}
             >
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  value={typeInput}
-                  onChange={(e) => setTypeInput(e.target.value)}
-                  placeholder="Type into focused field..."
-                  className="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-500 outline-none"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={!typeInput.trim() || isActionPending}
-                className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold rounded-lg flex items-center gap-1 transition disabled:opacity-50 cursor-pointer"
-              >
-                <Keyboard className="w-3.5 h-3.5" />
-                <span>Send</span>
-              </button>
-            </form>
+              <Crosshair className="w-3.5 h-3.5" />
+              <span>{inspectMode ? 'Inspecting (Klik Elemen)' : 'Inspect Component'}</span>
+            </button>
 
             {/* Quick Steering Input Form */}
             <form
               onSubmit={(e) => handleSendGuidance(e)}
               onClick={(e) => e.stopPropagation()}
-              className="flex items-center gap-1.5 flex-1 max-w-sm"
+              className="flex items-center gap-1.5 flex-1 max-w-md"
             >
               <input
                 type="text"
                 value={guidanceInput}
                 onChange={(e) => setGuidanceInput(e.target.value)}
-                placeholder="Instruct Gremlin on what to test next..."
+                placeholder="Arahkan AI apa yang perlu diuji selanjutnya..."
                 className="w-full bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-500 outline-none"
               />
               <button
@@ -447,7 +351,7 @@ export function LiveBrowserView({
                 className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded-lg flex items-center gap-1 transition disabled:opacity-50 cursor-pointer"
               >
                 {guidanceSuccess ? <Check className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
-                <span>{guidanceSuccess ? 'Sent!' : 'Steer'}</span>
+                <span>{guidanceSuccess ? 'Terkirim!' : 'Steer AI'}</span>
               </button>
             </form>
           </div>

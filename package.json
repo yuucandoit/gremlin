@@ -11,6 +11,12 @@
     "dev:web": "bun run --cwd apps/web dev",
     "dev:demo": "bun run --cwd demo-app dev",
     "test": "bun test apps/api/tests",
-    "seed": "bun scripts/seed-personas.ts"
+    "seed": "bun scripts/seed-personas.ts",
+    "benchmark": "bun run scripts/benchmark.ts",
+    "benchmark:minimize": "bun run scripts/benchmark.ts --minimize",
+    "gremlin": "bun run apps/api/src/cli.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1"
   }
 }

@@ -10,6 +10,7 @@ import { storage } from '../lib/storage';
 import { streamManager } from '../lib/stream';
 import { sessionManager } from '../lib/session';
 import { ReportBuilder } from '../report/builder';
+import { regressionLedger } from '../report/ledger';
 import { exportRegressionSpec } from '../report/exportSpec';
 import { executeAction } from './act';
 import { injectVirtualCursor } from './cursor';
@@ -23,7 +24,8 @@ import { Guardrails } from './guardrails';
 import { observePage } from './observe';
 import { getPersona } from './personas';
 import { evaluateScenarioVerdict } from './verdict';
-import { detectLoginWall, isLoggedIn, performLogin } from './auth';
+import { NetworkRecorder } from '../checks/networkRecorder';
+import { detectLoginWall, ensureAuthenticated, isLoggedIn, performLogin } from './auth';
 
 export async function runAgentLoop(runId: string): Promise<void> {
   const run = runsRepo.getById(runId);
@@ -62,6 +64,10 @@ export async function runAgentLoop(runId: string): Promise<void> {
       viewport: { width: viewportWidth, height: viewportHeight },
       isMobile,
       hasTouch: isMobile,
+      recordVideo: {
+        dir: storage.getVideoDir(runId),
+        size: { width: viewportWidth, height: viewportHeight },
+      },
       userAgent: isMobile
         ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 GremlinMobileAgent/1.0'
         : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) GremlinAutonomousAgent/1.0',
@@ -71,6 +77,10 @@ export async function runAgentLoop(runId: string): Promise<void> {
     await context.tracing.start({ screenshots: true, snapshots: true });
 
     page = await context.newPage();
+
+    // Deterministic network ledger for idempotency / double-submit checks
+    const networkRecorder = new NetworkRecorder();
+    networkRecorder.attach(page);
 
     // Register active session with autoApprove flag
     sessionManager.register(runId, page, context, Boolean(run.autoApprove));
@@ -106,58 +116,38 @@ export async function runAgentLoop(runId: string): Promise<void> {
     consoleDetector.attach(page);
     networkDetector.attach(page);
 
-    // Initial navigation
+    // Initial navigation & Auth-First Processing
     let baseAppUrl = run.url;
     try {
-      await page.goto(run.url, { waitUntil: 'domcontentloaded', timeout: 15000 });
-      await page.waitForTimeout(600); // Allow any client-side redirect to settle
-      recentUrls.push(page.url());
-      discoveredRoutes.add(new URL(page.url()).pathname);
-      await injectVirtualCursor(page);
+      const upfrontCreds = sessionManager.getCredentials(runId);
 
-      baseAppUrl = page.url();
-
-      // Check if page redirected to a login wall or requires authentication BEFORE recon
-      const loginWall = await detectLoginWall(page);
-      const isAlreadyAuthed = await isLoggedIn(page);
-
-      if (loginWall.isLoginWall && !isAlreadyAuthed) {
-        // Check if user provided upfront credentials
-        const upfrontCreds = sessionManager.getCredentials(runId);
-        let authed = false;
-
-        if (upfrontCreds) {
-          console.log(`[AgentLoop] 🔐 Logging in with upfront credentials for ${upfrontCreds.username} before reconnaissance...`);
-          const loginRes = await performLogin(page, upfrontCreds, loginWall.selectors);
-          if (loginRes.success) {
-            authed = true;
-            await sessionManager.saveStorageState(runId);
-            baseAppUrl = page.url();
-            console.log(`[AgentLoop] ✅ Upfront login successful. Target application page is now: ${baseAppUrl}`);
-          } else {
-            console.warn(`[AgentLoop] ⚠️ Upfront login failed: ${loginRes.message}`);
-          }
+      if (upfrontCreds && upfrontCreds.username) {
+        console.log(`[AgentLoop] 🔐 Upfront credentials provided for '${upfrontCreds.username}'. Executing auth-first before entering ${run.url}...`);
+        const authRes = await ensureAuthenticated(page, run.url, upfrontCreds);
+        if (authRes.success) {
+          await sessionManager.saveStorageState(runId);
+          baseAppUrl = authRes.finalUrl || page.url();
+          console.log(`[AgentLoop] ✅ Auth-first successful! Active authenticated page is now: ${baseAppUrl}`);
+        } else {
+          console.warn(`[AgentLoop] ⚠️ Auth-first could not complete: ${authRes.message}. Continuing navigation...`);
+          await page.goto(run.url, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+          baseAppUrl = page.url();
         }
+      } else {
+        // Standard navigation
+        await page.goto(run.url, { waitUntil: 'domcontentloaded', timeout: 15000 });
+        await page.waitForTimeout(600); // Allow any client-side redirect / middleware to settle
+        recentUrls.push(page.url());
+        discoveredRoutes.add(new URL(page.url()).pathname);
+        await injectVirtualCursor(page);
 
-        if (!authed) {
-          console.log(`[AgentLoop] 🔒 Login wall detected upon accessing ${run.url} (${page.url()}). Pausing for user credentials before reconnaissance...`);
-          runsRepo.updateStatus(runId, 'paused');
-          sessionManager.triggerAuthRequired(runId, {
-            url: page.url(),
-            message: `Aplikasi teralihkan ke form login (${page.url()}). Masukkan email & password atau gunakan Gremlin Playground untuk login agar AI dapat masuk dan menyusun skenario aplikasi terautentikasi.`,
-            emailSelector: loginWall.selectors.userSelector,
-            passwordSelector: loginWall.selectors.passSelector,
-            submitSelector: loginWall.selectors.submitSelector,
-          });
+        baseAppUrl = page.url();
 
-          // Wait for user to submit credentials via modal or Playground manual takeover
-          await sessionManager.waitForAuthIfNeeded(runId);
-
-          if (await isLoggedIn(page)) {
-            await sessionManager.saveStorageState(runId);
-            baseAppUrl = page.url();
-            console.log(`[AgentLoop] ✅ Sesi login tersimpan! Halaman aktif sekarang: ${baseAppUrl}`);
-          }
+        // No upfront credentials provided: do NOT pause or pop up "Form Login Terdeteksi".
+        // Continue directly so the agent can test the visible page or login form autonomously.
+        const loginWall = await detectLoginWall(page);
+        if (loginWall.isLoginWall && !(await isLoggedIn(page))) {
+          console.log(`[AgentLoop] ℹ️ Login page detected at ${page.url()} without upfront credentials. Continuing autonomously without blocking modal.`);
         }
       }
 
@@ -167,18 +157,36 @@ export async function runAgentLoop(runId: string): Promise<void> {
       discoveredRoutes.add(new URL(page.url()).pathname);
 
       // Autonomous Reconnaissance & Structured Scenario Plan Formulation
-      // (Executes on the authenticated page if logged in, or target landing page!)
-      try {
-        const { testPlan, scenarios } = await conductReconnaissance(page, runId, baseAppUrl, persona.name);
+      // If predefined scenarios were already seeded (e.g. from One-Prompt Mode), reuse them directly!
+      const preSeededScenarios = scenariosRepo.listByRunId(runId);
+      if (preSeededScenarios.length > 0) {
+        const testPlan = {
+          overview: `One-Prompt Generated Test Plan (${preSeededScenarios.length} tasks) untuk ${baseAppUrl}`,
+          authDetected: preSeededScenarios.some((s) => s.needsAuth),
+          phases: preSeededScenarios.map((s) => s.title),
+          riskAreas: preSeededScenarios.filter((s) => s.risk === 'high').map((s) => s.title),
+          scenarios: preSeededScenarios,
+        };
         runsRepo.updateTestPlan(runId, testPlan);
         eventBus.emitRunEvent({
           type: 'test_plan:ready',
           runId,
           timestamp: new Date().toISOString(),
-          data: { testPlan, scenarios },
+          data: { testPlan, scenarios: preSeededScenarios },
         });
-      } catch (reconErr) {
-        console.warn('[AgentLoop] Reconnaissance failed:', reconErr);
+      } else {
+        try {
+          const { testPlan, scenarios } = await conductReconnaissance(page, runId, baseAppUrl, persona.name);
+          runsRepo.updateTestPlan(runId, testPlan);
+          eventBus.emitRunEvent({
+            type: 'test_plan:ready',
+            runId,
+            timestamp: new Date().toISOString(),
+            data: { testPlan, scenarios },
+          });
+        } catch (reconErr) {
+          console.warn('[AgentLoop] Reconnaissance failed:', reconErr);
+        }
       }
     } catch (err: any) {
       console.warn('[AgentLoop] Initial navigation failed:', err?.message || err);
@@ -282,29 +290,20 @@ export async function runAgentLoop(runId: string): Promise<void> {
         let authenticated = await isLoggedIn(page);
         const upfrontCreds = sessionManager.getCredentials(runId);
         if (!authenticated && upfrontCreds) {
-          const loginRes = await performLogin(page, upfrontCreds);
-          if (loginRes.success) {
+          console.log(`[AgentLoop] 🔐 Auto-authenticating for scenario '${scenario.title}' using provided credentials...`);
+          const authRes = await ensureAuthenticated(page, baseAppUrl, upfrontCreds);
+          if (authRes.success) {
             authenticated = true;
             await sessionManager.saveStorageState(runId);
           }
         }
 
         if (!authenticated) {
-          console.log(`[AgentLoop] 🔒 Scenario '${scenario.title}' requires auth. Prompting user...`);
-          sessionManager.triggerAuthRequired(runId, {
-            url: page.url(),
-            message: `Skenario '${scenario.title}' membutuhkan login akun. Masukkan kredensial atau login langsung di Gremlin Playground.`,
-          });
-          await sessionManager.waitForAuthIfNeeded(runId);
-          authenticated = await isLoggedIn(page);
-        }
-
-        if (!authenticated) {
-          console.log(`[AgentLoop] 🔒 Scenario '${scenario.title}' remains unauthenticated. Marking as blocked.`);
+          console.log(`[AgentLoop] ℹ️ Scenario '${scenario.title}' requires auth and no valid credentials succeeded. Marking as blocked without popping up modal.`);
           scenariosRepo.updateStatus(
             scenario.id,
             'blocked',
-            'Skenario terblokir: Memerlukan login akun pengguna. Masukkan akun untuk membuka skenario ini.'
+            'Skenario memerlukan autentikasi. Berikan kredensial di form awal atau di dalam prompt agar login berjalan otomatis.'
           );
           eventBus.emitRunEvent({
             type: 'scenario:updated',
@@ -315,6 +314,9 @@ export async function runAgentLoop(runId: string): Promise<void> {
           continue;
         }
       }
+
+      // Reset the per-scenario network ledger right before execution
+      networkRecorder.reset();
 
       // Activate scenario
       scenariosRepo.updateStatus(scenario.id, 'running');
@@ -394,24 +396,28 @@ export async function runAgentLoop(runId: string): Promise<void> {
           (hasPasswordField || isAuthRoute) &&
           !(await isLoggedIn(page))
         ) {
-          const passEl = obs.interactiveElements.find((el) => el.type === 'password');
-          const userEl = obs.interactiveElements.find(
-            (el) =>
-              el.type === 'email' ||
-              el.selector.includes('email') ||
-              el.selector.includes('user') ||
-              (el.tag === 'input' && el.type !== 'password')
-          );
-          sessionManager.triggerAuthRequired(runId, {
-            url: obs.url,
-            emailSelector: userEl?.selector,
-            passwordSelector: passEl?.selector,
-            message: `Form login terdeteksi pada ${obs.url}. Masukkan kredensial akun untuk melanjutkan pengujian.`,
-          });
-
-          // If scenario requires auth, wait for credentials or dismissal
-          if (scenarioNeedsAuth) {
-            await sessionManager.waitForAuthIfNeeded(runId);
+          const upfrontCreds = sessionManager.getCredentials(runId);
+          if (upfrontCreds) {
+            // Silently auto-login using provided credentials — never ask the user again!
+            console.log(`[AgentLoop] 🔐 Login form encountered at ${obs.url}. Auto-submitting provided credentials...`);
+            const passEl = obs.interactiveElements.find((el) => el.type === 'password');
+            const userEl = obs.interactiveElements.find(
+              (el) =>
+                el.type === 'email' ||
+                el.selector.includes('email') ||
+                el.selector.includes('user') ||
+                (el.tag === 'input' && el.type !== 'password')
+            );
+            const loginRes = await performLogin(page, upfrontCreds, {
+              userSelector: userEl?.selector,
+              passSelector: passEl?.selector,
+            });
+            if (loginRes.success) {
+              await sessionManager.saveStorageState(runId);
+              await injectVirtualCursor(page);
+              console.log(`[AgentLoop] ✅ Silent auto-login succeeded! Continuing exploration at ${page.url()}`);
+              continue;
+            }
           }
         }
 
@@ -627,7 +633,13 @@ export async function runAgentLoop(runId: string): Promise<void> {
 
       // Evaluate Scenario Verdict (passed, failed, or inconclusive based on signals & expect criteria)
       const lastStepScreenshot = storage.getStepScreenshotPath(runId, globalStepNumber);
-      const evalResult = await evaluateScenarioVerdict(scenario, scenarioSignals, scenarioSteps, lastStepScreenshot);
+      const evalResult = await evaluateScenarioVerdict(
+        scenario,
+        scenarioSignals,
+        scenarioSteps,
+        lastStepScreenshot,
+        { page: page || undefined, network: networkRecorder.snapshot() }
+      );
 
       scenariosRepo.updateStatus(scenario.id, evalResult.status, evalResult.verdict, evalResult.checks);
       sessionManager.setCurrentScenarioId(runId, null);
@@ -642,6 +654,9 @@ export async function runAgentLoop(runId: string): Promise<void> {
 
     // 5. Wrap up & Report Generation
     const findings = await ReportBuilder.buildFindings(runId, collectedSignals, collectedSteps);
+    if (!sessionManager.isCancelled(runId)) {
+      regressionLedger.reconcileRun(runId, findings);
+    }
     for (const f of findings) {
       eventBus.emitRunEvent({
         type: 'finding:created',
@@ -651,8 +666,15 @@ export async function runAgentLoop(runId: string): Promise<void> {
       });
     }
 
-    // Generate Playwright regression spec
-    exportRegressionSpec(runId, run.url, collectedSteps, findings, run.viewport);
+    // Generate Playwright regression spec, one test per executable scenario
+    exportRegressionSpec(
+      runId,
+      run.url,
+      collectedSteps,
+      findings,
+      run.viewport,
+      scenariosRepo.listByRunId(runId)
+    );
 
     // Stop tracing and save trace.zip
     const tracePath = storage.getTracePath(runId);
@@ -694,7 +716,11 @@ export async function runAgentLoop(runId: string): Promise<void> {
       await cdp.detach().catch(() => {});
     }
     streamManager.endStream(runId);
+    const recordedVideo = page?.video();
     if (context) await context.close().catch(() => {});
+    if (recordedVideo) {
+      await recordedVideo.saveAs(storage.getVideoPath(runId)).catch(() => {});
+    }
     if (browser) await browser.close().catch(() => {});
   }
 }

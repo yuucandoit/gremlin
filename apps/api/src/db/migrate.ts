@@ -9,6 +9,9 @@ export function runMigrations(): void {
 
   // Safely alter existing tables if migrating from previous schema
   try {
+    db.exec(`ALTER TABLE runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'auto';`);
+  } catch {}
+  try {
     db.exec(`ALTER TABLE runs ADD COLUMN viewport TEXT DEFAULT 'desktop';`);
   } catch {}
   try {
@@ -27,6 +30,12 @@ export function runMigrations(): void {
     db.exec(`ALTER TABLE findings ADD COLUMN visual_bbox_json TEXT;`);
   } catch {}
   try {
+    db.exec(`ALTER TABLE findings ADD COLUMN fingerprint TEXT;`);
+  } catch {}
+  try {
+    db.exec(`CREATE INDEX IF NOT EXISTS idx_findings_fingerprint ON findings(fingerprint);`);
+  } catch {}
+  try {
     db.exec(`ALTER TABLE steps ADD COLUMN actor TEXT DEFAULT 'agent';`);
   } catch {}
   try {
@@ -43,6 +52,18 @@ export function runMigrations(): void {
   } catch {}
   try {
     db.exec(`UPDATE scenarios SET auth_mode = 'requires' WHERE needs_auth = 1 AND (auth_mode IS NULL OR auth_mode = 'none');`);
+  } catch {}
+  try {
+    db.exec(`ALTER TABLE runs ADD COLUMN project_id TEXT;`);
+  } catch {}
+  try {
+    db.exec(`ALTER TABLE runs ADD COLUMN suite_id TEXT;`);
+  } catch {}
+  try {
+    db.exec(`ALTER TABLE runs ADD COLUMN test_case_id TEXT;`);
+  } catch {}
+  try {
+    db.exec(`ALTER TABLE runs ADD COLUMN env_profile_id TEXT;`);
   } catch {}
 }
 

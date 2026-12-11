@@ -2,6 +2,11 @@ import { describe, expect, it } from 'bun:test';
 import { runsRepo } from '../src/db/repo/runs';
 import { scenariosRepo } from '../src/db/repo/scenarios';
 import { sessionManager } from '../src/lib/session';
+import { ensureAuthenticated, extractCredentialsFromText } from '../src/agent/auth';
+import { runMigrations } from '../src/db/migrate';
+import { authSessionsRepo, usersRepo } from '../src/db/repo/users';
+
+runMigrations();
 
 describe('Interactive Authentication & Login Form Handling', () => {
   it('should trigger auth required and unblock scenarios upon login', async () => {
@@ -162,5 +167,97 @@ describe('Interactive Authentication & Login Form Handling', () => {
     expect(savedState).toBe(true);
 
     sessionManager.unregister(runId);
+  });
+
+  it('should authenticate first when upfront credentials are provided without requiring loginUrl', async () => {
+    let currentUrl = 'http://localhost:3002/protected';
+    let filledUser = '';
+    let filledPass = '';
+    let submitted = false;
+    let authed = false;
+
+    const mockPage = {
+      url: () => currentUrl,
+      goto: async (url: string) => {
+        // simulate login middleware redirect when unauthenticated
+        if (url === 'http://localhost:3002/protected' && !authed) {
+          currentUrl = 'http://localhost:3002/login';
+        } else {
+          currentUrl = url;
+        }
+      },
+      evaluate: async (fn: any, arg: any) => {
+        const fnStr = fn ? fn.toString() : '';
+        if (fnStr.includes('isWall') || fnStr.includes('userSelectors')) {
+          return {
+            isLoginWall: currentUrl.includes('/login'),
+            selectors: {
+              userSelector: 'input[type="email"]',
+              passSelector: 'input[type="password"]',
+              submitSelector: 'button[type="submit"]',
+            },
+          };
+        }
+        return false;
+      },
+      fill: async (selector: string, value: string) => {
+        if (selector.includes('email') || selector.includes('user')) filledUser = value;
+        if (selector.includes('password')) filledPass = value;
+      },
+      click: async () => {
+        submitted = true;
+        authed = true;
+        currentUrl = 'http://localhost:3002/protected';
+      },
+      waitForLoadState: async () => {},
+      waitForTimeout: async () => {},
+      context: () => ({
+        cookies: async () => (authed ? [{ name: 'auth_session', value: 'valid-token' }] : []),
+      }),
+    } as any;
+
+    const res = await ensureAuthenticated(mockPage, 'http://localhost:3002/protected', {
+      username: 'tester@example.com',
+      password: 'mypassword123',
+    });
+
+    expect(res.success).toBe(true);
+    expect(filledUser).toBe('tester@example.com');
+    expect(filledPass).toBe('mypassword123');
+    expect(submitted).toBe(true);
+    expect(res.finalUrl).toBe('http://localhost:3002/protected');
+  });
+
+  it('should automatically extract inline credentials from user prompt text', () => {
+    const creds = extractCredentialsFromText(
+      'Tolong test checkout pakai email: admin@glitchmart.com password: SuperSecret123!'
+    );
+    expect(creds).toEqual({
+      username: 'admin@glitchmart.com',
+      password: 'SuperSecret123!',
+    });
+
+    expect(extractCredentialsFromText('Test halaman home tanpa login')).toBeNull();
+  });
+
+  it('should register, verify password, issue session token, and revoke session for Gremlin dashboard login', async () => {
+    const uniqueEmail = `qa-${Date.now()}@gremlin.local`;
+    const user = await usersRepo.create({
+      email: uniqueEmail,
+      name: 'QA Tester',
+      password: 'StrongPassword123!',
+    });
+
+    const found = usersRepo.findByEmail(uniqueEmail)!;
+    expect(found.email).toBe(uniqueEmail);
+    expect(await Bun.password.verify('StrongPassword123!', found.passwordHash)).toBe(true);
+    expect(await Bun.password.verify('WrongPass', found.passwordHash)).toBe(false);
+
+    const session = authSessionsRepo.create(user.id);
+    const validated = authSessionsRepo.validate(session.token);
+    expect(validated?.id).toBe(user.id);
+
+    authSessionsRepo.revoke(session.token);
+    expect(authSessionsRepo.validate(session.token)).toBeNull();
   });
 });

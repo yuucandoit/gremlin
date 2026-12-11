@@ -6,6 +6,14 @@ export type ActionType =
   | 'scroll'
   | 'wait'
   | 'press_key'
+  | 'hover'
+  | 'select'
+  | 'upload_file'
+  | 'expect_download'
+  | 'handle_dialog'
+  | 'drag_and_drop'
+  | 'switch_tab'
+  | 'iframe_action'
   | 'finish';
 
 export interface BaseAction {
@@ -52,6 +60,55 @@ export interface PressKeyAction extends BaseAction {
   selector?: string;
 }
 
+export interface HoverAction extends BaseAction {
+  type: 'hover';
+  selector: string;
+}
+
+export interface SelectAction extends BaseAction {
+  type: 'select';
+  selector: string;
+  value: string;
+}
+
+export interface UploadFileAction extends BaseAction {
+  type: 'upload_file';
+  selector: string;
+  filePath: string;
+}
+
+export interface ExpectDownloadAction extends BaseAction {
+  type: 'expect_download';
+  triggerSelector: string;
+  expectedFilenameContains?: string;
+}
+
+export interface HandleDialogAction extends BaseAction {
+  type: 'handle_dialog';
+  response: 'accept' | 'dismiss';
+  promptText?: string;
+}
+
+export interface DragAndDropAction extends BaseAction {
+  type: 'drag_and_drop';
+  sourceSelector: string;
+  targetSelector: string;
+}
+
+export interface SwitchTabAction extends BaseAction {
+  type: 'switch_tab';
+  tabIndex?: number;
+  urlContains?: string;
+}
+
+export interface IframeAction extends BaseAction {
+  type: 'iframe_action';
+  frameSelector: string;
+  innerAction: 'click' | 'type';
+  selector: string;
+  text?: string;
+}
+
 export interface FinishAction extends BaseAction {
   type: 'finish';
   reason: string;
@@ -65,6 +122,14 @@ export type AgentAction =
   | ScrollAction
   | WaitAction
   | PressKeyAction
+  | HoverAction
+  | SelectAction
+  | UploadFileAction
+  | ExpectDownloadAction
+  | HandleDialogAction
+  | DragAndDropAction
+  | SwitchTabAction
+  | IframeAction
   | FinishAction;
 
 export interface DecisionResult {

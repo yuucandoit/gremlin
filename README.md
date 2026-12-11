@@ -150,6 +150,7 @@ Backend bertugas mengendalikan browser Chromium, memproses model AI multimodal, 
 
 #### A. Entrypoint & Database (`src/index.ts`, `src/db/`)
 - [`src/index.ts`](apps/api/src/index.ts): Inisialisasi server Elysia.js pada port 3001, CORS middleware, registrasi rute REST API, dan aktivasi event bus.
+- [`src/cli.ts`](apps/api/src/cli.ts): **CI Runner**. Menjalankan agent tanpa dashboard, menentukan exit code, dan menghasilkan JUnit/SARIF/JSON. Dipanggil lewat `bun run gremlin -- ...`.
 - [`src/db/client.ts`](apps/api/src/db/client.ts): Inisialisasi koneksi `bun:sqlite` dengan mode Write-Ahead Logging (WAL) untuk performa tinggi dan konkurensi aman.
 - [`src/db/schema.sql`](apps/api/src/db/schema.sql): Skema relasional tabel: `runs`, `steps`, `signals`, `findings`, dan indeks pencarian.
 - [`src/db/migrate.ts`](apps/api/src/db/migrate.ts): Eksekutor migrasi otomatis saat server pertama kali dinyalakan.
@@ -164,8 +165,15 @@ Backend bertugas mengendalikan browser Chromium, memproses model AI multimodal, 
   - `GET /runs/:id/stream/frame`: Mengambil satu frame snapshot JPEG atau SVG placeholder jika browser sedang inisialisasi.
   - `POST /runs/:id/input`: Menerima input interaksi manual pengguna (Playground takeover: klik, ketik, scroll).
   - `POST /runs/:id/auth`: Menerima kredensial login yang dikirimkan pengguna saat terhalang auth wall.
+- [`src/routes/manual.ts`](apps/api/src/routes/manual.ts): **Manual Co-Pilot Session API**.
+  - `POST /manual`: Membuat run mode `manual` dan meluncurkan Chromium tanpa menjalankan agen otonom.
+  - `POST /manual/:id/actions`: Eksekusi satu aksi manusia (`click`, `double_click`, `type`, `press_key`, `scroll`, `hover`, `select`, `navigate`, `wait`) di layar live.
+  - `POST /manual/:id/finish`: Menutup browser, menyusun findings dari telemetry, dan menghasilkan `regression.spec.ts`.
+  - `GET /manual/:id/status`: Status ringkas sesi manual untuk dashboard.
 - [`src/routes/events.ts`](apps/api/src/routes/events.ts): Menyediakan stream Server-Sent Events (SSE) `GET /runs/:id/events` untuk pembaruan dashboard real-time tanpa polling.
 - [`src/routes/report.ts`](apps/api/src/routes/report.ts): Menghasilkan ringkasan laporan temuan akhir dan download file `regression.spec.ts`.
+- [`src/routes/verify.ts`](apps/api/src/routes/verify.ts): Endpoint `POST /runs/:id/verify` (jalankan ulang + klasifikasi spec) dan `POST /runs/:id/minimize` (minimal repro).
+- [`src/routes/ledger.ts`](apps/api/src/routes/ledger.ts): Endpoint regression diff dan triage ledger (`GET /runs/:id/regression`, `GET /ledger`, `PATCH /ledger/:fingerprint`).
 
 #### C. Autonomous Agent Engine (`src/agent/`)
 - [`src/agent/loop.ts`](apps/api/src/agent/loop.ts): **Jantung Agen ReAct**. Mengatur alur hidup pengujian: inisialisasi Chromium -> deteksi login wall awal -> reconnaissance fitur -> perumusan skenario -> perulangan langkah (Observe -> Decide -> Act) -> evaluasi verdict -> pembuatan laporan akhir.
@@ -174,7 +182,7 @@ Backend bertugas mengendalikan browser Chromium, memproses model AI multimodal, 
   - `detectLoginWall()`: Mendeteksi apakah URL saat ini adalah halaman login (berdasarkan path `/login`, `/signin`, atau keberadaan input password).
   - `performLogin()`: Mengisi form login secara otomatis di browser menggunakan kredensial yang disediakan, menunggu navigasi, dan menyimpan session kuki/token.
   - `isLoggedIn()`: Memeriksa apakah sesi pengguna saat ini valid.
-- [`src/agent/verdict.ts`](apps/api/src/agent/verdict.ts): **Honest Verdict Engine**. Mengevaluasi apakah suatu skenario berstatus `passed`, `failed`, atau `inconclusive` berdasarkan kriteria verifikasi yang telah ditentukan.
+- [`src/agent/verdict.ts`](apps/api/src/agent/verdict.ts): **Deterministic Honest Verdict Engine**. Mengompilasi `expect` menjadi `CheckSpec` lalu mengeksekusinya secara deterministik. LLM tidak lagi berhak memberi status lulus; hasil `passed`, `failed`, atau `inconclusive` selalu dapat diaudit dari check results.
 - [`src/agent/observe.ts`](apps/api/src/agent/observe.ts): Mengambil tangkapan layar beresolusi tinggi, mengekstrak accessibility tree (ARIA snapshot), dan menyaring elemen yang dapat diinteraksi (*actionable elements*).
 - [`src/agent/decide.ts`](apps/api/src/agent/decide.ts): Mengemas prompt multimodal berisi visual snapshot + DOM tree + instruksi persona untuk dikirimkan ke model vision.
 - [`src/agent/act.ts`](apps/api/src/agent/act.ts): Menerjemahkan instruksi tindakan dari agen menjadi eksekusi Playwright nyata (`click`, `dblclick`, `fill`, `scroll`, `press`).
@@ -187,21 +195,40 @@ Backend bertugas mengendalikan browser Chromium, memproses model AI multimodal, 
   - `deadClick.ts`: Mendeteksi tombol atau elemen yang diklik namun tidak memicu perubahan DOM, URL, maupun panggilan jaringan.
   - `stuck.ts`: Mendeteksi pengulangan aksi pada state halaman yang sama.
 
-#### D. Artificial Intelligence & LLM Integration (`src/llm/`)
+#### D. Deterministic Check Engine (`src/checks/`)
+- [`src/checks/compiler.ts`](apps/api/src/checks/compiler.ts): Mengubah kriteria `expect` berbahasa natural menjadi `CheckSpec` yang dapat dieksekusi (`no_5xx`, `no_console_error`, `network_count`, `a11y_contrast`, `no_clipped_text`, dan lainnya). Kriteria yang belum bisa dibuktikan menjadi `manual_review`, bukan fake pass.
+- [`src/checks/runtime.ts`](apps/api/src/checks/runtime.ts): Runner deterministik yang mengevaluasi `CheckSpec` terhadap page, signals, steps, dan network ledger.
+- [`src/checks/networkRecorder.ts`](apps/api/src/checks/networkRecorder.ts): Mencatat request/response per skenario untuk assertion idempotency seperti double-submit checkout.
+- [`src/checks/domAudits.ts`](apps/api/src/checks/domAudits.ts): Audit browser-side untuk overflow horizontal, teks terpotong, kontras WCAG, dan aksesibilitas dasar. Fungsi yang sama diserialisasi ke dalam spec Playwright yang dihasilkan.
+
+#### E. Spec Verification, Minimal Repro & Benchmark (`src/verify/`)
+- [`src/verify/specVerifier.ts`](apps/api/src/verify/specVerifier.ts): Menjalankan `regression.spec.ts` beberapa kali lewat Playwright Test Runner, lalu mengklasifikasi setiap test sebagai `verified-failure`, `verified-pass`, `unexpected-pass`, `invalid-failure`, atau `flaky`. Diff ini yang mencegah spec yang gagal karena selector rusak dianggap sebagai bukti bug. Mendukung `sourceUrl` + `targetUrl` untuk **fail-before/pass-after**: spec yang sama dijalankan ke build fixed/staging dan harus lulus.
+- [`src/verify/minimizeSteps.ts`](apps/api/src/verify/minimizeSteps.ts): Delta-debugging urutan langkah untuk menghasilkan `minimal-repro.spec.ts`. Contoh hasil benchmark: double-click checkout 5 langkah → 1 langkah; dead click 3 → 1; clipped text 2 → 1.
+- [`src/verify/benchmark.ts`](apps/api/src/verify/benchmark.ts): Scorecard 9 bug GlitchMart + 3 kontrol positif. Mengukur recall, precision, flake rate, dan status per kasus.
+- `POST /runs/:id/verify`: Verifikasi spec yang sudah dihasilkan.
+- `POST /runs/:id/minimize`: Hasilkan minimal repro untuk skenario tertentu.
+- Dashboard: tombol **Verify Repro** di tab spec dan **Minimal Repro** pada skenario yang `failed`/`inconclusive`.
+
+#### F. Artificial Intelligence & LLM Integration (`src/llm/`)
 - [`src/llm/client.ts`](apps/api/src/llm/client.ts): Klien integrasi model Meta AI (Muse Spark & Muse Code) melalui antarmuka multimodal standard (OpenAI-compatible). Dilengkapi **Deterministic Heuristic Fallback** yang otomatis aktif jika API eksternal mengalami kendala.
 - [`src/llm/prompts/`](apps/api/src/llm/prompts/): Template prompt terstruktur untuk pengambilan keputusan langkah (`decide.md`) dan penyusunan laporan temuan (`report.md`).
 
-#### E. Infrastruktur Pendukung (`src/lib/`)
-- [`src/lib/session.ts`](apps/api/src/lib/session.ts): Mengelola lifecycle instance browser Chromium yang sedang aktif, menangani pause/resume, state Playground takeover, dan penyimpanan `storageState` autentikasi.
+#### G. Infrastruktur Pendukung (`src/lib/`)
+- [`src/lib/session.ts`](apps/api/src/lib/session.ts): Mengelola lifecycle instance browser Chromium yang sedang aktif, menangani pause/resume, state Playground takeover, mode manual, dan penyimpanan `storageState` autentikasi.
+- [`src/manual/session.ts`](apps/api/src/manual/session.ts): **Manual Session Engine**. Meluncurkan Chromium, menyiarkan screencast, mengeksekusi aksi manual, menangkap screenshot per step, mengumpulkan console/network/dead-click signals, lalu memfinalisasi findings dan Playwright spec.
 - [`src/lib/queue.ts`](apps/api/src/lib/queue.ts): Antrean antri eksekusi run in-memory untuk memastikan efisiensi sumber daya sistem.
 - [`src/lib/stream.ts`](apps/api/src/lib/stream.ts): Menghubungkan Chrome DevTools Protocol (`Page.startScreencast`) langsung ke endpoint broadcast MJPEG HTTP stream.
 - [`src/lib/storage.ts`](apps/api/src/lib/storage.ts): Mengatur hierarki penyimpanan file artefak per sesi (`data/runs/{run_id}/`).
 - [`src/lib/events.ts`](apps/api/src/lib/events.ts): Pub/sub event bus untuk menyalurkan event telemetry ke database dan SSE stream.
 
-#### F. Pelaporan & Sintesis Kode (`src/report/`)
+#### H. Pelaporan & Sintesis Kode (`src/report/`)
 - [`src/report/builder.ts`](apps/api/src/report/builder.ts): Mengagregasi sinyal anomali mentah, mengelompokkannya menjadi temuan terstruktur (*Findings*), dan menentukan tingkat keparahan (*CRITICAL*, *HIGH*, *MEDIUM*, *LOW*).
 - [`src/report/annotator.ts`](apps/api/src/report/annotator.ts): Memanfaatkan Meta SAM 3.1 untuk menghasilkan layer SVG visual defect bounding box pada screenshot.
-- [`src/report/exportSpec.ts`](apps/api/src/report/exportSpec.ts): Mengompilasi seluruh urutan langkah interaksi (baik oleh agen maupun co-pilot manusia) menjadi file test Playwright yang dapat dijalankan secara mandiri (`regression.spec.ts`).
+- [`src/report/exportSpec.ts`](apps/api/src/report/exportSpec.ts): Menghasilkan **satu test Playwright per skenario** dengan assertion deterministik dari `CheckSpec`. Setiap klik dapat dibungkus dead-click guard, dan kriteria yang belum terverifikasi ditulis sebagai annotation `unverified` agar tidak diam-diam dianggap lulus.
+- [`src/report/fingerprint.ts`](apps/api/src/report/fingerprint.ts): Fingerprint finding yang stabil lintas run (normalisasi URL, angka, dan whitespace).
+- [`src/report/ledger.ts`](apps/api/src/report/ledger.ts): Regression ledger lintas run: `new`, `known`, `regressed`, `fixed`, plus status triage.
+- [`src/report/service.ts`](apps/api/src/report/service.ts): Builder `RunReport` bersama untuk API, CLI, dan reporter.
+- [`src/reporters/`](apps/api/src/reporters/): Exporter JUnit XML dan SARIF 2.1.0.
 
 ---
 
@@ -211,11 +238,15 @@ Dashboard modern yang dibangun dengan Next.js 15, React 19, Tailwind CSS, dan Lu
 
 #### A. Halaman Aplikasi (`src/app/`)
 - [`src/app/page.tsx`](apps/web/src/app/page.tsx): Halaman utama untuk memasukkan target URL, memilih mode pengujian, mengatur persona, dan memulai run baru.
+- [`src/app/manual/page.tsx`](apps/web/src/app/manual/page.tsx): Form start sesi **Manual Test** (URL target + viewport Chromium).
+- [`src/app/manual/[id]/page.tsx`](apps/web/src/app/manual/[id]/page.tsx): Ruang kerja manual: layar Chromium live, action composer, timeline step, telemetry signals, dan hasil akhir.
 - [`src/app/runs/page.tsx`](apps/web/src/app/runs/page.tsx): Halaman histori seluruh sesi pengujian sebelumnya beserta status dan jumlah temuan bug.
 - [`src/app/runs/[id]/page.tsx`](apps/web/src/app/runs/[id]/page.tsx): **Ruang Kendali Pengujian**. Menampilkan Stepper 5 Tahap, Live Browser Stream, Timeline Langkah, Daftar Skenario, dan Kartu Laporan Bug.
 
 #### B. Komponen Antarmuka (`src/components/`)
 - [`src/components/LiveBrowserView.tsx`](apps/web/src/components/LiveBrowserView.tsx): Menampilkan stream visual browser Chromium real-time. Dilengkapi kanvas interaktif untuk *Playground Takeover* (menerjemahkan klik mouse, scroll, dan ketikan keyboard pengguna langsung ke browser Chromium) dan thought bubble AI.
+- [`src/components/ManualLiveView.tsx`](apps/web/src/components/ManualLiveView.tsx): Layar Chromium live khusus sesi manual dengan mode klik koordinat dan inspect selector.
+- [`src/components/ManualActionPanel.tsx`](apps/web/src/components/ManualActionPanel.tsx): Form action composer untuk click, input, key press, hover, select, scroll, navigate, dan wait.
 - [`src/components/ScenarioPlanManager.tsx`](apps/web/src/components/ScenarioPlanManager.tsx): Menampilkan rencana skenario uji yang dibuat oleh AI, status eksekusinya (`passed`, `failed`, `inconclusive`), mode auth, dan checklist kriteria verifikasi.
 - [`src/components/AuthPromptModal.tsx`](apps/web/src/components/AuthPromptModal.tsx): Modal dialog interaktif yang muncul jika Gremlin mendeteksi login wall di tengah jalan. Dilengkapi countdown 90 detik dan tombol preset demo GlitchMart.
 - [`src/components/RunForm.tsx`](apps/web/src/components/RunForm.tsx): Form konfigurasi run awal dengan opsi URL, persona, viewport mobile/desktop, dan input kredensial akun uji opsional.
@@ -282,13 +313,157 @@ Banyak AI testing tool memalsukan status pengujian ("Semua test lulus!") meskipu
 - **Failed**: Ditemukan console crash, HTTP 500, dead click pada tombol aksi utama, atau kriteria bisnis dilanggar.
 - **Inconclusive**: Pengujian tidak dapat disimpulkan karena alur terblokir di luar kendali agen (misalnya terhalang auth wall tanpa kredensial, form ter-disable, atau server mati).
 
-Setiap skenario dilengkapi dengan rincian `checks`:
+Setiap skenario dilengkapi dengan rincian `checks` yang berasal dari runner deterministik:
 ```json
 [
-  { "id": "chk-1", "description": "Form input email dapat menerima teks", "status": "met" },
-  { "id": "chk-2", "description": "Respon server tidak mengembalikan HTTP 500", "status": "violated" }
+  { "checkId": "chk-1", "kind": "network_count", "criterion": "Hanya 1 pesanan terbuat tanpa duplikasi order", "result": "violated", "evidence": "Ditemukan 2 request POST /api/checkout, maksimal 1" },
+  { "checkId": "chk-2", "kind": "no_5xx", "criterion": "Tidak ada error runtime kritis (HTTP 5xx)", "result": "met", "evidence": "Tidak ada sinyal HTTP 5xx pada skenario ini." }
 ]
 ```
+
+Contoh `CheckSpec` yang dikompilasi dari expectation:
+
+```ts
+{
+  kind: 'network_count',
+  description: 'Hanya 1 pesanan terbuat tanpa duplikasi order',
+  method: 'POST',
+  urlMatches: 'checkout|order|payment',
+  min: 1, // alur harus benar-benar tereksekusi
+  max: 1  // tidak boleh ada duplicate charge
+}
+```
+
+Spec Playwright yang dihasilkan memuat assertion nyata seperti:
+
+```ts
+expect(matchingRequests_0.length, 'Hanya 1 pesanan terbuat').toBeLessThanOrEqual(1);
+expect(clippedAudit_0.violations, 'Tidak ada teks terpotong').toHaveLength(0);
+expect(contrastAudit_1.violations, 'Kontras memenuhi WCAG').toHaveLength(0);
+```
+
+---
+
+## 🧪 QA Benchmark & Spec Verification (Sprint 2)
+
+Gremlin tidak hanya menghasilkan spec; spec itu diuji ulang dan diukur.
+
+```bash
+# Jalankan benchmark 9 bug GlitchMart + 3 kontrol positif
+bun run benchmark
+
+# Benchmark + minimal reproduction (delta debugging)
+bun run benchmark:minimize
+```
+
+Contoh scorecard:
+
+```text
+Recall: 100.0% (9/9 seeded bugs)
+Precision: 100.0% (0 false positive)
+Flake rate: 0.0%
+
+bug-double-charge      bug      detected        verified-failure
+bug-emoji-crash        bug      detected        verified-failure
+bug-dead-click         bug      detected        verified-failure
+bug-http-500           bug      detected        verified-failure
+bug-negative-qty       bug      detected        verified-failure
+bug-mobile-obstructed  bug      detected        verified-failure
+bug-low-contrast       bug      detected        verified-failure
+bug-clipped-text       bug      detected        verified-failure
+bug-email-enumeration  bug      detected        verified-failure
+control-normal-checkout control true-negative   verified-pass
+```
+
+Arti status verifikasi:
+
+| Status | Arti |
+|---|---|
+| `verified-failure` | Spec gagal secara stabil dan error-nya cocok dengan bug yang diharapkan |
+| `verified-pass` | Spec lulus secara stabil (dipakai untuk kontrol positif) |
+| `unexpected-pass` | Spec seharusnya gagal, tetapi lulus → bug tidak tereproduksi |
+| `invalid-failure` | Spec gagal karena alasan lain (selector rusak, infra, timeout) |
+| `flaky` | Hasil berubah antar-run |
+
+
+---
+
+## 🚀 CI/CD Native Runner, JUnit & SARIF (Sprint 3)
+
+Gremlin bisa dijalankan tanpa dashboard, langsung sebagai quality gate di pipeline.
+
+```bash
+# Jalankan agent, hasilkan JUnit + SARIF + JSON, lalu exit 1 jika ada high/critical
+bun run --silent gremlin -- \
+  --url https://staging.example.com \
+  --fail-on high \
+  --reporter junit,sarif,json \
+  --out gremlin-artifacts
+
+# Hanya gagal jika ada defect baru atau regresi dibanding baseline
+bun run --silent gremlin -- \
+  --url https://staging.example.com \
+  --baseline <BASELINE_RUN_ID> \
+  --fail-on new
+```
+
+Exit code:
+
+| Code | Arti |
+|---|---|
+| `0` | Tidak ada finding yang memblokir |
+| `1` | Ada finding sesuai threshold, atau regresi baru |
+| `2` | Run/infrastructure gagal |
+
+Output default: `data/runs/<runId>/ci/`
+- `junit.xml` → Jenkins/GitLab/GitHub test reporter
+- `gremlin.sarif` → GitHub code scanning / Azure DevOps
+- `gremlin-report.json` → machine-readable report lengkap
+
+Contoh GitHub Action tersedia di [`examples/github-actions/gremlin.yml`](examples/github-actions/gremlin.yml).
+
+---
+
+## 🧾 Regression Ledger
+
+Setiap finding punya fingerprint stabil lintas run. Ledger menyimpan lifecycle:
+
+- `new` — belum pernah terlihat
+- `known` — sudah pernah terlihat
+- `regressed` — pernah `fixed`, lalu muncul lagi
+- `fixed` — terlihat di run sebelumnya, hilang di run sekarang
+
+Endpoint:
+- `GET /runs/:id/regression?baselineRunId=...`
+- `GET /ledger?projectKey=...&status=...`
+- `PATCH /ledger/:fingerprint` dengan body `{ "status": "triaged" | "fixed" | "false_positive" | "wontfix" | "open" }`
+
+Dashboard juga menampilkan ringkasan `NEW / KNOWN / REGRESSED / FIXED` di hero result card.
+
+---
+
+## 🖱️ Manual Co-Pilot Mode (Step-by-Step)
+
+Selain agen otonom, Gremlin menyediakan alur pengujian manual penuh:
+
+```text
+User -> Form (URL + viewport) -> Layar Chromium live & aktif
+     -> Aksi: click / input / key press / hover / select / scroll / navigate
+     -> Eksekusi live -> Hasil: step timeline + signals + findings + regression.spec.ts
+```
+
+Cara pakai:
+1. Buka menu **Manual Test** di navigation bar (`http://localhost:3000/manual`).
+2. Masukkan URL target dan pilih viewport Desktop/Mobile, lalu klik **Mulai Sesi Manual**.
+3. Chromium diluncurkan dan layar live langsung tampil di dalam halaman sesi.
+4. Lakukan aksi dengan dua cara:
+   - **Klik Layar**: klik langsung pada area stream untuk mengeksekusi klik koordinat.
+   - **Action Composer**: pilih tipe aksi, isi selector/teks, lalu klik **Eksekusi Aksi Live**.
+   - Gunakan mode **Inspect** untuk mengambil selector elemen dari layar live.
+5. Setiap aksi tercatat sebagai step aktor `Human` beserta screenshot dan telemetry.
+6. Klik **Selesaikan & Buat Hasil** untuk menutup Chromium, menyusun findings, dan menghasilkan `regression.spec.ts` yang bisa disalin atau diunduh.
+
+Endpoint utama: `POST /manual`, `POST /manual/:id/actions`, `POST /manual/:id/finish`, `GET /manual/:id/status`.
 
 ---
 
@@ -296,6 +471,7 @@ Setiap skenario dilengkapi dengan rincian `checks`:
 
 ### 1. Kebutuhan Sistem
 - **Bun 1.4+** ([Instalasi Bun](https://bun.sh))
+- **Node.js 20+** untuk Playwright Test Runner yang dipakai `specVerifier`
 - Playwright Chromium binaries:
   ```bash
   bun node_modules/.bun/playwright@*/node_modules/playwright/cli.js install chromium
@@ -333,6 +509,12 @@ Repositori ini dilengkapi dengan unit test, integration test, dan compatibility 
 bun test
 
 # Menjalankan test modul spesifik
+bun test apps/api/tests/checks.test.ts
+bun test apps/api/tests/verifier.test.ts
+bun test apps/api/tests/ledger.test.ts
+bun test apps/api/tests/fingerprint.test.ts
+bun test apps/api/tests/cli.test.ts
+GREMLIN_BENCHMARK=1 bun test apps/api/tests/benchmark.test.ts
 bun test apps/api/tests/verdict.test.ts
 bun test apps/api/tests/auth.test.ts
 bun test apps/api/tests/scenarios.test.ts

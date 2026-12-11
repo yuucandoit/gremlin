@@ -1,15 +1,16 @@
 'use client';
 
-import type { Finding } from '@gremlin/shared';
+import type { Finding, FindingLifecycle } from '@gremlin/shared';
 import { AlertCircle, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Eye, Info, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { getArtifactUrl } from '../lib/api';
 
 interface FindingCardProps {
   finding: Finding;
+  lifecycle?: FindingLifecycle;
 }
 
-export function FindingCard({ finding }: FindingCardProps) {
+export function FindingCard({ finding, lifecycle }: FindingCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   const getSeverityStyle = (severity: string) => {
@@ -60,6 +61,21 @@ export function FindingCard({ finding }: FindingCardProps) {
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium border border-slate-700">
                 {finding.category.toUpperCase()}
               </span>
+              {lifecycle && (
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border ${
+                    lifecycle === 'new'
+                      ? 'bg-sky-500/10 text-sky-300 border-sky-500/30'
+                      : lifecycle === 'regressed'
+                      ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+                      : lifecycle === 'fixed'
+                      ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                      : 'bg-slate-800 text-slate-400 border-slate-700'
+                  }`}
+                >
+                  {lifecycle.toUpperCase()}
+                </span>
+              )}
               <span className="text-xs text-slate-400">
                 First detected at step {finding.firstDetectedStep}
               </span>
@@ -88,13 +104,13 @@ export function FindingCard({ finding }: FindingCardProps) {
         </div>
       </div>
 
-      {/* Meta SAM 3.1 Visual Defect Annotation */}
+      {/* Visual Defect Annotation */}
       {finding.annotatedScreenshotPath && (
         <div className="mt-4 p-3.5 rounded-xl bg-slate-950/90 border border-rose-900/40">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-mono font-bold text-rose-400 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-              Meta SAM 3.1 Visual Defect Segmentation
+              Visual Defect Annotation
             </span>
             <a
               href={getArtifactUrl(finding.runId, finding.annotatedScreenshotPath)}

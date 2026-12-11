@@ -1,4 +1,13 @@
-import type { CreateRunRequest, Run, RunReport, Scenario, ScenarioCoverage } from '@gremlin/shared';
+import type {
+  CreateRunRequest,
+  ManualActionRequest,
+  ManualActionResult,
+  ManualSessionSummary,
+  Run,
+  RunReport,
+  Scenario,
+  ScenarioCoverage,
+} from '@gremlin/shared';
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -15,6 +24,51 @@ export async function createRun(payload: CreateRunRequest): Promise<Run> {
     throw new Error(error.error || 'Failed to start run');
   }
 
+  return res.json();
+}
+
+export async function createManualSession(payload: {
+  url: string;
+  viewport?: 'desktop' | 'mobile';
+}): Promise<Run> {
+  const res = await fetch(`${API_BASE}/manual`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ error: 'Failed to start manual session' }));
+    throw new Error(error.error || 'Failed to start manual session');
+  }
+
+  return res.json();
+}
+
+export async function performManualAction(
+  runId: string,
+  action: ManualActionRequest
+): Promise<ManualActionResult> {
+  const res = await fetch(`${API_BASE}/manual/${runId}/actions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(action),
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ error: 'Manual action failed' }));
+    throw new Error(error.error || 'Manual action failed');
+  }
+
+  return res.json();
+}
+
+export async function finishManualSession(runId: string): Promise<ManualSessionSummary> {
+  const res = await fetch(`${API_BASE}/manual/${runId}/finish`, { method: 'POST' });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ error: 'Failed to finish manual session' }));
+    throw new Error(error.error || 'Failed to finish manual session');
+  }
   return res.json();
 }
 
@@ -187,5 +241,39 @@ export async function getAuthStatus(
 ): Promise<{ hasAuth: boolean; authRequired: boolean; authInfo: any }> {
   const res = await fetch(`${API_BASE}/runs/${runId}/auth-status`, { cache: 'no-store' });
   if (!res.ok) return { hasAuth: false, authRequired: false, authInfo: null };
+  return res.json();
+}
+
+
+export async function verifyRunSpec(
+  runId: string,
+  options: { repeats?: number; timeoutMs?: number; targetUrl?: string; sourceUrl?: string } = {}
+): Promise<any> {
+  const res = await fetch(`${API_BASE}/runs/${runId}/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(options),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Failed to verify regression spec' }));
+    throw new Error(err.error || 'Failed to verify regression spec');
+  }
+  return res.json();
+}
+
+export async function minimizeRunScenario(
+  runId: string,
+  scenarioId: string,
+  options: { maxIterations?: number; timeoutMs?: number } = {}
+): Promise<any> {
+  const res = await fetch(`${API_BASE}/runs/${runId}/minimize`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scenarioId, ...options }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Failed to minimize scenario' }));
+    throw new Error(err.error || 'Failed to minimize scenario');
+  }
   return res.json();
 }

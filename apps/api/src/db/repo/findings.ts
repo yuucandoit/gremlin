@@ -1,5 +1,6 @@
 import type { Finding, FindingCategory, Severity, VisualBoundingBox } from '@gremlin/shared';
 import { db } from '../client';
+import { computeFindingFingerprint } from '../../report/fingerprint';
 
 export interface CreateFindingInput {
   id: string;
@@ -11,6 +12,7 @@ export interface CreateFindingInput {
   category: FindingCategory;
   reproductionSteps: string[];
   suggestedFix: string;
+  fingerprint?: string;
   firstDetectedStep: number;
   annotatedScreenshotPath?: string | null;
   visualBoundingBox?: VisualBoundingBox | null;
@@ -19,9 +21,17 @@ export interface CreateFindingInput {
 
 export const findingsRepo = {
   create(input: CreateFindingInput): Finding {
+    const fingerprint =
+      input.fingerprint ||
+      computeFindingFingerprint({
+        title: input.title,
+        category: input.category,
+        description: input.description,
+      });
+
     db.prepare(`
-      INSERT INTO findings (id, run_id, scenario_id, title, description, severity, category, reproduction_steps_json, suggested_fix, first_detected_step, annotated_screenshot_path, visual_bbox_json, evidence_json, created_at)
-      VALUES ($id, $runId, $scenarioId, $title, $description, $severity, $category, $reproductionStepsJson, $suggestedFix, $firstDetectedStep, $annotatedScreenshotPath, $visualBboxJson, $evidenceJson, datetime('now'))
+      INSERT INTO findings (id, run_id, scenario_id, title, description, severity, category, reproduction_steps_json, suggested_fix, fingerprint, first_detected_step, annotated_screenshot_path, visual_bbox_json, evidence_json, created_at)
+      VALUES ($id, $runId, $scenarioId, $title, $description, $severity, $category, $reproductionStepsJson, $suggestedFix, $fingerprint, $firstDetectedStep, $annotatedScreenshotPath, $visualBboxJson, $evidenceJson, datetime('now'))
     `).run({
       $id: input.id,
       $runId: input.runId,
@@ -32,6 +42,7 @@ export const findingsRepo = {
       $category: input.category,
       $reproductionStepsJson: JSON.stringify(input.reproductionSteps),
       $suggestedFix: input.suggestedFix,
+      $fingerprint: fingerprint,
       $firstDetectedStep: input.firstDetectedStep,
       $annotatedScreenshotPath: input.annotatedScreenshotPath ?? null,
       $visualBboxJson: input.visualBoundingBox ? JSON.stringify(input.visualBoundingBox) : null,
@@ -46,7 +57,7 @@ export const findingsRepo = {
       .prepare(
         `SELECT id, run_id as runId, scenario_id as scenarioId, title, description, severity, category,
                 reproduction_steps_json as reproductionStepsJson, suggested_fix as suggestedFix,
-                first_detected_step as firstDetectedStep, annotated_screenshot_path as annotatedScreenshotPath,
+                fingerprint, first_detected_step as firstDetectedStep, annotated_screenshot_path as annotatedScreenshotPath,
                 visual_bbox_json as visualBboxJson, evidence_json as evidenceJson,
                 created_at as timestamp
          FROM findings WHERE id = ?`
@@ -65,6 +76,7 @@ export const findingsRepo = {
       category: row.category,
       reproductionSteps: JSON.parse(row.reproductionStepsJson),
       suggestedFix: row.suggestedFix,
+      fingerprint: row.fingerprint || undefined,
       firstDetectedStep: row.firstDetectedStep,
       annotatedScreenshotPath: row.annotatedScreenshotPath,
       visualBoundingBox: row.visualBboxJson ? JSON.parse(row.visualBboxJson) : undefined,
@@ -78,7 +90,7 @@ export const findingsRepo = {
       .prepare(
         `SELECT id, run_id as runId, scenario_id as scenarioId, title, description, severity, category,
                 reproduction_steps_json as reproductionStepsJson, suggested_fix as suggestedFix,
-                first_detected_step as firstDetectedStep, annotated_screenshot_path as annotatedScreenshotPath,
+                fingerprint, first_detected_step as firstDetectedStep, annotated_screenshot_path as annotatedScreenshotPath,
                 visual_bbox_json as visualBboxJson, evidence_json as evidenceJson,
                 created_at as timestamp
          FROM findings WHERE run_id = ? ORDER BY
@@ -102,6 +114,7 @@ export const findingsRepo = {
       category: row.category,
       reproductionSteps: JSON.parse(row.reproductionStepsJson),
       suggestedFix: row.suggestedFix,
+      fingerprint: row.fingerprint || undefined,
       firstDetectedStep: row.firstDetectedStep,
       annotatedScreenshotPath: row.annotatedScreenshotPath,
       visualBoundingBox: row.visualBboxJson ? JSON.parse(row.visualBboxJson) : undefined,

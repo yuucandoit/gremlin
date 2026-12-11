@@ -62,7 +62,8 @@ export async function injectVirtualCursor(page: Page): Promise<void> {
         100% { transform: scale(1); opacity: 1; }
       }
     `;
-    document.head.appendChild(style);
+    const styleHost = document.head || document.documentElement;
+    styleHost?.appendChild(style);
 
     // 3. Helper to show click ripple & action badge
     (window as any).__gremlinShowClick = (x: number, y: number, label = 'CLICK', isDouble = false) => {
@@ -97,7 +98,8 @@ export async function injectVirtualCursor(page: Page): Promise<void> {
         box-shadow: 0 0 16px ${isDouble ? 'rgba(168, 85, 247, 0.9)' : 'rgba(16, 185, 129, 0.9)'};
         animation: __gremlin_ripple_anim__ 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
       `;
-      (document.body || document.documentElement).appendChild(ripple);
+      const rippleHost = document.body || document.documentElement;
+      rippleHost?.appendChild(ripple);
       setTimeout(() => ripple.remove(), 650);
     };
 

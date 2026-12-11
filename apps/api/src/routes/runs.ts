@@ -12,7 +12,10 @@ import { runQueue } from '../lib/queue';
 import { storage } from '../lib/storage';
 import { streamManager } from '../lib/stream';
 import { sessionManager } from '../lib/session';
+import { manualSessionManager } from '../manual/session';
 import { parseScenarioFromPrompt } from '../agent/recon';
+import { extractCredentialsFromText } from '../agent/auth';
+import { regressionLedger } from '../report/ledger';
 
 export const runsRoutes = new Elysia({ prefix: '/runs' })
   // List all runs
@@ -42,6 +45,7 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
       const run = runsRepo.create({
         id,
         url,
+        mode: 'auto',
         personaId: personaId || 'gremlin',
         maxSteps: maxSteps || 20,
         timeoutMs: timeoutMs || 60000,
@@ -55,6 +59,50 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
           password: (body as any).auth.password || '',
           loginUrl: (body as any).auth.loginUrl,
         });
+      } else {
+        // 1. Auto-detect credentials written directly inside prompt or predefined scenarios
+        const rawPromptText = [
+          (body as any).prompt || '',
+          ...((body as any).predefinedScenarios || []).map((s: any) => `${s.title || ''} ${s.goal || ''}`),
+        ].join(' ');
+        const extracted = extractCredentialsFromText(rawPromptText);
+        if (extracted) {
+          sessionManager.setCredentials(id, extracted);
+        } else if (process.env.TEST_AUTH_USERNAME && process.env.TEST_AUTH_PASSWORD) {
+          // 2. Fallback to default test login credentials configured in .env
+          sessionManager.setCredentials(id, {
+            username: process.env.TEST_AUTH_USERNAME,
+            password: process.env.TEST_AUTH_PASSWORD,
+            loginUrl: process.env.TEST_AUTH_LOGIN_URL || undefined,
+          });
+        }
+      }
+
+      // Seed predefined scenarios from One-Prompt Mode if provided
+      const predefined = (body as any).predefinedScenarios;
+      if (Array.isArray(predefined) && predefined.length > 0) {
+        predefined
+          .filter((item: any) => item.enabled !== false)
+          .forEach((item: any, idx: number) => {
+            scenariosRepo.create({
+              id: crypto.randomUUID(),
+              runId: id,
+              idx,
+              title: item.title || `Task #${idx + 1}`,
+              goal: item.goal || item.title || 'Execute generated task',
+              personaId: item.personaId || personaId || 'gremlin',
+              viewport: item.viewport || viewport || 'desktop',
+              needsAuth: Boolean(item.needsAuth),
+              authMode: item.needsAuth ? 'requires' : 'none',
+              risk: item.risk || 'low',
+              maxSteps: item.maxSteps || 8,
+              expect: Array.isArray(item.expect) ? item.expect : [],
+              source: 'user',
+              enabled: true,
+              status: 'pending',
+              createdAt: new Date().toISOString(),
+            });
+          });
       }
 
       // Enqueue the run for background execution
@@ -97,6 +145,7 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
       findings,
       scenarios,
       coverage,
+      regression: regressionLedger.getRunDiff(id),
     };
   })
 
@@ -109,6 +158,9 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
     }
 
     sessionManager.unregister(id);
+    if (run.mode === 'manual') {
+      manualSessionManager.close(id).catch(() => {});
+    }
     if (run.status === 'running' || run.status === 'queued' || run.status === 'paused') {
       runsRepo.updateStatus(id, 'cancelled');
     }
@@ -128,6 +180,9 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
     }
 
     sessionManager.cancel(id);
+    if (run.mode === 'manual') {
+      manualSessionManager.close(id).catch(() => {});
+    }
     return { success: true, message: 'Run cancelled' };
   })
 
@@ -416,7 +471,7 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
     ({ params: { id }, body }) => {
       const { instruction, targetSelector } = body as { instruction: string; targetSelector?: string };
       sessionManager.setGuidance(id, instruction, targetSelector);
-      return { success: true, message: 'Steering instruction received by Meta Muse Spark' };
+      return { success: true, message: 'Steering instruction received by Gremlin AI' };
     },
     {
       body: t.Object({

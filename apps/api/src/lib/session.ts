@@ -35,18 +35,24 @@ export interface ActiveSession {
   targetSelector?: string | null;
   cancelled: boolean;
   credentials?: { username: string; password: string; loginUrl?: string } | null;
+  manualMode?: boolean;
 }
 
 class SessionManager {
   private sessions = new Map<string, ActiveSession>();
+  private pendingCredentials = new Map<string, { username: string; password: string; loginUrl?: string }>();
 
   register(
     runId: string,
     page: Page,
     context: BrowserContext,
     autoApprove: boolean = false,
-    credentials?: { username: string; password: string; loginUrl?: string } | null
+    credentials?: { username: string; password: string; loginUrl?: string } | null,
+    mode: 'auto' | 'manual' = 'auto'
   ): void {
+    const resolvedCredentials = credentials || this.pendingCredentials.get(runId) || null;
+    this.pendingCredentials.delete(runId);
+
     this.sessions.set(runId, {
       runId,
       page,
@@ -67,7 +73,8 @@ class SessionManager {
       userInstruction: null,
       targetSelector: null,
       cancelled: false,
-      credentials: credentials || null,
+      credentials: resolvedCredentials,
+      manualMode: mode === 'manual',
     });
   }
 
@@ -131,11 +138,14 @@ class SessionManager {
     const session = this.sessions.get(runId);
     if (session) {
       session.credentials = creds;
+      return;
     }
+    // The run may not have launched its browser yet (API enqueue / CLI).
+    this.pendingCredentials.set(runId, creds);
   }
 
   getCredentials(runId: string): { username: string; password: string; loginUrl?: string } | null {
-    return this.sessions.get(runId)?.credentials || null;
+    return this.sessions.get(runId)?.credentials || this.pendingCredentials.get(runId) || null;
   }
 
   getSession(runId: string): ActiveSession | undefined {
@@ -211,7 +221,7 @@ class SessionManager {
       submitSelector?: string;
       message?: string;
     },
-    timeoutMs: number = 90000
+    timeoutMs: number = Number(process.env.GREMLIN_AUTH_TIMEOUT_MS) || 90000
   ): void {
     const session = this.sessions.get(runId);
     if (!session || session.authDismissed) return;
@@ -502,7 +512,7 @@ class SessionManager {
       throw new Error(`Active browser session for run ${runId} not found`);
     }
 
-    if (!session.isPaused) {
+    if (!session.isPaused && !session.manualMode) {
       throw new Error(`Manual takeover input is only accepted while run is paused (Gremlin Playground mode)`);
     }
 

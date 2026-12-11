@@ -218,10 +218,10 @@ export async function conductReconnaissance(
     ],
   };
 
-  // LLM Meta Muse Spark Augmentation if available
+  // LLM Reconnaissance Augmentation if available
   if (llmClient.hasLLMConfigured()) {
     try {
-      const prompt = `You are Meta Muse Spark, an autonomous QA strategist.
+      const prompt = `You are Gremlin AI, an autonomous QA strategist.
 Analyze this web target:
 URL: ${pageUrl}
 Title: ${pageTitle}
@@ -276,7 +276,7 @@ Return raw JSON only.`;
         }
       }
     } catch (err) {
-      console.warn('[Recon] Muse Spark augmentation skipped, using structured template scenarios:', err);
+      console.warn('[Recon] LLM augmentation skipped, using structured template scenarios:', err);
     }
   }
 

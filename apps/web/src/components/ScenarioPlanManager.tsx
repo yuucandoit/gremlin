@@ -18,13 +18,14 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Scissors,
   Shield,
   Sparkles,
   Trash2,
   XCircle,
   Zap,
 } from 'lucide-react';
-import { approvePlan, createScenario, deleteScenario, reorderScenarios, updateScenario } from '../lib/api';
+import { approvePlan, createScenario, deleteScenario, minimizeRunScenario, reorderScenarios, updateScenario } from '../lib/api';
 
 interface ScenarioPlanManagerProps {
   runId: string;
@@ -48,6 +49,8 @@ export function ScenarioPlanManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editGoal, setEditGoal] = useState('');
+  const [minimizingId, setMinimizingId] = useState<string | null>(null);
+  const [minimalRepros, setMinimalRepros] = useState<Record<string, any>>({});
 
   const isPlanningMode = runStatus === 'planning';
   const isRunning = runStatus === 'running';
@@ -126,6 +129,18 @@ export function ScenarioPlanManager({
       onRefresh?.();
     } catch (err) {
       console.error('Failed to save scenario edit:', err);
+    }
+  };
+
+  const handleMinimize = async (scenario: Scenario) => {
+    setMinimizingId(scenario.id);
+    try {
+      const result = await minimizeRunScenario(runId, scenario.id, { maxIterations: 8 });
+      setMinimalRepros((prev) => ({ ...prev, [scenario.id]: result }));
+    } catch (err) {
+      console.error('Failed to minimize scenario:', err);
+    } finally {
+      setMinimizingId(null);
     }
   };
 
@@ -486,6 +501,11 @@ export function ScenarioPlanManager({
                               >
                                 {chk.criterion}
                               </span>
+                              {chk.kind && (
+                                <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-[9px] font-mono text-slate-400">
+                                  {chk.kind}
+                                </span>
+                              )}
                               {chk.evidence && (
                                 <p className="text-[10px] text-slate-500 font-mono mt-0.5">{chk.evidence}</p>
                               )}
@@ -545,6 +565,15 @@ export function ScenarioPlanManager({
                         </ul>
                       </div>
 
+                      {/* Minimal reproduction */}
+                      {minimalRepros[scenario.id] && (
+                        <div className="p-2.5 rounded-lg bg-emerald-950/20 border border-emerald-500/20 text-[11px] text-emerald-300 font-mono">
+                          Minimal repro: {minimalRepros[scenario.id].originalStepCount} →{' '}
+                          {minimalRepros[scenario.id].minimalStepCount} langkah ·{' '}
+                          <span className="text-emerald-400">data/runs/{runId}/minimal-repro.spec.ts</span>
+                        </div>
+                      )}
+
                       {/* Card Footer Actions */}
                       <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-xs text-slate-500">
                         <span className="font-mono text-[10px]">
@@ -552,6 +581,17 @@ export function ScenarioPlanManager({
                         </span>
 
                         <div className="flex items-center gap-3">
+                          {(scenario.status === 'failed' || scenario.status === 'inconclusive') && (
+                            <button
+                              onClick={() => handleMinimize(scenario)}
+                              disabled={minimizingId === scenario.id}
+                              className="hover:text-emerald-400 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              title="Delta-debug langkah untuk menghasilkan minimal reproduction"
+                            >
+                              <Scissors className="w-3.5 h-3.5" />
+                              {minimizingId === scenario.id ? 'Meminimalkan...' : 'Minimal Repro'}
+                            </button>
+                          )}
                           <button
                             onClick={() => {
                               setEditingId(scenario.id);

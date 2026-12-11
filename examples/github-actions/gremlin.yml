@@ -1,0 +1,58 @@
+name: Gremlin QA
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gremlin:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      checks: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Install Chromium
+        run: bun node_modules/.bun/playwright@*/node_modules/playwright/cli.js install --with-deps chromium
+
+      - name: Run Gremlin autonomous QA
+        run: >
+          bun run --silent gremlin --
+          --url "$GREMLIN_TARGET_URL"
+          --fail-on high
+          --reporter junit,sarif,json
+          --out gremlin-artifacts
+        env:
+          GREMLIN_TARGET_URL: ${{ vars.GREMLIN_TARGET_URL }}
+          META_API_KEY: ${{ secrets.META_API_KEY }}
+
+      - name: Upload Gremlin artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gremlin-artifacts
+          path: gremlin-artifacts
+
+      - name: Upload SARIF to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: gremlin-artifacts/gremlin.sarif
+
+      - name: Publish JUnit results
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Gremlin QA
+          path: gremlin-artifacts/junit.xml
+          reporter: java-junit

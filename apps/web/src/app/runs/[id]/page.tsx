@@ -16,19 +16,22 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileText,
   Flame,
   ListTree,
   Monitor,
   Radio,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Terminal,
   Trash2,
+  Video,
   XCircle,
   Zap,
 } from 'lucide-react';
-import { cancelRun, deleteRun, getRun, getRunReport, pauseRun, resumeRun } from '../../../lib/api';
+import { API_BASE, cancelRun, deleteRun, getRun, getRunReport, pauseRun, resumeRun, verifyRunSpec } from '../../../lib/api';
 import { useRunEvents } from '../../../lib/useRunEvents';
 import { LiveBrowserView } from '../../../components/LiveBrowserView';
 import { StepTimeline } from '../../../components/StepTimeline';
@@ -44,10 +47,25 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
   const [activeTab, setActiveTab] = useState<'findings' | 'signals' | 'spec'>('findings');
   const [initialData, setInitialData] = useState<any>(null);
   const [specCode, setSpecCode] = useState<string>('');
+  const [regression, setRegression] = useState<any>(null);
   const [copiedSpec, setCopiedSpec] = useState(false);
+  const [verifyingSpec, setVerifyingSpec] = useState(false);
+  const [verificationResult, setVerificationResult] = useState<any>(null);
+  const [verificationError, setVerificationError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showBrowserStream, setShowBrowserStream] = useState(true);
+  const [selectedStep, setSelectedStep] = useState<any | null>(null);
+  const [aiModelLabel, setAiModelLabel] = useState<string>('Configured LLM');
+
+  useEffect(() => {
+    fetch(`${API_BASE}/health`)
+      .then((r) => r.json())
+      .then((h) => {
+        if (h?.ai?.model) setAiModelLabel(h.ai.model);
+      })
+      .catch(() => {});
+  }, []);
 
   // Subscribe to live SSE events
   const liveState = useRunEvents(runId, initialData?.run);
@@ -59,6 +77,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
       if (data.run.status === 'completed') {
         const report = await getRunReport(runId);
         setSpecCode(report.regressionSpec);
+        setRegression(report.regression || null);
       }
     } catch (err) {
       console.error('Failed fetching run data:', err);
@@ -73,7 +92,10 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
   useEffect(() => {
     if (liveState.run?.status === 'completed' && !specCode) {
       getRunReport(runId)
-        .then((r) => setSpecCode(r.regressionSpec))
+        .then((r) => {
+          setSpecCode(r.regressionSpec);
+          setRegression(r.regression || null);
+        })
         .catch(() => {});
     }
   }, [liveState.run?.status, runId, specCode]);
@@ -109,6 +131,19 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
     a.download = `regression-${runId.slice(0, 8)}.spec.ts`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleVerifySpec = async () => {
+    setVerifyingSpec(true);
+    setVerificationError(null);
+    try {
+      const result = await verifyRunSpec(runId, { repeats: 2 });
+      setVerificationResult(result);
+    } catch (err: any) {
+      setVerificationError(err?.message || String(err));
+    } finally {
+      setVerifyingSpec(false);
+    }
   };
 
   const handlePause = async () => {
@@ -153,12 +188,11 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="space-y-6">
-      {/* Auth Prompt Modal (Auto-detected or Manual Trigger) */}
-      {(liveState.authPrompt || showAuthModal) && (
+      {/* Manual Auth Modal (only when explicitly requested by user; never auto-pops "Form Login Terdeteksi") */}
+      {showAuthModal && (
         <AuthPromptModal
           runId={runId}
-          url={liveState.authPrompt?.url || currentRun?.url}
-          message={liveState.authPrompt?.message}
+          url={currentRun?.url}
           onSuccess={() => {
             setShowAuthModal(false);
             fetchFullReport();
@@ -205,6 +239,11 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 Persona: {currentRun.personaId}
               </span>
             )}
+            {currentRun?.mode === 'manual' && (
+              <span className="text-[11px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono flex items-center gap-1">
+                <span>🖱️</span> Manual Session
+              </span>
+            )}
             {currentRun?.viewport && (
               <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-mono flex items-center gap-1">
                 <span>{currentRun.viewport === 'mobile' ? '📱' : '🖥️'}</span>
@@ -212,7 +251,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
               </span>
             )}
             <span className="text-[11px] px-2.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 font-mono flex items-center gap-1">
-              <span>✨</span> Meta AI Suite (Muse Spark • Muse Code • SAM 3.1)
+              <span>✨</span> AI Engine: {aiModelLabel}
             </span>
           </div>
         </div>
@@ -353,27 +392,73 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                   </>
                 )}
               </h2>
+              {regression && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] font-mono">
+                  <span className="px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/20">
+                    NEW {regression.summary.new}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                    KNOWN {regression.summary.known}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded border ${regression.summary.regressed > 0 ? 'bg-rose-500/10 text-rose-300 border-rose-500/30' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                    REGRESSED {regression.summary.regressed}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded border ${regression.summary.fixed > 0 ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                    FIXED {regression.summary.fixed}
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Quick 1-Click Action Buttons for CI/CD */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            {/* Quick 1-Click Action Buttons: Video, Evidence Report & Playwright Spec */}
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`${API_BASE}/runs/${runId}/video`}
+                download={`gremlin-evidence-${runId.slice(0, 8)}.webm`}
+                className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs flex items-center gap-1.5 transition"
+                title="Unduh rekaman video pengujian (.webm)"
+              >
+                <Video className="w-3.5 h-3.5" />
+                <span>Unduh Video (.webm)</span>
+              </a>
+
+              <a
+                href={`${API_BASE}/runs/${runId}/evidence-report?format=html`}
+                download={`gremlin-evidence-report-${runId.slice(0, 8)}.html`}
+                className="px-3.5 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-secondary-foreground font-medium text-xs border border-border flex items-center gap-1.5 transition"
+                title="Unduh laporan lengkap hasil & daftar yang diuji (HTML, siap cetak PDF)"
+              >
+                <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Unduh Laporan &amp; List Test (.html)</span>
+              </a>
+
+              <a
+                href={`${API_BASE}/runs/${runId}/evidence-report?format=md`}
+                download={`gremlin-tested-list-${runId.slice(0, 8)}.md`}
+                className="px-3 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-secondary-foreground font-medium text-xs border border-border flex items-center gap-1.5 transition"
+                title="Unduh daftar skenario & checklist pengujian (.md)"
+              >
+                <Download className="w-3.5 h-3.5 text-amber-400" />
+                <span>List Test (.md)</span>
+              </a>
+
               <button
                 onClick={copySpec}
                 disabled={!specCode}
-                className="px-4 py-2.5 rounded-xl bg-gremlin-500 hover:bg-gremlin-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg shadow-gremlin-500/20 transition cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-secondary-foreground font-medium text-xs border border-border flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
               >
-                {copiedSpec ? <Check className="w-4 h-4 text-slate-950" /> : <Copy className="w-4 h-4 text-slate-950" />}
-                <span>{copiedSpec ? 'Tersalin ke Clipboard!' : 'Salin Script Playwright (Siap CI/CD)'}</span>
+                {copiedSpec ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedSpec ? 'Tersalin!' : 'Salin Playwright'}</span>
               </button>
 
               <button
                 onClick={downloadSpec}
                 disabled={!specCode}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-secondary-foreground font-medium text-xs border border-border flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                 title="Download file regression.spec.ts"
               >
-                <Download className="w-4 h-4 text-sky-400" />
-                <span>Unduh .spec.ts</span>
+                <Download className="w-3.5 h-3.5 text-sky-400" />
+                <span>.spec.ts</span>
               </button>
             </div>
           </div>
@@ -450,22 +535,41 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Kolom Kiri/Tengah (7 cols on lg, 8 cols on xl) */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-          {/* 1. Layar Live Chromium (Collapsible saat selesai) */}
+          {/* 1. Layar Live Chromium / Time-Travel Step Snapshot */}
           {showBrowserStream && (
-            <div>
+            <div className="space-y-2">
+              {selectedStep && (
+                <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-accent border border-primary/40 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono font-bold text-foreground">
+                      Step #{selectedStep.stepNumber}
+                    </span>
+                    <span className="text-muted-foreground truncate">
+                      ({selectedStep.action?.type}) — {selectedStep.thought}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStep(null)}
+                    className="shrink-0 px-2.5 py-1 rounded-md bg-primary text-primary-foreground font-semibold text-[11px] hover:bg-primary/90 transition cursor-pointer"
+                  >
+                    {isRunning ? 'Kembali ke Live' : 'Kembali ke Terbaru'}
+                  </button>
+                </div>
+              )}
               <LiveBrowserView
                 runId={runId}
                 targetUrl={currentRun?.url || 'http://localhost:3002'}
                 currentUrl={currentRun?.url}
-                isRunning={isRunning}
-                isPaused={isPaused}
+                isRunning={selectedStep ? false : isRunning}
+                isPaused={selectedStep ? false : isPaused}
                 onPause={handlePause}
                 onResume={handleResume}
                 onManualAction={fetchFullReport}
                 onRequestLogin={() => setShowAuthModal(true)}
-                currentThought={currentThought}
-                latestScreenshotPath={latestScreenshotPath}
-                currentStep={steps.length}
+                currentThought={selectedStep?.thought || currentThought}
+                latestScreenshotPath={selectedStep?.screenshotPath || latestScreenshotPath}
+                currentStep={selectedStep?.stepNumber || steps.length}
                 maxSteps={currentRun?.maxSteps || 20}
                 viewport={currentRun?.viewport}
               />
@@ -582,7 +686,15 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                     </p>
                   </div>
                 ) : (
-                  findings.map((f: any) => <FindingCard key={f.id} finding={f} />)
+                  findings.map((f: any) => (
+                    <FindingCard
+                      key={f.id}
+                      finding={f}
+                      lifecycle={
+                        regression?.findings?.find((item: any) => item.finding.id === f.id)?.lifecycle
+                      }
+                    />
+                  ))
                 )}
               </div>
             )}
@@ -647,22 +759,70 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                       Auto-saved at <code className="text-gremlin-400">data/runs/{runId}/regression.spec.ts</code>
                     </p>
                   </div>
-                  <button
-                    onClick={copySpec}
-                    disabled={!specCode}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
-                  >
-                    {copiedSpec ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" /> Copy Test Code
-                      </>
-                    )}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleVerifySpec}
+                      disabled={!specCode || verifyingSpec}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
+                      title="Jalankan spec 2x dan verifikasi apakah failure-nya stabil dan sesuai bug"
+                    >
+                      <ShieldCheck className={`w-3.5 h-3.5 ${verifyingSpec ? 'animate-pulse' : ''}`} />
+                      {verifyingSpec ? 'Memverifikasi...' : 'Verify Repro'}
+                    </button>
+                    <button
+                      onClick={copySpec}
+                      disabled={!specCode}
+                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
+                    >
+                      {copiedSpec ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" /> Copy Test Code
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
+
+                {verificationError && (
+                  <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-rose-300 text-xs">
+                    Verifikasi gagal: {verificationError}
+                  </div>
+                )}
+
+                {verificationResult && (
+                  <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <span className="font-semibold text-white flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-emerald-400" /> Spec Verification
+                      </span>
+                      <span className="font-mono text-slate-400">{verificationResult.evidence}</span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {(verificationResult.tests || []).map((test: any, index: number) => (
+                        <div key={index} className="flex items-start gap-2 text-xs">
+                          {test.outcome === 'verified-failure' ? (
+                            <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+                          ) : test.outcome === 'verified-pass' ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                          ) : (
+                            <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                          )}
+                          <div className="min-w-0">
+                            <span className="text-slate-200">{test.title}</span>
+                            <span className="ml-2 font-mono text-[10px] text-slate-500">{test.outcome}</span>
+                            {test.firstError && (
+                              <p className="text-[10px] text-slate-500 font-mono truncate">{test.firstError}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {specCode ? (
                   <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs font-mono overflow-x-auto leading-relaxed max-h-96">
@@ -694,7 +854,20 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
 
             {/* Scrollable Timeline Container */}
             <div className="flex-1 overflow-y-auto pr-1">
-              <StepTimeline runId={runId} steps={steps} signals={signals} />
+              <StepTimeline
+                runId={runId}
+                steps={steps}
+                signals={signals}
+                selectedStepNumber={selectedStep?.stepNumber ?? null}
+                onSelectStep={(step) => {
+                  if (selectedStep?.stepNumber === step.stepNumber) {
+                    setSelectedStep(null);
+                  } else {
+                    setSelectedStep(step);
+                    setShowBrowserStream(true);
+                  }
+                }}
+              />
             </div>
           </div>
         </div>

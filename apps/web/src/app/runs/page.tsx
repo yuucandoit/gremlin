@@ -165,7 +165,18 @@ export default function RunsHistoryPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="font-mono text-sky-400 truncate max-w-xs">{run.url}</div>
+                      <div className="flex items-center gap-2">
+                        <div className="font-mono text-sky-400 truncate max-w-xs">{run.url}</div>
+                        <span
+                          className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                            run.mode === 'manual'
+                              ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300'
+                              : 'border-purple-500/30 bg-purple-500/10 text-purple-300'
+                          }`}
+                        >
+                          {run.mode === 'manual' ? 'manual' : 'auto'}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <span className="capitalize font-medium text-slate-200 bg-slate-800 px-2.5 py-1 rounded-md border border-slate-700">

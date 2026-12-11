@@ -378,10 +378,13 @@ const STORE_HTML = `<!DOCTYPE html>
     let cart = [{ id: 'prod-1', name: 'Cyberpunk Mechanical Keyboard', price: 120, qty: 1 }];
     let checkoutClicks = 0;
     let checkoutTimer = null;
+    // A fresh idempotency key per page session keeps the double-charge bug
+    // observable without leaking duplicate state into unrelated test cases.
+    const checkoutSessionKey = 'cart-' + Math.random().toString(36).slice(2);
 
     function changeQty(id, delta) {
       // BUG 5: Allows negative numbers!
-      quantities[id] = (quantities[id] || 1) + delta;
+      quantities[id] = (quantities[id] ?? 1) + delta;
       document.getElementById('qty-val-' + id).innerText = quantities[id];
       updateTotal();
     }
@@ -464,7 +467,7 @@ const STORE_HTML = `<!DOCTYPE html>
           address,
           items: cart,
           total,
-          idempotencyKey: 'cart-session-active'
+          idempotencyKey: checkoutSessionKey
         })
       }).then(r => r.json()).then(data => {
         if (data.duplicateCharge) {

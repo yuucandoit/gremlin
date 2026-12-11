@@ -2,6 +2,7 @@
 CREATE TABLE IF NOT EXISTS runs (
   id TEXT PRIMARY KEY,
   url TEXT NOT NULL,
+  mode TEXT NOT NULL DEFAULT 'auto',
   persona_id TEXT NOT NULL DEFAULT 'gremlin',
   viewport TEXT NOT NULL DEFAULT 'desktop',
   status TEXT NOT NULL DEFAULT 'queued',
@@ -64,6 +65,7 @@ CREATE TABLE IF NOT EXISTS findings (
   category TEXT NOT NULL,
   reproduction_steps_json TEXT NOT NULL,
   suggested_fix TEXT NOT NULL,
+  fingerprint TEXT,
   first_detected_step INTEGER NOT NULL DEFAULT 1,
   annotated_screenshot_path TEXT,
   visual_bbox_json TEXT,
@@ -111,3 +113,146 @@ CREATE TABLE IF NOT EXISTS run_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_run_events_run_id ON run_events(run_id);
+
+
+CREATE TABLE IF NOT EXISTS finding_occurrences (
+  run_id TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  finding_id TEXT NOT NULL,
+  seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (run_id, fingerprint),
+  FOREIGN KEY (run_id) REFERENCES runs(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_finding_occurrences_fingerprint ON finding_occurrences(fingerprint);
+
+CREATE TABLE IF NOT EXISTS finding_ledger (
+  fingerprint TEXT PRIMARY KEY,
+  project_key TEXT NOT NULL,
+  title TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  category TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  first_seen_run_id TEXT NOT NULL,
+  last_seen_run_id TEXT NOT NULL,
+  first_seen_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  resolved_at TEXT,
+  resolved_in_run_id TEXT,
+  occurrences INTEGER NOT NULL DEFAULT 1,
+  metadata_json TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_finding_ledger_project ON finding_ledger(project_key, status);
+CREATE INDEX IF NOT EXISTS idx_finding_ledger_last_seen ON finding_ledger(last_seen_run_id);
+
+-- ============================================================
+-- Plan 1: Katalon-Style Project Hierarchy, Object Repo & Datasets
+-- ============================================================
+CREATE TABLE IF NOT EXISTS projects (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  base_url TEXT NOT NULL,
+  description TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS env_profiles (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  base_url TEXT NOT NULL,
+  variables_json TEXT NOT NULL DEFAULT '{}',
+  is_default INTEGER NOT NULL DEFAULT 0,
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_env_profiles_project ON env_profiles(project_id);
+
+CREATE TABLE IF NOT EXISTS test_objects (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  page_route TEXT,
+  primary_selector TEXT NOT NULL,
+  fallback_selectors_json TEXT NOT NULL DEFAULT '[]',
+  attributes_json TEXT NOT NULL DEFAULT '{}',
+  last_healed_at TEXT,
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_test_objects_project ON test_objects(project_id);
+
+CREATE TABLE IF NOT EXISTS datasets (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  format TEXT NOT NULL DEFAULT 'json',
+  rows_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_datasets_project ON datasets(project_id);
+
+CREATE TABLE IF NOT EXISTS test_cases (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  mode TEXT NOT NULL DEFAULT 'hybrid',
+  steps_json TEXT NOT NULL DEFAULT '[]',
+  playwright_code TEXT,
+  dataset_id TEXT,
+  tags_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+  FOREIGN KEY (dataset_id) REFERENCES datasets(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_test_cases_project ON test_cases(project_id);
+
+CREATE TABLE IF NOT EXISTS test_suites (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  env_profile_id TEXT,
+  browser_matrix_json TEXT NOT NULL DEFAULT '["chromium"]',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+  FOREIGN KEY (env_profile_id) REFERENCES env_profiles(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_test_suites_project ON test_suites(project_id);
+
+CREATE TABLE IF NOT EXISTS test_suite_cases (
+  suite_id TEXT NOT NULL,
+  test_case_id TEXT NOT NULL,
+  order_idx INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (suite_id, test_case_id),
+  FOREIGN KEY (suite_id) REFERENCES test_suites(id) ON DELETE CASCADE,
+  FOREIGN KEY (test_case_id) REFERENCES test_cases(id) ON DELETE CASCADE
+);
+
+-- ============================================================
+-- Gremlin Dashboard Authentication (Users & Sessions)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  token TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id);

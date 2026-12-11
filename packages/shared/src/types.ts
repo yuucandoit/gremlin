@@ -1,4 +1,8 @@
+import type { CheckKind, CheckSpec } from './checks';
+
 export type RunStatus = 'queued' | 'planning' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
+
+export type RunMode = 'auto' | 'manual';
 
 export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 
@@ -34,6 +38,11 @@ export interface VerdictCheck {
   criterion: string;
   result: 'met' | 'violated' | 'unknown';
   evidence?: string;
+  /** Link back to the deterministic CheckSpec that produced this result. */
+  checkId?: string;
+  kind?: CheckKind;
+  expected?: string;
+  actual?: string;
 }
 
 export interface Scenario {
@@ -49,6 +58,8 @@ export interface Scenario {
   risk: ScenarioRisk;
   maxSteps: number;
   expect: string[];
+  /** Optional explicit deterministic checks. When omitted they are compiled from `expect`. */
+  checkSpecs?: CheckSpec[];
   source: ScenarioSource;
   enabled: boolean;
   status: ScenarioStatus;
@@ -88,6 +99,7 @@ export interface VisualBoundingBox {
 export interface Run {
   id: string;
   url: string;
+  mode?: RunMode;
   personaId: string;
   viewport?: 'desktop' | 'mobile';
   status: RunStatus;
@@ -128,9 +140,58 @@ export interface Signal {
   timestamp: string;
 }
 
+export type FindingLifecycle = 'new' | 'known' | 'regressed' | 'fixed';
+export type FindingLedgerStatus = 'open' | 'fixed' | 'regressed' | 'false_positive' | 'wontfix' | 'triaged';
+
+export interface FindingLedgerEntry {
+  fingerprint: string;
+  projectKey: string;
+  title: string;
+  severity: Severity;
+  category: FindingCategory;
+  status: FindingLedgerStatus;
+  firstSeenRunId: string;
+  lastSeenRunId: string;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  resolvedAt?: string | null;
+  resolvedInRunId?: string | null;
+  occurrences: number;
+  metadata?: Record<string, any>;
+}
+
+export interface RunRegressionFinding {
+  finding: Finding;
+  fingerprint: string;
+  lifecycle: FindingLifecycle;
+  ledger: FindingLedgerEntry;
+}
+
+export interface RunRegressionSummary {
+  total: number;
+  new: number;
+  known: number;
+  regressed: number;
+  fixed: number;
+  newCritical: number;
+  newHigh: number;
+  regressedCritical: number;
+  regressedHigh: number;
+}
+
+export interface RunRegressionDiff {
+  runId: string;
+  projectKey: string;
+  baselineRunId?: string | null;
+  summary: RunRegressionSummary;
+  findings: RunRegressionFinding[];
+  fixed: FindingLedgerEntry[];
+}
+
 export interface Finding {
   id: string;
   runId: string;
+  fingerprint?: string;
   scenarioId?: string | null;
   title: string;
   description: string;
@@ -155,6 +216,7 @@ export interface RunReport {
   signals: Signal[];
   findings: Finding[];
   regressionSpec: string;
+  regression?: RunRegressionDiff | null;
   stats: {
     durationMs: number;
     totalSteps: number;
@@ -170,6 +232,7 @@ export interface RunReport {
 
 export interface CreateRunRequest {
   url: string;
+  mode?: RunMode;
   personaId?: string;
   viewport?: 'desktop' | 'mobile';
   maxSteps?: number;
@@ -211,6 +274,47 @@ export interface UpdateScenarioInput {
   status?: ScenarioStatus;
   verdict?: string | null;
   checks?: VerdictCheck[];
+}
+
+export type ManualActionType =
+  | 'click'
+  | 'double_click'
+  | 'type'
+  | 'press_key'
+  | 'scroll'
+  | 'hover'
+  | 'select'
+  | 'navigate'
+  | 'wait';
+
+export interface ManualActionRequest {
+  type: ManualActionType;
+  x?: number; // Normalized (0.0 to 1.0) or absolute pixels
+  y?: number;
+  selector?: string;
+  text?: string;
+  key?: string;
+  deltaX?: number;
+  deltaY?: number;
+  url?: string;
+  value?: string;
+  ms?: number;
+  clearFirst?: boolean;
+}
+
+export interface ManualActionResult {
+  success: boolean;
+  step: Step;
+  signals?: Signal[];
+  error?: string | null;
+}
+
+export interface ManualSessionSummary {
+  run: Run;
+  steps: Step[];
+  signals: Signal[];
+  findings: Finding[];
+  regressionSpec: string;
 }
 
 export interface InteractiveInputRequest {
