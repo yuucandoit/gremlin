@@ -1,6 +1,6 @@
 'use client';
 
-import { ExternalLink, FolderKanban, History, LogOut, PlusCircle, User } from 'lucide-react';
+import { ExternalLink, FolderKanban, History, KeyRound, LogOut, PlusCircle, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -89,6 +89,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
               className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
             >
               <History className="w-3.5 h-3.5" /> Runs
+            </Link>
+            <Link
+              href="/api-keys"
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+            >
+              <KeyRound className="w-3.5 h-3.5" /> Open API
             </Link>
             <a
               href="http://localhost:3002"

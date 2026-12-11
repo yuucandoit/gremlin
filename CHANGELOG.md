@@ -8,6 +8,28 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — Gremlin Open API (`/v1/*`) & API Key Generator (`/api-keys`)
+- **Hashed API Key Management (`api_keys`)**:
+  - Skema SQLite `api_keys` (`apps/api/src/db/schema.sql`) dan repository `apiKeysRepo` (`apps/api/src/db/repo/apiKeys.ts`) dengan format key `grm_live_...` yang di-hash SHA-256, pelacakan `lastUsedAt`, granular scopes (`tests:generate`, `runs:write`, `runs:read`, `reports:read`, `projects:read`, `projects:write`), serta aksi **Revoke** dan **Delete**.
+  - Endpoint manajemen `/api-keys` (`apps/api/src/routes/apiKeys.ts`) terproteksi sesi login dashboard.
+- **Gremlin Open API v1 & OpenAPI 3.0.3 Spec (`apps/api/src/routes/openApi.ts`)**:
+  - `GET /v1/openapi.json`: Spesifikasi OpenAPI 3.0.3 untuk Telegram Bot, AI Agent eksternal, Postman, atau Swagger.
+  - `POST /v1/tests/generate` & `POST /v1/tests/run`: Generate task pengujian (Functional E2E, Chaos, API, Visual, A11y/Security, Full Matrix) dan jalankan langsung di Chromium dengan `X-API-Key` atau `Authorization: Bearer grm_live_...`.
+  - `GET /v1/runs`, `GET /v1/runs/:id`, `GET /v1/runs/:id/report`, `GET /v1/runs/:id/evidence`, `GET /v1/runs/:id/video`, `GET /v1/projects`, dan `POST /v1/projects/:id/test-cases/:caseId/execute`.
+- **Halaman Dashboard `/api-keys` (`apps/web/src/app/api-keys/page.tsx`)**:
+  - Form generate API Key + pemilihan scopes, banner copy key sekali tampil, tabel daftar key, tombol buka `/v1/openapi.json`, dan snippet siap pakai untuk cURL, Telegram Bot (JS/Bun), dan Python Agent.
+
+### Added — Gremlin Dashboard Login, Video & Evidence Report, Time-Travel Steps & `.env` LLM Loader
+- **Dashboard Authentication (`/login`)**:
+  - Tabel `users` & `auth_sessions` (`apps/api/src/db/repo/users.ts`), route `/auth/login`, `/auth/register`, `/auth/me`, `/auth/logout` (`apps/api/src/routes/auth.ts`), halaman `/login` (`apps/web/src/app/login/page.tsx`), dan `AuthGate` (`apps/web/src/components/AuthGate.tsx`) dengan default admin auto-seed (`admin@gremlin.local` / `gremlin123`).
+- **Rekaman Video & Unduh Laporan Daftar Yang Diuji**:
+  - Playwright `recordVideo` (`apps/api/src/agent/loop.ts`, `apps/api/src/lib/storage.ts`) + endpoint `GET /runs/:id/video` (`.webm`) dan `GET /runs/:id/evidence-report?format=html|md|json` (`apps/api/src/report/evidenceReport.ts`, `apps/api/src/routes/report.ts`).
+- **Time-Travel Clickable Steps**:
+  - Kartu step di `StepTimeline.tsx` dapat diklik untuk menampilkan screenshot & AI reasoning step tersebut di layar utama (`apps/web/src/app/runs/[id]/page.tsx`).
+- **Silent Target Auto-Login & Root `.env` LLM Loader**:
+  - Menghapus popup *"Form Login Terdeteksi"* dan menu `Manual`; menambahkan `extractCredentialsFromText()` + fallback `TEST_AUTH_USERNAME`/`TEST_AUTH_PASSWORD` di `.env`.
+  - Loader root `.env` (`apps/api/src/lib/env.ts`) dan penggantian seluruh referensi Meta Muse / SAM 3.1 ke `LLM_BASE_URL`, `LLM_API_KEY`, dan `LLM_MODEL` dari `.env`.
+
 ### Added — Full shadcn/ui Design System & One-Prompt QA Task Generator
 - **Full shadcn/ui Theme & Primitives (`apps/web`)**:
   - Konfigurasi semantic HSL tokens di `apps/web/src/app/globals.css`, `apps/web/tailwind.config.js`, dan helper `cn()` di `apps/web/src/lib/utils.ts`.

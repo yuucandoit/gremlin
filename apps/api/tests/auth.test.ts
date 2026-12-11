@@ -5,6 +5,7 @@ import { sessionManager } from '../src/lib/session';
 import { ensureAuthenticated, extractCredentialsFromText } from '../src/agent/auth';
 import { runMigrations } from '../src/db/migrate';
 import { authSessionsRepo, usersRepo } from '../src/db/repo/users';
+import { apiKeysRepo } from '../src/db/repo/apiKeys';
 
 runMigrations();
 
@@ -259,5 +260,30 @@ describe('Interactive Authentication & Login Form Handling', () => {
 
     authSessionsRepo.revoke(session.token);
     expect(authSessionsRepo.validate(session.token)).toBeNull();
+  });
+
+  it('should generate hashed Open API keys, enforce scopes, and support revocation', () => {
+    const { record, rawKey } = apiKeysRepo.create({
+      name: 'Telegram QA Bot Test',
+      scopes: ['tests:generate', 'runs:read'],
+    });
+
+    expect(rawKey.startsWith('grm_live_')).toBe(true);
+    expect(record.keyPrefix.startsWith('grm_live_')).toBe(true);
+
+    // Allowed scope succeeds
+    const verified = apiKeysRepo.verify(rawKey, 'tests:generate');
+    expect(verified?.id).toBe(record.id);
+    expect(verified?.lastUsedAt).not.toBeNull();
+
+    // Disallowed scope rejected
+    expect(apiKeysRepo.verify(rawKey, 'runs:write')).toBeNull();
+
+    // Revoked key rejected
+    expect(apiKeysRepo.revoke(record.id)).toBe(true);
+    expect(apiKeysRepo.verify(rawKey, 'tests:generate')).toBeNull();
+
+    // Cleanup
+    apiKeysRepo.delete(record.id);
   });
 });

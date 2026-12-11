@@ -8,8 +8,10 @@ import { PERSONAS } from './agent/personas';
 import { runMigrations } from './db/migrate';
 import { runQueue } from './lib/queue';
 import { llmClient } from './llm/client';
+import { apiKeysRoutes } from './routes/apiKeys';
 import { authRoutes } from './routes/auth';
 import { eventsRoutes } from './routes/events';
+import { openApiRoutes } from './routes/openApi';
 import { usersRepo } from './db/repo/users';
 import { manualRoutes } from './routes/manual';
 import { projectsRoutes } from './routes/projects';
@@ -49,6 +51,8 @@ const app = new Elysia()
   }))
   .get('/personas', () => Object.values(PERSONAS))
   .use(authRoutes)
+  .use(apiKeysRoutes)
+  .use(openApiRoutes)
   .use(runsRoutes)
   .use(projectsRoutes)
   .use(verifyRoutes)

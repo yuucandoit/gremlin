@@ -55,7 +55,16 @@
   - Tanpa popup *"Form Login Terdeteksi"* yang mengganggu.
   - Gremlin otomatis mengenali kredensial uji yang ditulis langsung di dalam prompt (mis. `email: admin@glitchmart.com password: SuperSecret123!`) atau dari `.env` (`TEST_AUTH_USERNAME` & `TEST_AUTH_PASSWORD`), lalu login otomatis sebelum pengujian berjalan (`ensureAuthenticated()`).
 
-### 5. Honest Verdict Engine & Runtime Anomaly Detectors
+### 5. Gremlin Open API (`/v1/*`) & API Key Generator (`/api-keys`)
+- **API Key Management**: Generate API key berformat `grm_live_...` (disimpan sebagai hash SHA-256) lengkap dengan granular scopes (`tests:generate`, `runs:write`, `runs:read`, `reports:read`, `projects:read`, `projects:write`), **Revoke**, dan **Delete**.
+- **Open API v1 untuk Bot Telegram, AI Agent & CI/CD**:
+  - `GET /v1/openapi.json` — Spesifikasi **OpenAPI 3.0.3** lengkap.
+  - `POST /v1/tests/generate` & `POST /v1/tests/run` — Generate skenario QA dari 1 prompt dan langsung jalankan di Chromium.
+  - `GET /v1/runs/:id`, `GET /v1/runs/:id/report`, `GET /v1/runs/:id/evidence?format=md|html|json`, dan `GET /v1/runs/:id/video`.
+  - `GET /v1/projects` & `POST /v1/projects/:id/test-cases/:caseId/execute`.
+- Halaman **`/api-keys`** dilengkapi contoh kode integrasi siap pakai untuk **cURL**, **Telegram Bot (JS/Bun)**, dan **Python Agent**.
+
+### 6. Honest Verdict Engine & Runtime Anomaly Detectors
 - **Honest Verdict (`verdict.ts`)**: Menghasilkan status jujur `passed`, `failed`, atau `inconclusive` (zero fake passes) beserta checklist `VerdictCheck[]`.
 - **4 Detektor Pasif Real-Time**:
   - `console.ts`: Uncaught JS errors & unhandled promise rejections.
@@ -131,11 +140,13 @@ gremlin/
 │   │   │   ├── stream.ts        # CDP screencast MJPEG stream broadcaster
 │   │   │   └── storage.ts       # Manajemen artefak (video.webm, screenshots, trace.zip, spec)
 │   │   ├── src/db/
-│   │   │   ├── schema.sql       # Tabel runs, steps, signals, findings, scenarios, projects, users, auth_sessions
+│   │   │   ├── schema.sql       # Tabel runs, steps, signals, findings, scenarios, projects, users, auth_sessions, api_keys
 │   │   │   ├── migrate.ts       # Auto-migration runner
-│   │   │   └── repo/            # runs.ts, steps.ts, signals.ts, findings.ts, scenarios.ts, projects.ts, users.ts
+│   │   │   └── repo/            # runs.ts, steps.ts, signals.ts, findings.ts, scenarios.ts, projects.ts, users.ts, apiKeys.ts
 │   │   ├── src/routes/
 │   │   │   ├── auth.ts          # POST /auth/login, /register, /logout, GET /auth/me
+│   │   │   ├── apiKeys.ts       # Manajemen API Key (/api-keys) terproteksi sesi dashboard
+│   │   │   ├── openApi.ts       # Gremlin Open API v1 (/v1/*) & OpenAPI 3.0.3 spec (/v1/openapi.json)
 │   │   │   ├── runs.ts          # CRUD runs, MJPEG stream, scenarios, steering
 │   │   │   ├── projects.ts      # CRUD projects, profiles, objects, datasets, test-cases, suites, one-prompt
 │   │   │   ├── report.ts        # GET /runs/:id/report, /video (.webm), /evidence-report (.html/.md/.json)
@@ -162,6 +173,7 @@ gremlin/
 │   └── web/                     # Frontend Dashboard (Next.js 15 + Tailwind + shadcn/ui)
 │       └── src/
 │           ├── app/login/       # Halaman Sign In & Register Gremlin
+│           ├── app/api-keys/    # Manajemen Open API Keys & Dokumentasi Integrasi Bot/Agent
 │           ├── app/page.tsx     # One-Prompt QA Generator, Auto Bug Hunt & Custom Mode
 │           ├── app/projects/    # Daftar Project & Katalon-Style Dual-Mode Workspace (/projects/[id])
 │           ├── app/runs/        # Riwayat runs & Detail Eksekusi + Time-Travel Steps (/runs/[id])
