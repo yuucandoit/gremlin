@@ -43,46 +43,54 @@ export const reportRoutes = new Elysia({ prefix: '/runs' })
   })
 
   // Download full test coverage & evidence report (HTML, Markdown, or JSON)
-  .get('/:id/evidence-report', ({ params: { id }, query, set }) => {
-    const run = runsRepo.getById(id);
-    if (!run) {
-      set.status = 404;
-      return { error: 'Run not found' };
-    }
+  // Both `/evidence` and `/evidence-report` aliases are supported for full consistency with `/v1/runs/:id/evidence`
+  .get('/:id/evidence-report', ({ params: { id }, query, set }) =>
+    serveEvidenceReport(id, query, set)
+  )
+  .get('/:id/evidence', ({ params: { id }, query, set }) =>
+    serveEvidenceReport(id, query, set)
+  );
 
-    const scenarios = scenariosRepo.listByRunId(id);
-    const findings = findingsRepo.listByRunId(id);
-    const steps = stepsRepo.listByRunId(id);
-    const format = String((query as any)?.format || 'html').toLowerCase();
-    const shortId = id.slice(0, 8);
+function serveEvidenceReport(id: string, query: any, set: any) {
+  const run = runsRepo.getById(id);
+  if (!run) {
+    set.status = 404;
+    return { error: 'Run not found' };
+  }
 
-    if (format === 'json') {
-      return new Response(
-        JSON.stringify({ run, testedScenarios: scenarios, findings, steps }, null, 2),
-        {
-          headers: {
-            'Content-Type': 'application/json; charset=utf-8',
-            'Content-Disposition': `attachment; filename="gremlin-report-${shortId}.json"`,
-          },
-        }
-      );
-    }
+  const scenarios = scenariosRepo.listByRunId(id);
+  const findings = findingsRepo.listByRunId(id);
+  const steps = stepsRepo.listByRunId(id);
+  const format = String(query?.format || 'html').toLowerCase();
+  const shortId = id.slice(0, 8);
 
-    if (format === 'md' || format === 'markdown') {
-      const md = buildEvidenceMarkdown(run, scenarios, findings, steps);
-      return new Response(md, {
+  if (format === 'json') {
+    return new Response(
+      JSON.stringify({ run, testedScenarios: scenarios, findings, steps }, null, 2),
+      {
         headers: {
-          'Content-Type': 'text/markdown; charset=utf-8',
-          'Content-Disposition': `attachment; filename="gremlin-tested-list-${shortId}.md"`,
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Disposition': `attachment; filename="gremlin-report-${shortId}.json"`,
         },
-      });
-    }
+      }
+    );
+  }
 
-    const html = buildEvidenceHtml(run, scenarios, findings, steps);
-    return new Response(html, {
+  if (format === 'md' || format === 'markdown') {
+    const md = buildEvidenceMarkdown(run, scenarios, findings, steps);
+    return new Response(md, {
       headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Content-Disposition': `attachment; filename="gremlin-evidence-report-${shortId}.html"`,
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Content-Disposition': `attachment; filename="gremlin-tested-list-${shortId}.md"`,
       },
     });
+  }
+
+  const html = buildEvidenceHtml(run, scenarios, findings, steps);
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Disposition': `attachment; filename="gremlin-evidence-report-${shortId}.html"`,
+    },
   });
+}

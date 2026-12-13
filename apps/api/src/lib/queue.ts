@@ -6,8 +6,33 @@ type RunHandler = (runId: string) => Promise<void>;
 class RunQueue {
   private queue: string[] = [];
   private activeRuns = new Set<string>();
-  private concurrency = 2;
+  private concurrency = Math.max(1, Math.min(8, Number(process.env.MAX_CONCURRENT_RUNS) || 2));
   private handler: RunHandler | null = null;
+  private activeSlots = 0;
+  private slotWaiters: (() => void)[] = [];
+
+  getConcurrency(): number {
+    return this.concurrency;
+  }
+
+  /**
+   * Acquires a browser execution slot (used by Data-Driven runner so heavy
+   * project executions respect the same RAM/CPU concurrency budget).
+   */
+  async withBrowserSlot<T>(fn: () => Promise<T>): Promise<T> {
+    while (this.activeRuns.size + this.activeSlots >= this.concurrency) {
+      await new Promise<void>((resolve) => this.slotWaiters.push(resolve));
+    }
+    this.activeSlots++;
+    try {
+      return await fn();
+    } finally {
+      this.activeSlots--;
+      const next = this.slotWaiters.shift();
+      if (next) next();
+      this.processNext();
+    }
+  }
 
   setHandler(handler: RunHandler): void {
     this.handler = handler;
@@ -22,7 +47,7 @@ class RunQueue {
   }
 
   private async processNext(): Promise<void> {
-    if (this.activeRuns.size >= this.concurrency) {
+    if (this.activeRuns.size + this.activeSlots >= this.concurrency) {
       return;
     }
 

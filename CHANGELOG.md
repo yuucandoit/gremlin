@@ -8,6 +8,23 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added & Hardened — Audit Checklist (`plan/check/01` – `04`)
+- **Keamanan Auth & Credential Hygiene (`01-check`)**:
+  - **Production Default Admin Guard** (`apps/api/src/db/repo/users.ts`, `apps/web/src/app/login/page.tsx`): Saat `NODE_ENV=production` tanpa `GREMLIN_ADMIN_PASSWORD`, Gremlin tidak lagi meng-seed password lemah `gremlin123` melainkan men-generate password acak kuat sekali pakai, dan tombol *"Isi Akun Default"* disembunyikan di production.
+  - **Prompt Password Redaction** (`redactCredentialsFromText` di `apps/api/src/agent/auth.ts`, diterapkan di `onePromptGenerator.ts`, `routes/runs.ts`, dan `routes/openApi.ts`): Password inline pada prompt tetap diekstrak ke memori sesi untuk auto-login, namun di-mask menjadi `[REDACTED]` sebelum masuk ke SQLite `scenarios` atau laporan `.html`/`.md`.
+- **CodeSync Dua Arah & Audit Self-Healing (`02-check`)**:
+  - Menambahkan `parsePlaywrightCodeToSteps()` (`apps/api/src/report/codeSync.ts`) + endpoint `POST /projects/:id/test-cases/:caseId/sync-from-code` yang melaporkan `unparsedLines` agar kode kustom tidak pernah hilang diam-diam.
+  - Proteksi `Custom Code Protected` (`mode: 'code'`) pada `PUT /projects/:id/test-cases/:caseId` dan UI `/projects/[id]` agar edit manual kode Playwright tidak tertimpa saat menyimpan dari Step Table.
+  - Tabel SQLite `heal_audit_logs` + `healEvents` di `DataDrivenIterationResult` & tab **Objects** (`/projects/[id]`) untuk mencatat riwayat `originalSelector → newSelector`, `strategy`, dan timestamp.
+- **Constrained Queue, Auto-Retention Cleanup & Konsistensi Endpoint (`03-check`)**:
+  - `MAX_CONCURRENT_RUNS` (default `2`, range `1–8`) & `runQueue.withBrowserSlot()` (`apps/api/src/lib/queue.ts`, `apps/api/src/lib/dataRunner.ts`) agar Data-Driven Runner ikut berbagi batas concurrency Chromium.
+  - Auto-retention cleanup artefak `storage.cleanupOldArtifacts()` (`ARTIFACT_RETENTION_DAYS=14`, `ARTIFACT_MAX_RUNS=100`) dijalankan otomatis saat startup & setiap 6 jam (`apps/api/src/index.ts`), sambil melindungi run aktif.
+  - Alias endpoint `GET /runs/:id/evidence` di `apps/api/src/routes/report.ts` agar 100% sinkron dengan Open API `GET /v1/runs/:id/evidence`.
+- **Determinisme `regression.spec.ts` & Transparansi LLM vs. Heuristic Fallback (`04-check`)**:
+  - Safe quote escaping (`JSON.stringify`) untuk seluruh selector/URL/key dan dukungan penuh 6 aksi E2E lanjutan (`upload_file`, `expect_download`, `handle_dialog`, `drag_and_drop`, `switch_tab`, `iframe_action`) di `apps/api/src/report/exportSpec.ts`.
+  - Metadata `aiEngine` (`llm` vs `heuristic_fallback`, nama model, dan `verdictEngine: 'deterministic_checkspec'`) pada `GET /runs/:id/report` (`apps/api/src/report/service.ts`) serta laporan bukti `.html` & `.md` (`apps/api/src/report/evidenceReport.ts`).
+  - Total **36 backend unit tests** lulus (`0 fail`) dan `next build` sukses.
+
 ### Added — Gremlin Open API (`/v1/*`) & API Key Generator (`/api-keys`)
 - **Hashed API Key Management (`api_keys`)**:
   - Skema SQLite `api_keys` (`apps/api/src/db/schema.sql`) dan repository `apiKeysRepo` (`apps/api/src/db/repo/apiKeys.ts`) dengan format key `grm_live_...` yang di-hash SHA-256, pelacakan `lastUsedAt`, granular scopes (`tests:generate`, `runs:write`, `runs:read`, `reports:read`, `projects:read`, `projects:write`), serta aksi **Revoke** dan **Delete**.

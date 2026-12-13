@@ -136,3 +136,215 @@ export function compileTestCaseToPlaywright(
   lines.push(``);
   return lines.join('\n');
 }
+
+function unquote(val: string): string {
+  const trimmed = val.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    try {
+      return trimmed.startsWith('"') ? JSON.parse(trimmed) : trimmed.slice(1, -1);
+    } catch {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return trimmed;
+}
+
+/**
+ * Parses standard Playwright code lines back into TestCaseStep[] without silently
+ * dropping complex or custom statements (reports `unparsedLines` so UI can warn user).
+ */
+export function parsePlaywrightCodeToSteps(code: string): {
+  steps: TestCaseStep[];
+  unparsedLines: string[];
+} {
+  const steps: TestCaseStep[] = [];
+  const unparsedLines: string[] = [];
+  const lines = code.split(/\r?\n/);
+
+  let order = 1;
+  let skipFirstGoto = true;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (
+      !line ||
+      line.startsWith('//') ||
+      line.startsWith('import ') ||
+      line.startsWith('test(') ||
+      line === '});' ||
+      line === '}' ||
+      line === ']);'
+    ) {
+      continue;
+    }
+
+    let match: RegExpMatchArray | null;
+
+    // 1. iframe_action
+    if (
+      (match = line.match(
+        /page\.frameLocator\(([^)]+)\)\.locator\(([^)]+)\)(?:\.first\(\))?\.(click|fill)\(([^)]*)\)/
+      ))
+    ) {
+      const innerAction = match[3] === 'fill' ? 'type' : 'click';
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: {
+          type: 'iframe_action',
+          frameSelector: unquote(match[1]),
+          innerAction,
+          selector: unquote(match[2]),
+          text: innerAction === 'type' ? unquote(match[4]) : undefined,
+        },
+        value: innerAction === 'type' ? unquote(match[4]) : undefined,
+      });
+      continue;
+    }
+
+    // 2. upload_file
+    if ((match = line.match(/page\.locator\(([^)]+)\)(?:\.first\(\))?\.setInputFiles\(([^)]+)\)/))) {
+      const filePath = unquote(match[2]);
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: { type: 'upload_file', selector: unquote(match[1]), filePath },
+        value: filePath,
+      });
+      continue;
+    }
+
+    // 3. drag_and_drop
+    if ((match = line.match(/page\.dragAndDrop\(([^,]+),\s*([^)]+)\)/))) {
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: {
+          type: 'drag_and_drop',
+          sourceSelector: unquote(match[1]),
+          targetSelector: unquote(match[2]),
+        },
+      });
+      continue;
+    }
+
+    // 4. handle_dialog
+    if (line.includes("page.once('dialog'") || line.includes('page.once("dialog"')) {
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: { type: 'handle_dialog', response: 'accept' },
+      });
+      continue;
+    }
+
+    // 5. expect_download
+    if (line.includes("waitForEvent('download')") || line.includes('waitForEvent("download")')) {
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: { type: 'expect_download', triggerSelector: '' },
+      });
+      continue;
+    }
+
+    // 6. click / dblclick / fill / selectOption / hover / press
+    if ((match = line.match(/page\.locator\(([^)]+)\)(?:\.first\(\))?\.dblclick\(/))) {
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: { type: 'double_click', selector: unquote(match[1]) },
+      });
+      continue;
+    }
+    if ((match = line.match(/page\.locator\(([^)]+)\)(?:\.first\(\))?\.click\(/))) {
+      const prev = steps[steps.length - 1];
+      if (prev && prev.action.type === 'expect_download' && !prev.action.triggerSelector) {
+        prev.action.triggerSelector = unquote(match[1]);
+      } else {
+        steps.push({
+          id: crypto.randomUUID(),
+          order: order++,
+          action: { type: 'click', selector: unquote(match[1]) },
+        });
+      }
+      continue;
+    }
+    if ((match = line.match(/page\.locator\(([^)]+)\)(?:\.first\(\))?\.fill\(([^)]+)\)/))) {
+      const text = unquote(match[2]);
+      if (text !== '') {
+        steps.push({
+          id: crypto.randomUUID(),
+          order: order++,
+          action: { type: 'type', selector: unquote(match[1]), text },
+          value: text,
+        });
+      }
+      continue;
+    }
+    if ((match = line.match(/page\.locator\(([^)]+)\)(?:\.first\(\))?\.selectOption\(([^)]+)\)/))) {
+      const value = unquote(match[2]);
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: { type: 'select', selector: unquote(match[1]), value },
+        value,
+      });
+      continue;
+    }
+    if ((match = line.match(/page\.locator\(([^)]+)\)(?:\.first\(\))?\.hover\(/))) {
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: { type: 'hover', selector: unquote(match[1]) },
+      });
+      continue;
+    }
+    if ((match = line.match(/page\.keyboard\.press\(([^)]+)\)/))) {
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: { type: 'press_key', key: unquote(match[1]) },
+      });
+      continue;
+    }
+    if ((match = line.match(/page\.waitForTimeout\((\d+)\)/))) {
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: { type: 'wait', ms: Number(match[1]) },
+      });
+      continue;
+    }
+    if ((match = line.match(/page\.goto\(([^,)]+)/))) {
+      if (skipFirstGoto) {
+        skipFirstGoto = false;
+        continue;
+      }
+      const url = unquote(match[1]);
+      steps.push({
+        id: crypto.randomUUID(),
+        order: order++,
+        action: { type: 'navigate', url },
+        value: url,
+      });
+      continue;
+    }
+    if ((match = line.match(/expect\(page\.locator\(['"]body['"]\)\)\.toContainText\(([^)]+)\)/))) {
+      if (steps.length > 0) {
+        steps[steps.length - 1].assertion = unquote(match[1]);
+      }
+      continue;
+    }
+
+    // Track custom lines (e.g. custom assertions, dialog callbacks, loops) so they are never silently lost
+    if (!line.startsWith('const [download]') && !line.startsWith('await d.')) {
+      unparsedLines.push(line);
+    }
+  }
+
+  return { steps, unparsedLines };
+}

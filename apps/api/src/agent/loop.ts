@@ -73,9 +73,6 @@ export async function runAgentLoop(runId: string): Promise<void> {
         : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) GremlinAutonomousAgent/1.0',
     });
 
-    // Start tracing
-    await context.tracing.start({ screenshots: true, snapshots: true });
-
     page = await context.newPage();
 
     // Deterministic network ledger for idempotency / double-submit checks
@@ -150,6 +147,9 @@ export async function runAgentLoop(runId: string): Promise<void> {
           console.log(`[AgentLoop] ℹ️ Login page detected at ${page.url()} without upfront credentials. Continuing autonomously without blocking modal.`);
         }
       }
+
+      // Start Playwright tracing AFTER initial Auth-First login so passwords are never recorded in trace.zip
+      await context.tracing.start({ screenshots: true, snapshots: true }).catch(() => {});
 
       // Re-inject virtual cursor and update discovered routes after potential login redirection
       await injectVirtualCursor(page);

@@ -14,7 +14,7 @@ import { streamManager } from '../lib/stream';
 import { sessionManager } from '../lib/session';
 import { manualSessionManager } from '../manual/session';
 import { parseScenarioFromPrompt } from '../agent/recon';
-import { extractCredentialsFromText } from '../agent/auth';
+import { extractCredentialsFromText, redactCredentialsFromText } from '../agent/auth';
 import { regressionLedger } from '../report/ledger';
 
 export const runsRoutes = new Elysia({ prefix: '/runs' })
@@ -88,8 +88,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
               id: crypto.randomUUID(),
               runId: id,
               idx,
-              title: item.title || `Task #${idx + 1}`,
-              goal: item.goal || item.title || 'Execute generated task',
+              title: redactCredentialsFromText(item.title || `Task #${idx + 1}`),
+              goal: redactCredentialsFromText(item.goal || item.title || 'Execute generated task'),
               personaId: item.personaId || personaId || 'gremlin',
               viewport: item.viewport || viewport || 'desktop',
               needsAuth: Boolean(item.needsAuth),

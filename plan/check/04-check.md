@@ -1,0 +1,4 @@
+4. Regression Spec (regression.spec.ts) & Heuristic Fallback
+Determinisme Hasil Export: Script data/runs/<RUN_ID>/regression.spec.ts yang dihasilkan dari sesi eksplorasi/chaos sering kali masih memuat selector dinamis atau asumsi state awal. Cek apakah hasil export sudah cukup stabil saat dijalankan ulang lewat bunx playwright test ... --headed terhadap GlitchMart.
+
+Perbedaan Hasil LLM vs. Heuristic Fallback: Saat LLM_API_KEY kosong atau endpoint mati, Deterministic Heuristic Fallback Engine menjaga alur tetap jalan. Pastikan di report atau verdict terlihat jelas apakah hasil tersebut dievaluasi dengan bantuan LLM atau heuristic fallback.

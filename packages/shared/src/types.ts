@@ -217,6 +217,11 @@ export interface RunReport {
   findings: Finding[];
   regressionSpec: string;
   regression?: RunRegressionDiff | null;
+  aiEngine?: {
+    mode: 'llm' | 'heuristic_fallback';
+    model: string;
+    verdictEngine: string;
+  };
   stats: {
     durationMs: number;
     totalSteps: number;

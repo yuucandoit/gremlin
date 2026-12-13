@@ -39,6 +39,18 @@ export function extractCredentialsFromText(
 }
 
 /**
+ * Redacts inline passwords/secrets from prompt or scenario text before persisting
+ * to SQLite, logs, or HTML/Markdown evidence reports.
+ */
+export function redactCredentialsFromText(text: string): string {
+  if (!text) return text;
+  return text.replace(
+    /((?:password|pass|pwd|sandi)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,
+    '$1[REDACTED]'
+  );
+}
+
+/**
  * Detects if the current page presents an authentication wall or login form.
  */
 export async function detectLoginWall(page: Page): Promise<LoginWallResult> {

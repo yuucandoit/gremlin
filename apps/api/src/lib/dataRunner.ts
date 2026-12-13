@@ -1,6 +1,7 @@
 import type {
   AgentAction,
   DataDrivenIterationResult,
+  SelfHealEvent,
   TestCaseExecutionReport,
   TestCaseStep,
 } from '@gremlin/shared';
@@ -12,6 +13,7 @@ import {
   projectsRepo,
   testCasesRepo,
 } from '../db/repo/projects';
+import { runQueue } from './queue';
 
 /**
  * Replaces {{var}} and {{row.col}} / {{env.KEY}} placeholders in a string.
@@ -101,70 +103,84 @@ export async function executeTestCaseDataDriven(
     .sort((a, b) => a.order - b.order);
 
   const iterations: DataDrivenIterationResult[] = [];
-  const browser = await chromium.launch({ headless: options.headless ?? true });
 
-  try {
-    for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-      const rowData = rows[rowIndex];
-      const iterStart = Date.now();
-      let stepsExecuted = 0;
-      let healedCount = 0;
-      let status: 'passed' | 'failed' = 'passed';
-      let errorMsg: string | undefined;
+  await runQueue.withBrowserSlot(async () => {
+    const browser = await chromium.launch({ headless: options.headless ?? true });
 
-      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-      const page = await context.newPage();
+    try {
+      for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+        const rowData = rows[rowIndex];
+        const iterStart = Date.now();
+        let stepsExecuted = 0;
+        let healedCount = 0;
+        const healEvents: SelfHealEvent[] = [];
+        let status: 'passed' | 'failed' = 'passed';
+        let errorMsg: string | undefined;
 
-      try {
-        await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+        const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+        const page = await context.newPage();
 
-        for (const step of sortedSteps) {
-          const action = interpolateAction(step, envVars, rowData);
-          const result = await executeAction(page, action, {
-            objectId: step.objectId,
-          });
-          stepsExecuted++;
+        try {
+          await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
 
-          if (result.healResult?.healed) {
-            healedCount++;
-          }
+          for (const step of sortedSteps) {
+            const action = interpolateAction(step, envVars, rowData);
+            const result = await executeAction(page, action, {
+              objectId: step.objectId,
+            });
+            stepsExecuted++;
 
-          if (!result.success) {
-            status = 'failed';
-            errorMsg = `Step #${step.order} (${action.type}) failed: ${result.error}`;
-            break;
-          }
+            if (result.healResult?.healed) {
+              healedCount++;
+              healEvents.push({
+                projectId: project.id,
+                objectId: result.healResult.objectId ?? null,
+                originalSelector: result.healResult.originalSelector,
+                newSelector: result.healResult.usedSelector,
+                strategy: result.healResult.strategy,
+                stepOrder: step.order,
+                createdAt: new Date().toISOString(),
+              });
+            }
 
-          if (step.assertion) {
-            const expectedText = interpolateTemplate(step.assertion, envVars, rowData);
-            const bodyText = await page.locator('body').innerText().catch(() => '');
-            if (!bodyText.includes(expectedText)) {
+            if (!result.success) {
               status = 'failed';
-              errorMsg = `Step #${step.order} assertion failed: expected page to contain "${expectedText}"`;
+              errorMsg = `Step #${step.order} (${action.type}) failed: ${result.error}`;
               break;
             }
-          }
-        }
-      } catch (err: any) {
-        status = 'failed';
-        errorMsg = err?.message || String(err);
-      } finally {
-        await context.close().catch(() => {});
-      }
 
-      iterations.push({
-        rowIndex,
-        rowData,
-        status,
-        durationMs: Date.now() - iterStart,
-        stepsExecuted,
-        healedCount,
-        error: errorMsg,
-      });
+            if (step.assertion) {
+              const expectedText = interpolateTemplate(step.assertion, envVars, rowData);
+              const bodyText = await page.locator('body').innerText().catch(() => '');
+              if (!bodyText.includes(expectedText)) {
+                status = 'failed';
+                errorMsg = `Step #${step.order} assertion failed: expected page to contain "${expectedText}"`;
+                break;
+              }
+            }
+          }
+        } catch (err: any) {
+          status = 'failed';
+          errorMsg = err?.message || String(err);
+        } finally {
+          await context.close().catch(() => {});
+        }
+
+        iterations.push({
+          rowIndex,
+          rowData,
+          status,
+          durationMs: Date.now() - iterStart,
+          stepsExecuted,
+          healedCount,
+          healEvents,
+          error: errorMsg,
+        });
+      }
+    } finally {
+      await browser.close().catch(() => {});
     }
-  } finally {
-    await browser.close().catch(() => {});
-  }
+  });
 
   const passedIterations = iterations.filter((i) => i.status === 'passed').length;
 

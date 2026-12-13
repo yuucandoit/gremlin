@@ -1,4 +1,5 @@
 import type { Finding, Run, Scenario, Step } from '@gremlin/shared';
+import { llmClient } from '../llm/client';
 
 function escapeHtml(str: string): string {
   return String(str)
@@ -31,12 +32,17 @@ export function buildEvidenceMarkdown(
   findings: Finding[],
   steps: Step[]
 ): string {
+  const aiModeLabel = llmClient.hasLLMConfigured()
+    ? `LLM (${llmClient.getModelName()})`
+    : 'Deterministic Heuristic Fallback (no LLM_API_KEY)';
+
   const lines: string[] = [
     `# 👾 Gremlin QA Test Evidence & Coverage Report`,
     ``,
     `- **Run ID**: \`${run.id}\``,
     `- **Target URL**: ${run.url}`,
     `- **Status**: \`${run.status.toUpperCase()}\``,
+    `- **AI Decision Engine**: \`${aiModeLabel}\` • **Verdict Evaluator**: \`Deterministic CheckSpec\``,
     `- **Persona**: \`${run.personaId}\` • **Viewport**: \`${run.viewport || 'desktop'}\``,
     `- **Waktu Mulai**: ${run.createdAt}`,
     `- **Waktu Selesai**: ${run.completedAt || '-'}`,
@@ -185,6 +191,10 @@ export function buildEvidenceHtml(
     })
     .join('');
 
+  const aiModeLabel = llmClient.hasLLMConfigured()
+    ? `LLM (${llmClient.getModelName()})`
+    : 'Deterministic Heuristic Fallback';
+
   return `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -226,6 +236,8 @@ export function buildEvidenceHtml(
     <div class="meta">
       Target: <code>${escapeHtml(run.url)}</code> • Run ID: <code>${escapeHtml(run.id)}</code> •
       Viewport: <code>${escapeHtml(run.viewport || 'desktop')}</code> •
+      Engine: <code>${escapeHtml(aiModeLabel)}</code> •
+      Verdict: <code>Deterministic CheckSpec</code> •
       Tanggal: ${escapeHtml(run.createdAt)}
     </div>
 

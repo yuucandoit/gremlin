@@ -3,6 +3,7 @@ import type {
   DatasetFormat,
   EnvProfile,
   Project,
+  SelfHealEvent,
   TestCase,
   TestCaseMode,
   TestCaseStep,
@@ -289,7 +290,11 @@ export const testObjectsRepo = {
     return this.getById(id);
   },
 
-  recordHeal(id: string, newPrimarySelector: string): TestObject | null {
+  recordHeal(
+    id: string,
+    newPrimarySelector: string,
+    strategy: 'fallback' | 'heuristic' = 'fallback'
+  ): TestObject | null {
     const existing = this.getById(id);
     if (!existing) return null;
 
@@ -303,7 +308,41 @@ export const testObjectsRepo = {
        SET primary_selector = ?, fallback_selectors_json = ?, last_healed_at = ?
        WHERE id = ?`
     ).run(newPrimarySelector, JSON.stringify(fallbacks), now, id);
+
+    // Persist audit log so engineers can review selector drift vs real UI bug
+    db.query(
+      `INSERT INTO heal_audit_logs (id, project_id, object_id, object_name, original_selector, new_selector, strategy, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      crypto.randomUUID(),
+      existing.projectId,
+      existing.id,
+      existing.name,
+      existing.primarySelector,
+      newPrimarySelector,
+      strategy,
+      now
+    );
+
     return this.getById(id);
+  },
+
+  listHealLogs(projectId: string, limit = 50): SelfHealEvent[] {
+    const rows = db
+      .query(
+        `SELECT * FROM heal_audit_logs WHERE project_id = ? ORDER BY created_at DESC LIMIT ?`
+      )
+      .all(projectId, limit) as any[];
+    return rows.map((r) => ({
+      id: r.id,
+      projectId: r.project_id,
+      objectId: r.object_id ?? null,
+      objectName: r.object_name ?? null,
+      originalSelector: r.original_selector,
+      newSelector: r.new_selector,
+      strategy: r.strategy,
+      createdAt: r.created_at,
+    }));
   },
 
   delete(id: string): boolean {

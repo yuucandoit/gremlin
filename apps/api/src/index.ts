@@ -7,6 +7,7 @@ import { runAgentLoop } from './agent/loop';
 import { PERSONAS } from './agent/personas';
 import { runMigrations } from './db/migrate';
 import { runQueue } from './lib/queue';
+import { storage } from './lib/storage';
 import { llmClient } from './llm/client';
 import { apiKeysRoutes } from './routes/apiKeys';
 import { authRoutes } from './routes/auth';
@@ -23,6 +24,18 @@ import { ledgerRoutes } from './routes/ledger';
 // 1. Initialize SQLite tables & default admin user
 runMigrations();
 usersRepo.ensureDefaultAdmin().catch(() => {});
+
+// 1b. Run automatic artifact retention cleanup (skip during test runs)
+if (process.env.NODE_ENV !== 'test') {
+  const cleaned = storage.cleanupOldArtifacts();
+  if (cleaned.removedIds.length > 0) {
+    console.log(`[Storage] Cleaned ${cleaned.removedIds.length} expired run artifact dir(s).`);
+  }
+  const cleanupTimer = setInterval(() => {
+    storage.cleanupOldArtifacts();
+  }, 6 * 60 * 60 * 1000);
+  if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
+}
 
 // 2. Wire queue worker to agent execution loop
 runQueue.setHandler(async (runId: string) => {

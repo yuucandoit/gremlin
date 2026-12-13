@@ -7,6 +7,7 @@ import type {
   OnePromptGenerateResponse,
   Project,
   QATestType,
+  SelfHealEvent,
   TestCase,
   TestCaseExecutionReport,
   TestCaseStep,
@@ -52,6 +53,7 @@ export interface ProjectDetailBundle {
   project: Project;
   envProfiles: EnvProfile[];
   testObjects: TestObject[];
+  healLogs?: SelfHealEvent[];
   datasets: Dataset[];
   testCases: TestCase[];
   testSuites: TestSuite[];

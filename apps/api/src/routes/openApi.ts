@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia';
 import { readFileSync } from 'node:fs';
-import { extractCredentialsFromText } from '../agent/auth';
+import { extractCredentialsFromText, redactCredentialsFromText } from '../agent/auth';
 import { generateOnePromptTasks } from '../agent/onePromptGenerator';
 import { apiKeysRepo } from '../db/repo/apiKeys';
 import { findingsRepo } from '../db/repo/findings';
@@ -300,8 +300,8 @@ export const openApiRoutes = new Elysia({ prefix: '/v1' })
           id: crypto.randomUUID(),
           runId,
           idx,
-          title: task.title,
-          goal: task.goal,
+          title: redactCredentialsFromText(task.title),
+          goal: redactCredentialsFromText(task.goal),
           personaId: task.personaId,
           viewport: task.viewport,
           needsAuth: task.needsAuth,

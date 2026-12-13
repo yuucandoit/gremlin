@@ -12,8 +12,9 @@ import {
   testSuitesRepo,
 } from '../src/db/repo/projects';
 import { interpolateAction, interpolateTemplate } from '../src/lib/dataRunner';
-import { compileTestCaseToPlaywright } from '../src/report/codeSync';
+import { compileTestCaseToPlaywright, parsePlaywrightCodeToSteps } from '../src/report/codeSync';
 import { buildEvidenceHtml, buildEvidenceMarkdown } from '../src/report/evidenceReport';
+import { exportRegressionSpec } from '../src/report/exportSpec';
 
 runMigrations();
 
@@ -189,6 +190,13 @@ describe('Plan 1: Katalon-Style Hierarchy, Self-Healing, Dual-Mode & Data-Driven
     expect(updatedObj.fallbackSelectors).toContain('#broken-id');
     expect(updatedObj.lastHealedAt).not.toBeNull();
 
+    // Verify self-healing audit log was persisted
+    const healLogs = testObjectsRepo.listHealLogs(project.id);
+    expect(healLogs.length).toBe(1);
+    expect(healLogs[0].originalSelector).toBe('#broken-id');
+    expect(healLogs[0].newSelector).toBe('#working-id');
+    expect(healLogs[0].strategy).toBe('fallback');
+
     projectsRepo.delete(project.id);
   });
 
@@ -283,10 +291,81 @@ describe('Plan 1: Katalon-Style Hierarchy, Self-Healing, Dual-Mode & Data-Driven
     expect(md).toContain('Checkout Flow E2E');
     expect(md).toContain('HTTP 500 Coupon Crash');
     expect(md).toContain('#btn-checkout');
+    expect(md).toContain('AI Decision Engine');
+    expect(md).toContain('Deterministic CheckSpec');
 
     const html = buildEvidenceHtml(mockRun, mockScenarios, mockFindings, mockSteps);
     expect(html).toContain('<!DOCTYPE html>');
     expect(html).toContain('Checkout Flow E2E');
     expect(html).toContain('HTTP 500 Coupon Crash');
+    expect(html).toContain('Deterministic CheckSpec');
+  });
+
+  it('should safely escape quotes and support extended E2E actions in exportRegressionSpec', () => {
+    const runId = `spec-escape-${Date.now()}`;
+    const spec = exportRegressionSpec(
+      runId,
+      'http://localhost:3002',
+      [
+        {
+          id: 'st-1',
+          runId,
+          stepNumber: 1,
+          actor: 'agent',
+          action: { type: 'click', selector: `button:has-text("It's Free")` },
+          thought: 'Click button with apostrophe',
+          durationMs: 100,
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'st-2',
+          runId,
+          stepNumber: 2,
+          actor: 'agent',
+          action: { type: 'upload_file', selector: 'input[type="file"]', filePath: './demo.pdf' },
+          thought: 'Upload receipt',
+          durationMs: 100,
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'st-3',
+          runId,
+          stepNumber: 3,
+          actor: 'agent',
+          action: { type: 'drag_and_drop', sourceSelector: '#a', targetSelector: '#b' },
+          thought: 'Drag card',
+          durationMs: 100,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      []
+    );
+
+    expect(spec).toContain(`page.locator("button:has-text(\\"It's Free\\")").first().click()`);
+    expect(spec).toContain(`setInputFiles("./demo.pdf")`);
+    expect(spec).toContain(`dragAndDrop("#a", "#b")`);
+    expect(spec).not.toContain('Unsupported action');
+  });
+
+  it('should round-trip Playwright code to Step Table while flagging custom unparsed lines', () => {
+    const sampleCode = `
+import { test, expect } from '@playwright/test';
+test('Complex E2E', async ({ page }) => {
+  await page.goto("http://localhost:3002");
+  await page.locator("#btn-buy").first().click();
+  await page.locator('input[type="file"]').first().setInputFiles("./doc.pdf");
+  await page.frameLocator("iframe#pay").locator("#card").first().fill("4242");
+  await page.dragAndDrop("#src", "#dst");
+  const customCheck = await page.evaluate(() => window.location.href);
+});
+`;
+    const parsed = parsePlaywrightCodeToSteps(sampleCode);
+    expect(parsed.steps.length).toBe(4);
+    expect(parsed.steps[0].action.type).toBe('click');
+    expect(parsed.steps[1].action.type).toBe('upload_file');
+    expect(parsed.steps[2].action.type).toBe('iframe_action');
+    expect(parsed.steps[3].action.type).toBe('drag_and_drop');
+    expect(parsed.unparsedLines.length).toBe(1);
+    expect(parsed.unparsedLines[0]).toContain('customCheck');
   });
 });

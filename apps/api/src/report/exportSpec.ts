@@ -26,7 +26,7 @@ function stepLines(steps: Step[], deadClickGuard = false): string[] {
     switch (act.type) {
       case 'navigate':
         generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Navigate`);
-        generatedSteps.push(`  await page.goto('${act.url}', { waitUntil: 'domcontentloaded' });`);
+        generatedSteps.push(`  await page.goto(${JSON.stringify(act.url)}, { waitUntil: 'domcontentloaded' });`);
         break;
 
       case 'click':
@@ -38,7 +38,7 @@ function stepLines(steps: Step[], deadClickGuard = false): string[] {
             )});`
           );
         } else {
-          generatedSteps.push(`  await page.locator('${act.selector}').first().click();`);
+          generatedSteps.push(`  await page.locator(${JSON.stringify(act.selector)}).first().click();`);
         }
         break;
 
@@ -51,37 +51,37 @@ function stepLines(steps: Step[], deadClickGuard = false): string[] {
             )}, true);`
           );
         } else {
-          generatedSteps.push(`  await page.locator('${act.selector}').first().dblclick({ delay: 50 });`);
+          generatedSteps.push(`  await page.locator(${JSON.stringify(act.selector)}).first().dblclick({ delay: 50 });`);
         }
         break;
 
       case 'type':
         generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Type`);
         if (act.clearFirst) {
-          generatedSteps.push(`  await page.locator('${act.selector}').first().fill('');`);
+          generatedSteps.push(`  await page.locator(${JSON.stringify(act.selector)}).first().fill('');`);
         }
         generatedSteps.push(
-          `  await page.locator('${act.selector}').first().pressSequentially(${JSON.stringify(act.text)});`
+          `  await page.locator(${JSON.stringify(act.selector)}).first().pressSequentially(${JSON.stringify(act.text)});`
         );
         break;
 
       case 'press_key':
         generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Press Key`);
         if (act.selector) {
-          generatedSteps.push(`  await page.locator('${act.selector}').first().focus();`);
+          generatedSteps.push(`  await page.locator(${JSON.stringify(act.selector)}).first().focus();`);
         }
-        generatedSteps.push(`  await page.keyboard.press('${act.key}');`);
+        generatedSteps.push(`  await page.keyboard.press(${JSON.stringify(act.key)});`);
         break;
 
       case 'hover':
         generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Hover`);
-        generatedSteps.push(`  await page.locator('${act.selector}').first().hover();`);
+        generatedSteps.push(`  await page.locator(${JSON.stringify(act.selector)}).first().hover();`);
         break;
 
       case 'select':
         generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Select Option`);
         generatedSteps.push(
-          `  await page.locator('${act.selector}').first().selectOption(${JSON.stringify(act.value)});`
+          `  await page.locator(${JSON.stringify(act.selector)}).first().selectOption(${JSON.stringify(act.value)});`
         );
         break;
 
@@ -94,6 +94,50 @@ function stepLines(steps: Step[], deadClickGuard = false): string[] {
         generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Scroll ${act.direction}`);
         generatedSteps.push(
           `  await page.mouse.wheel(0, ${act.direction === 'down' ? act.amount ?? 400 : -(act.amount ?? 400)});`
+        );
+        break;
+
+      case 'upload_file':
+        generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Upload File`);
+        generatedSteps.push(
+          `  await page.locator(${JSON.stringify(act.selector)}).first().setInputFiles(${JSON.stringify(act.filePath)});`
+        );
+        break;
+
+      case 'expect_download':
+        generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Expect Download`);
+        generatedSteps.push(`  await Promise.all([`);
+        generatedSteps.push(`    page.waitForEvent('download'),`);
+        generatedSteps.push(`    page.locator(${JSON.stringify(act.triggerSelector)}).first().click(),`);
+        generatedSteps.push(`  ]);`);
+        break;
+
+      case 'handle_dialog':
+        generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Handle Dialog (${act.response})`);
+        generatedSteps.push(
+          `  page.once('dialog', async (d) => { await d.${act.response === 'accept' ? `accept(${act.promptText ? JSON.stringify(act.promptText) : ''})` : 'dismiss()'}; });`
+        );
+        break;
+
+      case 'drag_and_drop':
+        generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Drag and Drop`);
+        generatedSteps.push(
+          `  await page.dragAndDrop(${JSON.stringify(act.sourceSelector)}, ${JSON.stringify(act.targetSelector)});`
+        );
+        break;
+
+      case 'switch_tab':
+        generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: Switch Tab`);
+        generatedSteps.push(`  const pages = page.context().pages();`);
+        generatedSteps.push(`  await pages[${act.tabIndex ?? 'pages.length - 1'}]?.bringToFront();`);
+        break;
+
+      case 'iframe_action':
+        generatedSteps.push(`  // Step ${step.stepNumber} [${label}]: iFrame ${act.innerAction}`);
+        generatedSteps.push(
+          act.innerAction === 'type'
+            ? `  await page.frameLocator(${JSON.stringify(act.frameSelector)}).locator(${JSON.stringify(act.selector)}).first().fill(${JSON.stringify(act.text || '')});`
+            : `  await page.frameLocator(${JSON.stringify(act.frameSelector)}).locator(${JSON.stringify(act.selector)}).first().click();`
         );
         break;
 

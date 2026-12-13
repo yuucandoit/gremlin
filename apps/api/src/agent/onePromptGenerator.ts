@@ -4,9 +4,11 @@ import type {
   OnePromptGenerateResponse,
   QATestType,
 } from '@gremlin/shared';
+import { redactCredentialsFromText } from './auth';
 
 function buildDeterministicTasks(req: OnePromptGenerateRequest): OnePromptGenerateResponse {
-  const promptLower = req.prompt.toLowerCase();
+  const safePrompt = redactCredentialsFromText(req.prompt);
+  const promptLower = safePrompt.toLowerCase();
   const hasCheckout = /checkout|keranjang|cart|beli|order|bayar|shop|kupon|coupon/.test(promptLower);
   const hasLogin = /login|auth|masuk|sign in|register|akun|password|dashboard|admin/.test(promptLower);
   const hasForm = /form|input|submit|daftar|create|tambah|edit|simpan|search|cari/.test(promptLower);
@@ -26,8 +28,8 @@ function buildDeterministicTasks(req: OnePromptGenerateRequest): OnePromptGenera
       category: 'E2E Happy Path',
       title: hasCheckout
         ? 'E2E Alur Utama Belanja hingga Checkout'
-        : `E2E Alur Utama: ${req.prompt.slice(0, 48)}`,
-      goal: `Jalankan alur pengguna utama secara end-to-end sesuai prompt: "${req.prompt}" pada ${req.url}. Pastikan navigasi dan state tersimpan benar.`,
+        : `E2E Alur Utama: ${safePrompt.slice(0, 48)}`,
+      goal: `Jalankan alur pengguna utama secara end-to-end sesuai prompt: "${safePrompt}" pada ${req.url}. Pastikan navigasi dan state tersimpan benar.`,
       personaId: 'shopper',
       viewport: hasMobile ? 'mobile' : 'desktop',
       risk: 'low',
@@ -58,7 +60,7 @@ function buildDeterministicTasks(req: OnePromptGenerateRequest): OnePromptGenera
       title: hasForm || hasCheckout
         ? 'Validasi Form, Field Kosong & Boundary Input'
         : 'Validasi Interaksi & Navigasi Multi-Halaman',
-      goal: `Uji validasi form dan batas input (kosong, format salah, angka negatif) pada fitur yang diminta: "${req.prompt}".`,
+      goal: `Uji validasi form dan batas input (kosong, format salah, angka negatif) pada fitur yang diminta: "${safePrompt}".`,
       personaId: 'skeptic',
       viewport: 'desktop',
       risk: 'medium',
@@ -108,7 +110,7 @@ function buildDeterministicTasks(req: OnePromptGenerateRequest): OnePromptGenera
       title: hasCheckout
         ? 'Uji Kupon Invalid/Spesial & Kuantitas Ekstrem'
         : 'Uji Kondisi Error, Tombol Mati & Reload State',
-      goal: `Cari edge case pada alur "${req.prompt}" termasuk dead click, state rusak setelah refresh, atau input khusus (mis. DISCOUNT99 / karakter khusus).`,
+      goal: `Cari edge case pada alur "${safePrompt}" termasuk dead click, state rusak setelah refresh, atau input khusus (mis. DISCOUNT99 / karakter khusus).`,
       personaId: 'skeptic',
       viewport: 'desktop',
       risk: 'medium',
@@ -133,7 +135,7 @@ function buildDeterministicTasks(req: OnePromptGenerateRequest): OnePromptGenera
     add({
       category: 'Race Condition & Double Submit',
       title: 'Chaos Double-Click & Idempotency Transaksi',
-      goal: `Lakukan double-click cepat pada tombol aksi/submit utama untuk mendeteksi race condition atau transaksi ganda terkait: "${req.prompt}".`,
+      goal: `Lakukan double-click cepat pada tombol aksi/submit utama untuk mendeteksi race condition atau transaksi ganda terkait: "${safePrompt}".`,
       personaId: 'speed_demon',
       viewport: 'desktop',
       risk: 'high',
@@ -156,7 +158,7 @@ function buildDeterministicTasks(req: OnePromptGenerateRequest): OnePromptGenera
     add({
       category: 'Fuzzing & Chaos Payload',
       title: 'Injeksi Emoji, Unicode & Rapid Chaos Click',
-      goal: `Masukkan payload tak terduga (emoji 👾🔥, string sangat panjang, karakter spesial) pada input aktif sesuai konteks "${req.prompt}".`,
+      goal: `Masukkan payload tak terduga (emoji 👾🔥, string sangat panjang, karakter spesial) pada input aktif sesuai konteks "${safePrompt}".`,
       personaId: 'gremlin',
       viewport: 'desktop',
       risk: 'high',
@@ -181,7 +183,7 @@ function buildDeterministicTasks(req: OnePromptGenerateRequest): OnePromptGenera
     add({
       category: 'API & Contract Verification',
       title: 'Audit Endpoint API, Status Code & Error Handling',
-      goal: `Picu seluruh panggilan API dari halaman ${req.url} sesuai prompt "${req.prompt}" dan verifikasi tidak ada respons HTTP 5xx atau contract schema yang rusak.`,
+      goal: `Picu seluruh panggilan API dari halaman ${req.url} sesuai prompt "${safePrompt}" dan verifikasi tidak ada respons HTTP 5xx atau contract schema yang rusak.`,
       personaId: 'skeptic',
       viewport: 'desktop',
       risk: 'medium',
@@ -206,7 +208,7 @@ function buildDeterministicTasks(req: OnePromptGenerateRequest): OnePromptGenera
     add({
       category: 'Visual & Mobile Responsive',
       title: 'Audit Layout Mobile Touch (390×844) & Overlap',
-      goal: `Buka ${req.url} pada viewport mobile touch untuk mendeteksi tombol tertutup banner, teks terpotong, atau horizontal overflow pada alur "${req.prompt}".`,
+      goal: `Buka ${req.url} pada viewport mobile touch untuk mendeteksi tombol tertutup banner, teks terpotong, atau horizontal overflow pada alur "${safePrompt}".`,
       personaId: 'shopper',
       viewport: 'mobile',
       risk: 'low',

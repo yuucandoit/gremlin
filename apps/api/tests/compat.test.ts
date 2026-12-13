@@ -123,6 +123,23 @@ describe('Gremlin Compatibility & API Tests', () => {
     expect(specPath).toContain('regression.spec.ts');
   });
 
+  it('should enforce artifact retention cleanup while preserving active runs', () => {
+    const activeId = `retention-active-${Date.now()}`;
+    const staleId = `retention-stale-${Date.now()}`;
+    storage.getRunDir(activeId);
+    storage.getRunDir(staleId);
+
+    const result = storage.cleanupOldArtifacts({
+      maxAgeDays: 999,
+      maxRunsToKeep: 0,
+      activeRunIds: new Set([activeId]),
+    });
+
+    expect(result.removedIds).toContain(staleId);
+    expect(result.removedIds).not.toContain(activeId);
+    storage.deleteRunDir(activeId);
+  });
+
   it('should delete a single run and cascade-delete its steps, signals, and artifact directory', async () => {
     const runId = `test-delete-${Date.now()}`;
     runsRepo.create({

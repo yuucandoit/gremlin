@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { runsRepo } from '../src/db/repo/runs';
 import { scenariosRepo } from '../src/db/repo/scenarios';
 import { sessionManager } from '../src/lib/session';
-import { ensureAuthenticated, extractCredentialsFromText } from '../src/agent/auth';
+import { ensureAuthenticated, extractCredentialsFromText, redactCredentialsFromText } from '../src/agent/auth';
+import { generateOnePromptTasks } from '../src/agent/onePromptGenerator';
 import { runMigrations } from '../src/db/migrate';
 import { authSessionsRepo, usersRepo } from '../src/db/repo/users';
 import { apiKeysRepo } from '../src/db/repo/apiKeys';
@@ -285,5 +286,26 @@ describe('Interactive Authentication & Login Form Handling', () => {
 
     // Cleanup
     apiKeysRepo.delete(record.id);
+  });
+
+  it('should redact inline passwords from prompt text and generated task goals', async () => {
+    const raw = 'Login pakai email: admin@glitchmart.com password: SuperSecret123! lalu checkout';
+    const redacted = redactCredentialsFromText(raw);
+    expect(redacted).not.toContain('SuperSecret123!');
+    expect(redacted).toContain('password: [REDACTED]');
+
+    const redactedQuoted = redactCredentialsFromText('user=alice pass="My Secret#1"');
+    expect(redactedQuoted).not.toContain('My Secret#1');
+    expect(redactedQuoted).toContain('pass=[REDACTED]');
+
+    const plan = await generateOnePromptTasks({
+      url: 'http://localhost:3002',
+      prompt: raw,
+      testType: 'functional_e2e',
+    });
+    for (const task of plan.tasks) {
+      expect(task.title).not.toContain('SuperSecret123!');
+      expect(task.goal).not.toContain('SuperSecret123!');
+    }
   });
 });

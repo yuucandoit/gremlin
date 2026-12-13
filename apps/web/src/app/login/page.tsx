@@ -120,21 +120,23 @@ export default function LoginPage() {
                     <ArrowRight className="w-4 h-4" />
                   </Button>
 
-                  <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Default local admin:</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-xs gap-1"
-                      onClick={() => {
-                        setEmail('admin@gremlin.local');
-                        setPassword('gremlin123');
-                      }}
-                    >
-                      <KeyRound className="w-3 h-3" /> Isi Akun Default
-                    </Button>
-                  </div>
+                  {process.env.NODE_ENV !== 'production' && (
+                    <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">Default local admin:</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs gap-1"
+                        onClick={() => {
+                          setEmail('admin@gremlin.local');
+                          setPassword('gremlin123');
+                        }}
+                      >
+                        <KeyRound className="w-3 h-3" /> Isi Akun Default
+                      </Button>
+                    </div>
+                  )}
                 </form>
               </TabsContent>
 

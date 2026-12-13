@@ -92,6 +92,18 @@ export interface SelfHealResult {
   objectId?: string;
 }
 
+export interface SelfHealEvent {
+  id?: string;
+  projectId?: string;
+  objectId?: string | null;
+  objectName?: string | null;
+  originalSelector: string;
+  newSelector: string;
+  strategy: 'primary' | 'fallback' | 'heuristic';
+  stepOrder?: number;
+  createdAt: string;
+}
+
 export interface DataDrivenIterationResult {
   rowIndex: number;
   rowData: Record<string, string | number | boolean>;
@@ -99,6 +111,7 @@ export interface DataDrivenIterationResult {
   durationMs: number;
   stepsExecuted: number;
   healedCount: number;
+  healEvents?: SelfHealEvent[];
   error?: string;
 }
 

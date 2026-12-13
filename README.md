@@ -83,10 +83,12 @@ Gremlin menggunakan konfigurasi LLM langsung dari file [`.env`](.env) di root mo
 | `LLM_BASE_URL` | Endpoint OpenAI-compatible (contoh: `https://api.commandcode.ai/provider/v1`, OpenAI, DeepSeek, OpenRouter, Ollama) |
 | `LLM_API_KEY` | API key provider LLM Anda |
 | `LLM_MODEL` | Nama model aktif (contoh: `deepseek/deepseek-v4.1-flash`) |
-| `GREMLIN_ADMIN_EMAIL` / `GREMLIN_ADMIN_PASSWORD` | Kredensial admin default untuk login ke Dashboard Gremlin (`/login`) |
+| `GREMLIN_ADMIN_EMAIL` / `GREMLIN_ADMIN_PASSWORD` | Kredensial admin default untuk login ke Dashboard Gremlin (`/login`). Di `NODE_ENV=production`, bila password kosong, sistem men-generate password acak sekali pakai (tidak memakai `gremlin123`) |
 | `TEST_AUTH_USERNAME` / `TEST_AUTH_PASSWORD` | *(Opsional)* Kredensial uji default untuk auto-login pada web target yang memiliki halaman login |
+| `MAX_CONCURRENT_RUNS` | *(Opsional, default `2`)* Batas paralel instance Chromium (berlaku untuk Run Queue & Data-Driven Runner) |
+| `ARTIFACT_RETENTION_DAYS` / `ARTIFACT_MAX_RUNS` | *(Opsional, default `14` hari / `100` run)* Batas retensi pembersihan otomatis folder artefak `data/runs/*` |
 
-Jika `LLM_API_KEY` kosong atau endpoint sedang tidak terjangkau, Gremlin otomatis beralih ke **Deterministic Heuristic Fallback Engine** sehingga pengujian tetap berjalan tanpa error.
+Jika `LLM_API_KEY` kosong atau endpoint sedang tidak terjangkau, Gremlin otomatis beralih ke **Deterministic Heuristic Fallback Engine**. Status mode AI (`LLM (<model>)` vs `Deterministic Heuristic Fallback`) dan evaluator (`Deterministic CheckSpec`) selalu dicantumkan secara eksplisit di JSON report (`aiEngine`) serta laporan bukti `.html` / `.md`.
 
 ---
 
@@ -138,9 +140,9 @@ gremlin/
 │   │   │   ├── dataRunner.ts    # Runner Data-Driven CSV/JSON dengan interpolasi {{row.col}}
 │   │   │   ├── queue.ts         # Antrean eksekusi background runs
 │   │   │   ├── stream.ts        # CDP screencast MJPEG stream broadcaster
-│   │   │   └── storage.ts       # Manajemen artefak (video.webm, screenshots, trace.zip, spec)
+│   │   │   └── storage.ts       # Manajemen artefak (video.webm, screenshots, trace.zip, spec) + auto-retention cleanup
 │   │   ├── src/db/
-│   │   │   ├── schema.sql       # Tabel runs, steps, signals, findings, scenarios, projects, users, auth_sessions, api_keys
+│   │   │   ├── schema.sql       # Tabel runs, steps, signals, findings, scenarios, projects, heal_audit_logs, users, auth_sessions, api_keys
 │   │   │   ├── migrate.ts       # Auto-migration runner
 │   │   │   └── repo/            # runs.ts, steps.ts, signals.ts, findings.ts, scenarios.ts, projects.ts, users.ts, apiKeys.ts
 │   │   ├── src/routes/
@@ -148,14 +150,14 @@ gremlin/
 │   │   │   ├── apiKeys.ts       # Manajemen API Key (/api-keys) terproteksi sesi dashboard
 │   │   │   ├── openApi.ts       # Gremlin Open API v1 (/v1/*) & OpenAPI 3.0.3 spec (/v1/openapi.json)
 │   │   │   ├── runs.ts          # CRUD runs, MJPEG stream, scenarios, steering
-│   │   │   ├── projects.ts      # CRUD projects, profiles, objects, datasets, test-cases, suites, one-prompt
-│   │   │   ├── report.ts        # GET /runs/:id/report, /video (.webm), /evidence-report (.html/.md/.json)
+│   │   │   ├── projects.ts      # CRUD projects, profiles, objects, datasets, test-cases (sync-from-code), suites, one-prompt
+│   │   │   ├── report.ts        # GET /runs/:id/report, /video (.webm), /evidence & /evidence-report (.html/.md/.json)
 │   │   │   └── events.ts        # GET /runs/:id/events (SSE)
 │   │   ├── src/agent/
 │   │   │   ├── loop.ts          # Core ReAct Loop + Playwright recordVideo
 │   │   │   ├── onePromptGenerator.ts # Generator multi-task QA berdasarkan tipe pengujian & 1 prompt
-│   │   │   ├── healing.ts       # Self-Healing Locator engine
-│   │   │   ├── auth.ts          # detectLoginWall, ensureAuthenticated, extractCredentialsFromText
+│   │   │   ├── healing.ts       # Self-Healing Locator engine + heal_audit_logs
+│   │   │   ├── auth.ts          # detectLoginWall, ensureAuthenticated, extractCredentialsFromText, redactCredentialsFromText
 │   │   │   ├── recon.ts         # Reconnaissance & scenario planning
 │   │   │   ├── verdict.ts       # Honest Verdict evaluator
 │   │   │   ├── act.ts           # Eksekutor Playwright + aksi E2E lanjutan
@@ -166,10 +168,10 @@ gremlin/
 │   │   ├── src/llm/client.ts    # Klien LLM OpenAI-compatible berbasis .env + Heuristic fallback
 │   │   └── src/report/
 │   │       ├── builder.ts       # Agregasi anomali menjadi Finding terstruktur
-│   │       ├── evidenceReport.ts# Generator laporan bukti HTML & Markdown
-│   │       ├── codeSync.ts      # Compiler Step Table -> Playwright Code
+│   │       ├── evidenceReport.ts# Generator laporan bukti HTML & Markdown (dengan label AI Mode & CheckSpec)
+│   │       ├── codeSync.ts      # Compiler dua arah Step Table <-> Playwright Code (dengan proteksi custom code)
 │   │       ├── annotator.ts     # Visual defect SVG annotator
-│   │       └── exportSpec.ts    # Generator regression.spec.ts
+│   │       └── exportSpec.ts    # Generator regression.spec.ts (safe escaping + 6 aksi E2E lanjutan)
 │   └── web/                     # Frontend Dashboard (Next.js 15 + Tailwind + shadcn/ui)
 │       └── src/
 │           ├── app/login/       # Halaman Sign In & Register Gremlin

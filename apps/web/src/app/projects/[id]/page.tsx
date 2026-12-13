@@ -281,7 +281,14 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ id:
                   <>
                     <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
                       <div className="space-y-1">
-                        <h2 className="text-base font-bold text-foreground">{selectedCase.title}</h2>
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-base font-bold text-foreground">{selectedCase.title}</h2>
+                          {selectedCase.mode === 'code' && (
+                            <Badge variant="warning" className="text-[10px] font-mono">
+                              Custom Code Protected
+                            </Badge>
+                          )}
+                        </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                           <Database className="w-3.5 h-3.5" />
                           <select
@@ -488,6 +495,15 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ id:
                               <div className="font-mono text-[11px] text-muted-foreground">
                                 {JSON.stringify(iter.rowData)}
                               </div>
+                              {iter.healEvents && iter.healEvents.length > 0 && (
+                                <div className="space-y-0.5 pt-1 text-[11px] font-mono text-amber-300">
+                                  {iter.healEvents.map((he, i) => (
+                                    <div key={i}>
+                                      ✨ Step #{he.stepOrder}: {he.originalSelector} → {he.newSelector} ({he.strategy})
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                               {iter.error && <div className="font-mono text-rose-400">{iter.error}</div>}
                             </div>
                           ))}
@@ -577,6 +593,32 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ id:
                   </div>
                 ))}
               </div>
+
+              {bundle.healLogs && bundle.healLogs.length > 0 && (
+                <div className="pt-4 border-t border-border space-y-2">
+                  <div className="text-xs font-semibold text-amber-300">
+                    Audit Log Self-Healing Locator ({bundle.healLogs.length})
+                  </div>
+                  <div className="space-y-1.5">
+                    {bundle.healLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="p-2.5 rounded-md bg-background border border-border text-[11px] font-mono flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <div>
+                          <span className="font-semibold text-foreground">{log.objectName || log.objectId}</span>:{' '}
+                          <span className="text-rose-400 line-through">{log.originalSelector}</span> →{' '}
+                          <span className="text-emerald-400">{log.newSelector}</span>{' '}
+                          <Badge variant="outline" className="text-[9px] ml-1">{log.strategy}</Badge>
+                        </div>
+                        <span className="text-muted-foreground">
+                          {new Date(log.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

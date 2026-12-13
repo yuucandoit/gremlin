@@ -274,3 +274,21 @@ CREATE TABLE IF NOT EXISTS api_keys (
 );
 
 CREATE INDEX IF NOT EXISTS idx_api_keys_hash ON api_keys(key_hash);
+
+-- ============================================================
+-- Self-Healing Locator Audit Trail
+-- ============================================================
+CREATE TABLE IF NOT EXISTS heal_audit_logs (
+  id TEXT PRIMARY KEY,
+  project_id TEXT NOT NULL,
+  object_id TEXT,
+  object_name TEXT,
+  original_selector TEXT NOT NULL,
+  new_selector TEXT NOT NULL,
+  strategy TEXT NOT NULL DEFAULT 'fallback',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+  FOREIGN KEY (object_id) REFERENCES test_objects(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_heal_audit_project ON heal_audit_logs(project_id, created_at DESC);

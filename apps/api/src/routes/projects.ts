@@ -9,7 +9,7 @@ import {
   testSuitesRepo,
 } from '../db/repo/projects';
 import { executeTestCaseDataDriven } from '../lib/dataRunner';
-import { compileTestCaseToPlaywright } from '../report/codeSync';
+import { compileTestCaseToPlaywright, parsePlaywrightCodeToSteps } from '../report/codeSync';
 
 export const projectsRoutes = new Elysia({ prefix: '/projects' })
   // --- One-Prompt AI Task Generator ---
@@ -91,6 +91,7 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
       project,
       envProfiles: envProfilesRepo.listByProject(params.id),
       testObjects: testObjectsRepo.listByProject(params.id),
+      healLogs: testObjectsRepo.listHealLogs(params.id),
       datasets: datasetsRepo.listByProject(params.id),
       testCases: testCasesRepo.listByProject(params.id),
       testSuites: testSuitesRepo.listByProject(params.id),
@@ -237,21 +238,62 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
       return { error: 'Project not found' };
     }
     const patch = body as any;
-    if (patch.syncCodeFromSteps && Array.isArray(patch.steps)) {
-      const objects = testObjectsRepo.listByProject(params.id);
-      const existing = testCasesRepo.getById(params.caseId);
-      patch.playwrightCode = compileTestCaseToPlaywright(
-        { title: patch.title || existing?.title || 'Test Case', steps: patch.steps },
-        project.baseUrl,
-        objects
-      );
-    }
-    const updated = testCasesRepo.update(params.caseId, patch);
-    if (!updated) {
+    const existing = testCasesRepo.getById(params.caseId);
+    if (!existing) {
       set.status = 404;
       return { error: 'TestCase not found' };
     }
+
+    // Protect hand-edited custom Playwright code from silent overwrite by Step Table
+    if (patch.syncCodeFromSteps && Array.isArray(patch.steps)) {
+      if (existing.mode !== 'code' || patch.forceOverwriteCode) {
+        const objects = testObjectsRepo.listByProject(params.id);
+        patch.playwrightCode = compileTestCaseToPlaywright(
+          { title: patch.title || existing.title, steps: patch.steps },
+          project.baseUrl,
+          objects
+        );
+        patch.mode = 'hybrid';
+      }
+    } else if (typeof patch.playwrightCode === 'string' && !patch.syncCodeFromSteps) {
+      // User explicitly edited Playwright code directly: protect it from future accidental overwrites
+      patch.mode = 'code';
+    }
+
+    const updated = testCasesRepo.update(params.caseId, patch);
     return updated;
+  })
+
+  // Sync Playwright Code -> Step Table safely (reports unparsed custom lines)
+  .post('/:id/test-cases/:caseId/sync-from-code', ({ params, body, set }) => {
+    const existing = testCasesRepo.getById(params.caseId);
+    if (!existing) {
+      set.status = 404;
+      return { error: 'TestCase not found' };
+    }
+    const { code, force } = (body as any) || {};
+    const sourceCode = typeof code === 'string' ? code : existing.playwrightCode || '';
+    const parsed = parsePlaywrightCodeToSteps(sourceCode);
+
+    if (parsed.unparsedLines.length > 0 && !force) {
+      return {
+        synced: false,
+        warning: `Ditemukan ${parsed.unparsedLines.length} baris kode kustom yang tidak dapat dipetakan ke Step Table tanpa kehilangan logika.`,
+        unparsedLines: parsed.unparsedLines,
+        previewSteps: parsed.steps,
+      };
+    }
+
+    const updated = testCasesRepo.update(existing.id, {
+      steps: parsed.steps,
+      playwrightCode: sourceCode,
+      mode: 'hybrid',
+    });
+    return {
+      synced: true,
+      unparsedLines: parsed.unparsedLines,
+      testCase: updated,
+    };
   })
 
   .delete('/:id/test-cases/:caseId', ({ params }) => {

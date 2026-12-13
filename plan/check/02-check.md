@@ -1,0 +1,4 @@
+2. CodeSync Dua Arah vs. Self-Healing Locator
+Sinkronisasi Step Table ↔ Playwright Code (codeSync.ts): Di fitur Dual-Mode Test Case Editor, pastikan perubahan manual di kode Playwright tidak menimpa atau menghapus langkah valid/kompleks (seperti upload_file, expect_download, handle_dialog, drag_and_drop, switch_tab, iframe_action) saat di-compile balik ke Step Table, begitu juga sebaliknya.
+
+Audit Self-Healing (healing.ts): Saat resolveLocatorWithHealing mengganti primarySelector dan memperbarui database, pastikan perubahan tersebut tercatat jelas agar engineer tahu selector mana yang berubah akibat refactor UI vs. bug layout asli.

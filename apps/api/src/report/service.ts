@@ -7,6 +7,7 @@ import { scenariosRepo } from '../db/repo/scenarios';
 import { signalsRepo } from '../db/repo/signals';
 import { stepsRepo } from '../db/repo/steps';
 import { storage } from '../lib/storage';
+import { llmClient } from '../llm/client';
 import { regressionLedger } from './ledger';
 
 export function buildRunReport(runId: string, baselineRunId?: string | null): RunReport | null {
@@ -38,6 +39,11 @@ export function buildRunReport(runId: string, baselineRunId?: string | null): Ru
     findings,
     regressionSpec,
     regression: regressionLedger.getRunDiff(runId, baselineRunId),
+    aiEngine: {
+      mode: llmClient.hasLLMConfigured() ? 'llm' : 'heuristic_fallback',
+      model: llmClient.getModelName(),
+      verdictEngine: 'deterministic_checkspec',
+    },
     stats: {
       durationMs,
       totalSteps: steps.length,

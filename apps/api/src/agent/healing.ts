@@ -83,7 +83,10 @@ export async function resolveLocatorWithHealing(
     try {
       await loc.waitFor({ state: 'visible', timeout: Math.min(timeoutMs, 1500) });
       if (testObj && options.persistHeal !== false) {
-        testObjectsRepo.recordHeal(testObj.id, candidate.selector);
+        testObjectsRepo.recordHeal(testObj.id, candidate.selector, candidate.strategy);
+        console.log(
+          `[SelfHeal] Object '${testObj.name}' healed: '${primary}' -> '${candidate.selector}' (${candidate.strategy})`
+        );
       }
       return {
         locator: loc,

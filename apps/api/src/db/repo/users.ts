@@ -58,15 +58,32 @@ export const usersRepo = {
 
   async ensureDefaultAdmin(): Promise<void> {
     if (this.count() > 0) return;
+    const isProd = process.env.NODE_ENV === 'production';
     const email = process.env.GREMLIN_ADMIN_EMAIL || 'admin@gremlin.local';
-    const password = process.env.GREMLIN_ADMIN_PASSWORD || 'gremlin123';
+    let password = process.env.GREMLIN_ADMIN_PASSWORD;
+
+    if (!password) {
+      if (isProd) {
+        // Security guard: never seed weak default 'gremlin123' in production!
+        password = `Grm-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}!`;
+        console.warn(
+          `[Auth][SECURITY] NODE_ENV=production tanpa GREMLIN_ADMIN_PASSWORD! ` +
+            `Membuat admin '${email}' dengan password acak sekali pakai: ${password} — segera ganti atau set GREMLIN_ADMIN_PASSWORD di environment.`
+        );
+      } else {
+        password = 'gremlin123';
+        console.log(
+          `[Auth] Seeded local dev admin account: ${email} (gunakan GREMLIN_ADMIN_PASSWORD di .env sebelum deploy ke VPS/production)`
+        );
+      }
+    }
+
     await this.create({
       email,
       name: 'Gremlin Admin',
       password,
       role: 'admin',
     });
-    console.log(`[Auth] Seeded default Gremlin admin account: ${email}`);
   },
 };
 

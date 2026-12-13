@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 function getWorkspaceRoot(): string {
@@ -115,5 +115,58 @@ export const storage = {
       rmSync(runsDir, { recursive: true, force: true });
       mkdirSync(runsDir, { recursive: true });
     }
+  },
+
+  /**
+   * Automatic artifact retention cleanup: deletes run directories older than
+   * `maxAgeDays` or exceeding `maxRunsToKeep` (newest kept), skipping `activeRunIds`.
+   */
+  cleanupOldArtifacts(options: {
+    maxAgeDays?: number;
+    maxRunsToKeep?: number;
+    activeRunIds?: Set<string>;
+  } = {}): { removedIds: string[]; keptCount: number } {
+    const runsDir = join(DATA_ROOT, 'runs');
+    if (!existsSync(runsDir)) {
+      return { removedIds: [], keptCount: 0 };
+    }
+
+    const maxAgeDays = options.maxAgeDays ?? (Number(process.env.ARTIFACT_RETENTION_DAYS) || 14);
+    const maxRunsToKeep = options.maxRunsToKeep ?? (Number(process.env.ARTIFACT_MAX_RUNS) || 100);
+    const activeRunIds = options.activeRunIds || new Set<string>();
+    const cutoffMs = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000;
+
+    const entries = readdirSync(runsDir)
+      .map((name) => {
+        const fullPath = join(runsDir, name);
+        try {
+          const st = statSync(fullPath);
+          return st.isDirectory() ? { id: name, fullPath, mtimeMs: st.mtimeMs } : null;
+        } catch {
+          return null;
+        }
+      })
+      .filter((e): e is { id: string; fullPath: string; mtimeMs: number } => e !== null)
+      .sort((a, b) => b.mtimeMs - a.mtimeMs); // newest first
+
+    const removedIds: string[] = [];
+    let keptCount = 0;
+
+    entries.forEach((entry, index) => {
+      if (activeRunIds.has(entry.id)) {
+        keptCount++;
+        return;
+      }
+      const isExpired = entry.mtimeMs < cutoffMs;
+      const exceedsQuota = index >= maxRunsToKeep;
+      if (isExpired || exceedsQuota) {
+        rmSync(entry.fullPath, { recursive: true, force: true });
+        removedIds.push(entry.id);
+      } else {
+        keptCount++;
+      }
+    });
+
+    return { removedIds, keptCount };
   },
 };
