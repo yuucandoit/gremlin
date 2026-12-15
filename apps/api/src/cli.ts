@@ -161,7 +161,7 @@ export function determineExitCode(report: RunReport, failOn: FailOn): number {
 function printHumanSummary(report: RunReport, files: string[], exitCode: number): void {
   const regression = report.regression?.summary;
   console.log('');
-  console.log('👾 Gremlin CI Run');
+  console.log(' Gremlin CI Run');
   console.log('=================');
   console.log(`Run ID     : ${report.run.id}`);
   console.log(`Target     : ${report.run.url}`);

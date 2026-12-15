@@ -197,7 +197,7 @@ export function ScenarioPlanManager({
     if (p.includes('speed')) return { label: 'Speed Demon', icon: '⚡', color: 'text-amber-400 border-amber-500/20 bg-amber-500/10' };
     if (p.includes('skeptic')) return { label: 'Skeptic', icon: '🧐', color: 'text-blue-400 border-blue-500/20 bg-blue-500/10' };
     if (p.includes('pixel')) return { label: 'Pixel Auditor', icon: '🔍', color: 'text-purple-400 border-purple-500/20 bg-purple-500/10' };
-    return { label: 'Chaos Gremlin', icon: '👾', color: 'text-gremlin-400 border-gremlin-500/20 bg-gremlin-500/10' };
+    return { label: 'Chaos Gremlin', icon: '', color: 'text-gremlin-400 border-gremlin-500/20 bg-gremlin-500/10' };
   };
 
   return (

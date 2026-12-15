@@ -3,6 +3,7 @@
 import { ArrowRight, KeyRound, Lock, Mail, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { LoginAgentPreview } from '../../components/LoginAgentPreview';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
@@ -39,173 +40,192 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl border border-border bg-card text-2xl shadow">
-            👾
+    <div className="min-h-screen bg-background grid grid-cols-1 md:grid-cols-2">
+      {/* Left Pane: Editorial Minimalist + Live CLI Beam */}
+      <LoginAgentPreview />
+
+      {/* Right Pane: Clean shadcn/ui Login & Register Form */}
+      <div className="flex items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-md space-y-6">
+          {/* Mobile Brand Header */}
+          <div className="md:hidden text-center space-y-2">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl border border-border bg-card text-2xl shadow">
+              
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">GREMLIN</h1>
+              <Badge variant="secondary" className="font-mono text-[10px] uppercase">
+                QA Studio
+              </Badge>
+            </div>
           </div>
-          <div className="flex items-center justify-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">GREMLIN</h1>
-            <Badge variant="secondary" className="font-mono text-[10px] uppercase">
-              QA Studio
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Masuk untuk mengakses Autonomous QA Agent, Projects &amp; Regression Suite
-          </p>
+
+          <Card>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg">
+                {mode === 'login' ? 'Masuk ke Gremlin' : 'Buat Akun Baru'}
+              </CardTitle>
+              <CardDescription>
+                {mode === 'login'
+                  ? 'Gunakan email dan password akun Gremlin Anda.'
+                  : 'Daftar akun tim QA untuk mulai mengelola pengujian.'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Tabs
+                value={mode}
+                onValueChange={(v) => {
+                  setMode(v as 'login' | 'register');
+                  setError(null);
+                }}
+              >
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="login">Sign In</TabsTrigger>
+                  <TabsTrigger value="register">Register</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="login" className="pt-2">
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    {error && (
+                      <div className="p-3 rounded-md bg-destructive/20 border border-destructive/50 text-rose-300 text-xs">
+                        {error}
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="login-email" className="text-xs">
+                        Email
+                      </Label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+                        <Input
+                          id="login-email"
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="admin@gremlin.local"
+                          className="pl-9"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="login-password" className="text-xs">
+                        Password
+                      </Label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+                        <Input
+                          id="login-password"
+                          type="password"
+                          required
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className="pl-9 font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <Button type="submit" className="w-full" disabled={loading}>
+                      {loading ? 'Memverifikasi...' : 'Masuk'}
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+
+                    {process.env.NODE_ENV !== 'production' && (
+                      <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Default local admin:</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 text-xs gap-1"
+                          onClick={() => {
+                            setEmail('admin@gremlin.local');
+                            setPassword('gremlin123');
+                          }}
+                        >
+                          <KeyRound className="w-3 h-3" /> Isi Akun Default
+                        </Button>
+                      </div>
+                    )}
+                  </form>
+                </TabsContent>
+
+                <TabsContent value="register" className="pt-2">
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    {error && (
+                      <div className="p-3 rounded-md bg-destructive/20 border border-destructive/50 text-rose-300 text-xs">
+                        {error}
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="reg-name" className="text-xs">
+                        Nama Lengkap
+                      </Label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+                        <Input
+                          id="reg-name"
+                          type="text"
+                          required
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="QA Engineer"
+                          className="pl-9"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="reg-email" className="text-xs">
+                        Email
+                      </Label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+                        <Input
+                          id="reg-email"
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="qa@company.com"
+                          className="pl-9"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="reg-password" className="text-xs">
+                        Password (min. 6 karakter)
+                      </Label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+                        <Input
+                          id="reg-password"
+                          type="password"
+                          required
+                          minLength={6}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="••••••••"
+                          className="pl-9 font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <Button type="submit" className="w-full" disabled={loading}>
+                      {loading ? 'Mendaftarkan...' : 'Buat Akun & Masuk'}
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </form>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
         </div>
-
-        <Card>
-          <CardHeader className="pb-4">
-            <CardTitle className="text-lg">
-              {mode === 'login' ? 'Masuk ke Gremlin' : 'Buat Akun Baru'}
-            </CardTitle>
-            <CardDescription>
-              {mode === 'login'
-                ? 'Gunakan email dan password akun Gremlin Anda.'
-                : 'Daftar akun tim QA untuk mulai mengelola pengujian.'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Tabs value={mode} onValueChange={(v) => { setMode(v as 'login' | 'register'); setError(null); }}>
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Sign In</TabsTrigger>
-                <TabsTrigger value="register">Register</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="login" className="pt-2">
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {error && (
-                    <div className="p-3 rounded-md bg-destructive/20 border border-destructive/50 text-rose-300 text-xs">
-                      {error}
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="login-email" className="text-xs">Email</Label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
-                      <Input
-                        id="login-email"
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="admin@gremlin.local"
-                        className="pl-9"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="login-password" className="text-xs">Password</Label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
-                      <Input
-                        id="login-password"
-                        type="password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="pl-9 font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? 'Memverifikasi...' : 'Masuk'}
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-
-                  {process.env.NODE_ENV !== 'production' && (
-                    <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Default local admin:</span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 text-xs gap-1"
-                        onClick={() => {
-                          setEmail('admin@gremlin.local');
-                          setPassword('gremlin123');
-                        }}
-                      >
-                        <KeyRound className="w-3 h-3" /> Isi Akun Default
-                      </Button>
-                    </div>
-                  )}
-                </form>
-              </TabsContent>
-
-              <TabsContent value="register" className="pt-2">
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {error && (
-                    <div className="p-3 rounded-md bg-destructive/20 border border-destructive/50 text-rose-300 text-xs">
-                      {error}
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="reg-name" className="text-xs">Nama Lengkap</Label>
-                    <div className="relative">
-                      <User className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
-                      <Input
-                        id="reg-name"
-                        type="text"
-                        required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="QA Engineer"
-                        className="pl-9"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="reg-email" className="text-xs">Email</Label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
-                      <Input
-                        id="reg-email"
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="qa@company.com"
-                        className="pl-9"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="reg-password" className="text-xs">Password (min. 6 karakter)</Label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
-                      <Input
-                        id="reg-password"
-                        type="password"
-                        required
-                        minLength={6}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="pl-9 font-mono"
-                      />
-                    </div>
-                  </div>
-
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? 'Mendaftarkan...' : 'Buat Akun & Masuk'}
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </form>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );

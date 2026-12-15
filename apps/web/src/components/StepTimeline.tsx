@@ -156,7 +156,7 @@ export function StepTimeline({
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30 flex items-center gap-1 font-mono">
-                        <span>👾</span> AI
+                        <span></span> AI
                       </span>
                     )}
                     {step.scenarioId && (

@@ -8,6 +8,7 @@ import {
   Flame,
   FolderPlus,
   Globe,
+  KeyRound,
   Layers,
   Monitor,
   Play,
@@ -87,7 +88,7 @@ const PRESET_PERSONAS = [
   {
     id: 'gremlin',
     name: 'The Chaos Gremlin',
-    avatar: '👾',
+    avatar: '',
     badge: 'CHAOS 90%',
     tagline: 'Rapid clicks, double-click checkout, unicode/emoji injection',
   },
@@ -127,6 +128,7 @@ export function RunForm() {
   const [generating, setGenerating] = useState(false);
   const [planSummary, setPlanSummary] = useState<string | null>(null);
   const [generatedTasks, setGeneratedTasks] = useState<GeneratedTaskItem[]>([]);
+  const [detectedCreds, setDetectedCreds] = useState<{ username: string; source: 'prompt' | 'env' } | null>(null);
   const [savingToProject, setSavingToProject] = useState(false);
 
   // Quick / Custom state
@@ -154,6 +156,7 @@ export function RunForm() {
       });
       setPlanSummary(res.summary);
       setGeneratedTasks(res.tasks);
+      setDetectedCreds(res.detectedCredentials || null);
       setPersonaId(res.recommendedPersonaId);
       setViewport(res.recommendedViewport);
     } catch (err: any) {
@@ -227,6 +230,17 @@ export function RunForm() {
   };
 
   const selectedTaskCount = generatedTasks.filter((t) => t.enabled).length;
+
+  // Live preview: detect inline credentials as user types in the prompt
+  const livePromptUser = (() => {
+    const userMatch =
+      onePrompt.match(/(?:email|username|user|akun)\s*[:=]\s*["']?([^\s,"';/|]+)["']?/i) ||
+      onePrompt.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+    const passMatch =
+      onePrompt.match(/\b(?:passwordnya|password|pass|pwd|sandi)\b(?:\s*[:=]\s*|\s+)["']?([^\s,"';]+)["']?/i) ||
+      onePrompt.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\s*(?:\/|\|)\s*["']?([^\s,"';]+)["']?/);
+    return userMatch?.[1] && passMatch?.[1] ? userMatch[1].trim() : null;
+  })();
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -327,8 +341,39 @@ export function RunForm() {
               rows={3}
               value={onePrompt}
               onChange={(e) => setOnePrompt(e.target.value)}
-              placeholder="Contoh: Uji halaman login, tambah item ke keranjang, masukkan kupon DISCOUNT99, dan selesaikan checkout..."
+              placeholder="Contoh: Login pakai email: admin@glitchmart.com password: SuperSecret123! lalu tambah item ke keranjang, pakai kupon DISCOUNT99, dan checkout..."
             />
+
+            {/* Live Credential Recognition Feedback */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              {livePromptUser || detectedCreds ? (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px]">
+                  <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Kredensial terdeteksi (<strong>{livePromptUser || detectedCreds?.username}</strong>) — AI otomatis login di awal tanpa popup.
+                  </span>
+                </div>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">
+                  💡 Tips: Tulis <code className="font-mono text-foreground">email: ... password: ...</code> langsung di prompt jika web target butuh login.
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  const snippet = url.includes('3002')
+                    ? 'email: admin@glitchmart.com password: SuperSecret123!'
+                    : 'email: user@app.com password: yourpassword';
+                  if (!onePrompt.toLowerCase().includes('password')) {
+                    setOnePrompt((prev) => `${prev.trim()} (${snippet})`);
+                  }
+                }}
+                className="text-[11px] text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 underline underline-offset-4 cursor-pointer"
+              >
+                <KeyRound className="w-3 h-3" /> Sisipkan Kredensial Uji
+              </button>
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div className="flex flex-wrap gap-1.5">
                 {[
@@ -432,6 +477,15 @@ export function RunForm() {
                           </Badge>
                         </div>
                         <p className="text-[11px] text-muted-foreground">{task.goal}</p>
+                        {task.stepByStep && task.stepByStep.length > 0 && (
+                          <ol className="mt-1.5 space-y-0.5 pl-4 list-decimal text-[11px] text-foreground/90 bg-background/60 rounded-md p-2 border border-border/60">
+                            {task.stepByStep.map((stepText, idx) => (
+                              <li key={idx} className="leading-snug">
+                                {stepText}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
                         {task.expect.length > 0 && (
                           <div className="text-[10px] text-emerald-400/90 font-mono">
                             ✓ {task.expect.join(' • ')}

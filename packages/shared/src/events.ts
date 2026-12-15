@@ -1,10 +1,29 @@
 import type { Finding, Run, Scenario, Signal, Step, TestPlan } from './types';
 
+export type AgentPhase =
+  | 'phase1_login'
+  | 'phase1_analyze'
+  | 'phase1_logout'
+  | 'phase1_plan'
+  | 'phase2_login'
+  | 'phase2_test'
+  | 'phase2_logout'
+  | 'phase2_recap'
+  | 'phase3_report'
+  | 'authenticating'
+  | 'analyzing'
+  | 'planning'
+  | 'testing'
+  | 'sub_discovery'
+  | 'reporting';
+
 export type RunEventType =
   | 'run:started'
   | 'run:planning'
   | 'run:paused'
   | 'run:resumed'
+  | 'run:cancelled'
+  | 'agent:phase'
   | 'auth:required'
   | 'auth:resolved'
   | 'test_plan:ready'
@@ -34,6 +53,25 @@ export type RunPlanningEvent = BaseRunEvent<'run:planning', { runId: string; mes
 export type RunPausedEvent = BaseRunEvent<'run:paused', { runId: string }>;
 
 export type RunResumedEvent = BaseRunEvent<'run:resumed', { runId: string }>;
+
+export type RunCancelledEvent = BaseRunEvent<'run:cancelled', { runId: string }>;
+
+export type AgentPhaseEvent = BaseRunEvent<
+  'agent:phase',
+  {
+    phase: AgentPhase;
+    phaseNumber?: 1 | 2 | 3;
+    title: string;
+    detail?: string;
+    url?: string;
+    menus?: string[];
+    testMode?: 'negative' | 'positive' | 'mixed';
+    recording?: boolean;
+    featureIndex?: number;
+    featureTotal?: number;
+    featureName?: string;
+  }
+>;
 
 export type AuthRequiredEvent = BaseRunEvent<
   'auth:required',
@@ -106,6 +144,8 @@ export type RunEvent =
   | RunPlanningEvent
   | RunPausedEvent
   | RunResumedEvent
+  | RunCancelledEvent
+  | AgentPhaseEvent
   | AuthRequiredEvent
   | AuthResolvedEvent
   | TestPlanReadyEvent

@@ -75,7 +75,7 @@ const app = new Elysia()
   .use(ledgerRoutes)
   .listen(port);
 
-console.log(`👾 Gremlin API running on http://localhost:${port}`);
+console.log(` Gremlin API running on http://localhost:${port}`);
 
 export type App = typeof app;
 export { app };

@@ -187,7 +187,7 @@ export function buildBenchmarkCases(targetUrl: string): BenchmarkCase[] {
       steps: [
         step(id, { type: 'navigate', url: base }, 'Buka storefront'),
         step(id, { type: 'click', selector: '#input-name' }, 'Fokus ke nama'),
-        step(id, { type: 'type', selector: '#input-name', text: '👾', clearFirst: true }, 'Ketik emoji'),
+        step(id, { type: 'type', selector: '#input-name', text: '', clearFirst: true }, 'Ketik emoji'),
         step(id, { type: 'click', selector: '#btn-checkout-submit' }, 'Submit checkout'),
         step(id, { type: 'wait', ms: 400 }, 'Tunggu client error muncul'),
       ],

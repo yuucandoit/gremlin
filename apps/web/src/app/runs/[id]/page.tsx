@@ -215,7 +215,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
           </Link>
           <span className="text-slate-600">/</span>
           <div className="flex items-center gap-2">
-            <span className="text-lg">👾</span>
+            <span className="text-lg"></span>
             <span className="font-bold text-sm text-white font-mono">
               Run #{runId.slice(0, 8)}
             </span>
@@ -294,76 +294,191 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
         </div>
       </div>
 
-      {/* QA Pipeline Stage Stepper */}
-      <div className="bg-card/70 border border-border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        {[
+      {/* 3-Phase Live Pipeline Stepper */}
+      {(() => {
+        const cp = liveState.currentPhase;
+        const activePhase = cp?.phase;
+        const isDone = currentRun?.status === 'completed';
+
+        const phaseNum =
+          cp?.phaseNumber ||
+          (activePhase?.startsWith('phase1') || activePhase === 'authenticating' || activePhase === 'analyzing' || activePhase === 'planning'
+            ? 1
+            : activePhase?.startsWith('phase2') || activePhase === 'testing' || activePhase === 'sub_discovery'
+            ? 2
+            : activePhase === 'phase3_report' || activePhase === 'reporting'
+            ? 3
+            : isDone
+            ? 3
+            : 1);
+
+        const phase1SubLabel =
+          activePhase === 'phase1_login'
+            ? '1.1 Login (Discovery)...'
+            : activePhase === 'phase1_analyze'
+            ? '1.2 Analisa & Deteksi Fitur...'
+            : activePhase === 'phase1_logout'
+            ? '1.3 Logout (Clean State)...'
+            : activePhase === 'phase1_plan'
+            ? '1.4 AI Mencerna Path & Plan...'
+            : phaseNum > 1 || isDone
+            ? `${liveState.discoveredMenus.length || scenarios.length} fitur dipetakan`
+            : 'Login → Analisa → Logout → Plan';
+
+        const phase2SubLabel =
+          activePhase === 'phase2_login'
+            ? `2.1 Login (Fitur ${cp?.featureIndex || 1}/${cp?.featureTotal || scenarios.length})`
+            : activePhase === 'phase2_test'
+            ? `2.2 Uji Fitur ${cp?.featureIndex || 1}/${cp?.featureTotal || scenarios.length}`
+            : activePhase === 'phase2_logout'
+            ? `2.3 Logout (Fitur ${cp?.featureIndex || 1}/${cp?.featureTotal || scenarios.length})`
+            : activePhase === 'phase2_recap'
+            ? '2.4 Rekap & Finalisasi Video...'
+            : phaseNum > 2 || isDone
+            ? `${steps.length} aksi terekam & direkap`
+            : 'Loop: Login → Fitur → Logout';
+
+        const phase3SubLabel =
+          activePhase === 'phase3_report'
+            ? 'Membuat Excel, PDF & Video...'
+            : isDone
+            ? 'Excel, PDF & Video siap diunduh'
+            : 'Excel, PDF & Video';
+
+        const stages = [
           {
-            id: 'auth',
-            label: '1. Navigasi & Cek Auth',
-            desc: liveState.authPrompt ? 'Form login terdeteksi (perlu login)' : 'Sesi aman / Terautentikasi',
-            status: liveState.authPrompt || showAuthModal ? 'active' : scenarios.length > 0 || currentRun?.status === 'completed' ? 'done' : 'active',
+            id: 'phase1',
+            label: 'Fase 1: Discovery & Planning',
+            badge: 'NO REC',
+            desc: phase1SubLabel,
+            status: isDone || phaseNum > 1 ? 'done' : isRunning ? 'active' : 'pending',
           },
           {
-            id: 'recon',
-            label: '2. Reconnaissance (AI)',
-            desc: scenarios.length > 0 ? 'Aplikasi berhasil dipetakan' : 'Menganalisis halaman aktif',
-            status: scenarios.length > 0 ? 'done' : isRunning && !liveState.authPrompt ? 'active' : 'pending',
+            id: 'phase2',
+            label: 'Fase 2: Eksekusi & Rekaman',
+            badge: '● REC',
+            desc: phase2SubLabel,
+            status: isDone || phaseNum > 2 ? 'done' : phaseNum === 2 && isRunning ? 'active' : 'pending',
           },
           {
-            id: 'plan',
-            label: '3. Rencana Skenario',
-            desc: `${scenarios.length} skenario terstruktur`,
-            status: currentRun?.status === 'planning' ? 'active' : scenarios.length > 0 ? 'done' : 'pending',
+            id: 'phase3',
+            label: 'Fase 3: Export Laporan',
+            badge: 'XLS / PDF / MP4',
+            desc: phase3SubLabel,
+            status: isDone ? 'done' : phaseNum === 3 && isRunning ? 'active' : 'pending',
           },
-          {
-            id: 'exec',
-            label: '4. Eksekusi Skenario',
-            desc: isRunning
-              ? `Langkah ${currentRun?.currentStep || 0}/${currentRun?.maxSteps || 0}`
-              : currentRun?.status === 'completed'
-              ? 'Selesai diuji'
-              : 'Menunggu mulai',
-            status: isRunning && currentRun?.status !== 'planning' && !liveState.authPrompt ? 'active' : currentRun?.status === 'completed' ? 'done' : 'pending',
-          },
-          {
-            id: 'report',
-            label: '5. Laporan & Regresi',
-            desc: currentRun?.status === 'completed' ? `${findings.length} temuan defect` : 'Menunggu hasil',
-            status: currentRun?.status === 'completed' ? 'done' : 'pending',
-          },
-        ].map((stage, idx, arr) => (
-          <div key={stage.id} className="flex items-center gap-2.5 flex-1 min-w-[150px]">
-            <div
-              className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 ${
-                stage.status === 'done'
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                  : stage.status === 'active'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 animate-pulse ring-2 ring-amber-500/20'
-                  : 'bg-slate-800 text-slate-500 border border-slate-700'
-              }`}
-            >
-              {stage.status === 'done' ? '✓' : idx + 1}
+        ];
+
+        return (
+          <div className="space-y-3">
+            <div className="bg-card/70 border border-border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              {stages.map((stage, idx, arr) => (
+                <div key={stage.id} className="flex items-center gap-2.5 flex-1 min-w-[200px]">
+                  <div
+                    className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 ${
+                      stage.status === 'done'
+                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                        : stage.status === 'active'
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 animate-pulse ring-2 ring-amber-500/20'
+                        : 'bg-slate-800 text-slate-500 border border-slate-700'
+                    }`}
+                  >
+                    {stage.status === 'done' ? '✓' : idx + 1}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`font-semibold text-xs truncate ${
+                          stage.status === 'active'
+                            ? 'text-amber-300'
+                            : stage.status === 'done'
+                            ? 'text-slate-200'
+                            : 'text-slate-500'
+                        }`}
+                      >
+                        {stage.label}
+                      </span>
+                      <span
+                        className={`text-[9px] font-mono px-1.5 py-0.2 rounded border shrink-0 ${
+                          stage.id === 'phase2' && stage.status === 'active'
+                            ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
+                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                        }`}
+                      >
+                        {stage.badge}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-400 truncate">{stage.desc}</div>
+                  </div>
+                  {idx < arr.length - 1 && (
+                    <div className="hidden xl:block text-slate-700 ml-auto mr-1">›</div>
+                  )}
+                </div>
+              ))}
             </div>
-            <div className="min-w-0">
-              <div
-                className={`font-semibold text-xs truncate ${
-                  stage.status === 'active'
-                    ? 'text-amber-300'
-                    : stage.status === 'done'
-                    ? 'text-slate-200'
-                    : 'text-slate-500'
-                }`}
-              >
-                {stage.label}
+
+            {/* Live Agent Status & Phase Detail Banner */}
+            {(cp || liveState.discoveredMenus.length > 0) && (
+              <div className="bg-slate-900/70 border border-slate-800 rounded-xl px-4 py-3 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {cp?.recording ? (
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border bg-rose-500/20 text-rose-300 border-rose-500/40 shrink-0">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping" />
+                        REC FASE 2
+                      </span>
+                    ) : (
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md border shrink-0 ${
+                          phaseNum === 1
+                            ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                            : phaseNum === 3
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
+                        }`}
+                      >
+                        {isRunning && <span className="w-1.5 h-1.5 rounded-full bg-current animate-ping" />}
+                        {phaseNum === 1 ? 'FASE 1 • NO REC' : phaseNum === 3 ? 'FASE 3 • REPORT' : 'FASE 2'}
+                      </span>
+                    )}
+                    <span className="text-xs font-semibold text-slate-100 truncate">
+                      {cp?.title || 'Analisis Menu Aplikasi'}
+                    </span>
+                  </div>
+
+                  {cp?.testMode && (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+                      {cp.testMode === 'mixed'
+                        ? 'Mode: 1x Negative + 1x Positive'
+                        : cp.testMode === 'negative'
+                        ? 'Mode: Negative Test'
+                        : 'Mode: Positive Verification'}
+                    </span>
+                  )}
+                </div>
+
+                {cp?.detail && (
+                  <p className="text-xs text-slate-400 leading-relaxed">{cp.detail}</p>
+                )}
+
+                {liveState.discoveredMenus.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="text-[10px] font-mono text-slate-500 uppercase mr-1">Fitur Terdeteksi:</span>
+                    {liveState.discoveredMenus.slice(0, 10).map((menu) => (
+                      <span
+                        key={menu}
+                        className="text-[11px] px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-200 border border-slate-700/80"
+                      >
+                        {menu}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className="text-[10px] text-slate-400 truncate">{stage.desc}</div>
-            </div>
-            {idx < arr.length - 1 && (
-              <div className="hidden xl:block text-slate-700 ml-auto mr-1">›</div>
             )}
           </div>
-        ))}
-      </div>
+        );
+      })()}
 
       {/* 🎯 HERO RESULT CARD: Executive QA Bug Summary & 1-Click CI/CD Playwright Spec */}
       {currentRun?.status === 'completed' && (
@@ -410,23 +525,43 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
               )}
             </div>
 
-            {/* Quick 1-Click Action Buttons: Video, Evidence Report & Playwright Spec */}
+            {/* Fase 3 Quick 1-Click Downloads: Excel, PDF, Video & HTML */}
             <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`${API_BASE}/runs/${runId}/report.xls`}
+                download={`gremlin-report-${runId.slice(0, 8)}.xls`}
+                className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition"
+                title="Unduh laporan Excel 4 sheet (.xls)"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Excel (.xls)</span>
+              </a>
+
+              <a
+                href={`${API_BASE}/runs/${runId}/report.pdf`}
+                download={`gremlin-report-${runId.slice(0, 8)}.pdf`}
+                className="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs flex items-center gap-1.5 transition"
+                title="Unduh laporan PDF siap cetak (.pdf)"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>PDF (.pdf)</span>
+              </a>
+
               <a
                 href={`${API_BASE}/runs/${runId}/video`}
                 download={`gremlin-evidence-${runId.slice(0, 8)}.webm`}
                 className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs flex items-center gap-1.5 transition"
-                title="Unduh rekaman video pengujian (.webm)"
+                title="Unduh rekaman video pengujian Fase 2 (.webm)"
               >
                 <Video className="w-3.5 h-3.5" />
-                <span>Unduh Video (.webm)</span>
+                <span>Video (.webm)</span>
               </a>
 
               <a
                 href={`${API_BASE}/runs/${runId}/evidence-report?format=html`}
                 download={`gremlin-evidence-report-${runId.slice(0, 8)}.html`}
                 className="px-3.5 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-secondary-foreground font-medium text-xs border border-border flex items-center gap-1.5 transition"
-                title="Unduh laporan lengkap hasil & daftar yang diuji (HTML, siap cetak PDF)"
+                title="Unduh laporan HTML interaktif"
               >
                 <FileText className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Unduh Laporan &amp; List Test (.html)</span>

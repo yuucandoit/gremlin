@@ -109,6 +109,24 @@ export async function executeAction(
           await page.waitForTimeout(50);
         }
 
+        const tagName = await el.evaluate((n) => n.tagName.toLowerCase()).catch(() => '');
+        if (tagName === 'select') {
+          // Handle native <select> dropdowns cleanly instead of crashing with fill()
+          try {
+            await el.selectOption({ label: action.text }, { timeout: 3000 });
+          } catch {
+            try {
+              await el.selectOption(action.text, { timeout: 3000 });
+            } catch {
+              await el.selectOption({ index: 1 }, { timeout: 3000 }).catch(async () => {
+                await el.selectOption({ index: 0 }, { timeout: 3000 });
+              });
+            }
+          }
+          await page.waitForTimeout(120);
+          break;
+        }
+
         if (action.clearFirst) {
           await el.fill('');
         }

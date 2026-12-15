@@ -331,7 +331,7 @@ const STORE_HTML = `<!DOCTYPE html>
 
       <form id="checkout-form" onsubmit="event.preventDefault(); submitCheckout();">
         <div class="form-group">
-          <label for="input-name">Full Name (Client crash on emoji 👾):</label>
+          <label for="input-name">Full Name (Client crash on emoji ):</label>
           <input type="text" id="input-name" name="name" class="form-input" placeholder="Budi Santoso" required />
         </div>
 

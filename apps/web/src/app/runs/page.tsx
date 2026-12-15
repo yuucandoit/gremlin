@@ -126,7 +126,7 @@ export default function RunsHistoryPage() {
 
       {runs.length === 0 && !loading ? (
         <div className="p-12 text-center bg-card border border-border rounded-2xl">
-          <span className="text-4xl">👾</span>
+          <span className="text-4xl"></span>
           <h3 className="mt-4 font-semibold text-slate-200">No test runs recorded yet</h3>
           <p className="text-xs text-slate-400 mt-1 mb-6">
             Launch your first autonomous session to hunt bugs.

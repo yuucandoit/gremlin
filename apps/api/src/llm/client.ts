@@ -10,6 +10,10 @@ export interface ObservationData {
   stepNumber: number;
   maxSteps: number;
   screenshotPath?: string;
+  useVision?: boolean;
+  authenticatedUsername?: string;
+  pageFeatureHint?: string;
+  testMode?: 'negative_then_positive' | 'positive_only';
   userGuidance?: string;
   scenarioGoal?: string;
   scenarioExpect?: string[];
@@ -28,7 +32,8 @@ export interface ObservationData {
 }
 
 function cleanJson(raw: string): string {
-  let cleaned = raw.trim();
+  // Strip <think>...</think> reasoning blocks emitted by reasoning/flash models (MiniMax, DeepSeek, etc.)
+  let cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
   if (cleaned.startsWith('```')) {
     cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
   }
@@ -52,6 +57,8 @@ export class LLMClient {
   private apiKey: string | undefined;
   private baseUrl: string;
   private model: string;
+  private authFailed = false;
+  private visionUnsupported = false;
   private decidePromptTemplate: string;
   private reportPromptTemplate: string;
 
@@ -80,7 +87,7 @@ export class LLMClient {
   }
 
   hasLLMConfigured(): boolean {
-    return !!this.apiKey;
+    return !!this.apiKey && !this.authFailed;
   }
 
   getModelName(): string {
@@ -90,26 +97,46 @@ export class LLMClient {
   getProviderInfo() {
     return {
       configured: this.hasLLMConfigured(),
+      authFailed: this.authFailed,
       model: this.model,
       baseUrl: this.baseUrl,
     };
+  }
+
+  private handleUnauthorized(status: number, errText: string): boolean {
+    if (status === 401 || status === 403) {
+      if (!this.authFailed) {
+        this.authFailed = true;
+        console.warn(
+          `[Gremlin AI] 🔐 LLM API key ditolak (${status} Unauthorized) oleh ${this.baseUrl}. ` +
+            `Periksa LLM_API_KEY di .env — sementara beralih ke Deterministic Heuristic Fallback tanpa spam request ulang.`
+        );
+        if (errText) {
+          console.warn(`[Gremlin AI] Detail: ${errText.slice(0, 200)}`);
+        }
+      }
+      return true;
+    }
+    return false;
   }
 
   async decideAction(
     obs: ObservationData,
     personaSystemPrompt: string
   ): Promise<DecisionResult> {
-    if (this.apiKey) {
+    if (this.apiKey && !this.authFailed) {
       try {
         console.log(`[Gremlin AI] 🧠 Querying LLM (${this.model}) for step ${obs.stepNumber}/${obs.maxSteps}...`);
         const result = await this.callLLMForDecision(obs, personaSystemPrompt);
         console.log(`[Gremlin AI] 💡 Model Thought: "${result.thought}"`);
         console.log(`[Gremlin AI] 🎯 Decided Action: ${result.action.type} ${'selector' in result.action ? `-> ${result.action.selector}` : ''}`);
         return result;
-      } catch (err) {
-        console.warn(`[Gremlin AI] ⚠️ API call to ${this.model} failed, falling back to autonomous heuristic:`, err);
+      } catch (err: any) {
+        if (!this.authFailed) {
+          console.warn(`[Gremlin AI] ⚠️ API call to ${this.model} failed, falling back to autonomous heuristic:`, err?.message || err);
+        }
       }
-    } else {
+    } else if (!this.apiKey) {
       console.log(`[Gremlin AI] ⚡ Autonomous heuristic engine active (no LLM_API_KEY found)`);
     }
 
@@ -128,6 +155,14 @@ export class LLMClient {
     const userMessage = `Current URL: ${obs.url}
 Page Title: ${obs.title}
 Step: ${obs.stepNumber} of ${obs.maxSteps}${
+      obs.authenticatedUsername
+        ? `\n\n🔐 AUTHENTICATED USER: ${obs.authenticatedUsername} (Phase 1 Auth already passed — NEVER invent dummy/fake usernames or passwords; focus on real app features!)`
+        : ''
+    }${
+      obs.testMode
+        ? `\n\n📋 PAGE TEST MODE: ${obs.testMode}${obs.pageFeatureHint ? ` — ${obs.pageFeatureHint}` : ''}`
+        : ''
+    }${
       obs.scenarioGoal
         ? `\n\n🎯 [ACTIVE TEST SCENARIO GOAL]: "${obs.scenarioGoal}"\nEXPECTED PASS CRITERIA: ${obs.scenarioExpect?.join('; ') || 'No crashes'}\nPrioritize testing this scenario goal directly!`
         : ''
@@ -148,11 +183,11 @@ ${JSON.stringify(obs.interactiveElements.slice(0, 30), null, 2)}
 
 Decide the best next action:`;
 
-    // Multimodal Vision: Check if screenshot is available
+    // Multimodal Vision: Check if screenshot is available (skip if model already rejected vision)
     const userContent: any[] = [{ type: 'text', text: userMessage }];
     let hasVision = false;
 
-    if (obs.screenshotPath && existsSync(obs.screenshotPath)) {
+    if (!this.visionUnsupported && obs.useVision === true && obs.screenshotPath && existsSync(obs.screenshotPath)) {
       try {
         const imageBuffer = readFileSync(obs.screenshotPath);
         const base64 = imageBuffer.toString('base64');
@@ -168,13 +203,14 @@ Decide the best next action:`;
       }
     }
 
-    // Attempt multimodal vision request
+    // Attempt request with 15s timeout so a slow LLM never stalls the test loop
     let res = await fetch(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${this.apiKey}`,
       },
+      signal: AbortSignal.timeout(30000),
       body: JSON.stringify({
         model: this.model,
         messages: [
@@ -185,15 +221,23 @@ Decide the best next action:`;
       }),
     });
 
-    // If model returned 400 (e.g. text-only model rejects image_url), retry with text-only
-    if (!res.ok && hasVision) {
-      console.log('[LLMClient] Vision rejected by endpoint, falling back to text-only prompt...');
+    if (res.status === 401 || res.status === 403) {
+      const errText = await res.text().catch(() => '');
+      this.handleUnauthorized(res.status, errText);
+      throw new Error(`LLM HTTP ${res.status} Unauthorized`);
+    }
+
+    // Only retry text-only when vision payload was rejected (400 / 422), and latch visionUnsupported
+    if ((res.status === 400 || res.status === 422) && hasVision) {
+      this.visionUnsupported = true;
+      console.log('[LLMClient] Vision not supported by model, switching to fast text-only mode for remaining steps.');
       res = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${this.apiKey}`,
         },
+        signal: AbortSignal.timeout(30000),
         body: JSON.stringify({
           model: this.model,
           messages: [
@@ -207,6 +251,7 @@ Decide the best next action:`;
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
+      this.handleUnauthorized(res.status, errText);
       throw new Error(`LLM HTTP Error: ${res.status} ${res.statusText} - ${errText}`);
     }
 
@@ -214,16 +259,25 @@ Decide the best next action:`;
     const content = data.choices?.[0]?.message?.content || '{}';
     const parsed = JSON.parse(cleanJson(content));
 
+    const actionList: AgentAction[] =
+      Array.isArray(parsed.actions) && parsed.actions.length > 0
+        ? parsed.actions
+        : parsed.action
+          ? [parsed.action]
+          : [];
+
     return {
       thought: parsed.thought || 'Executing planned exploration step.',
-      action: parsed.action,
+      action: actionList[0] || { type: 'finish', summary: 'No action returned by LLM' },
+      actions: actionList,
     };
   }
 
   async generateReconPlan(prompt: string): Promise<any> {
-    if (!this.apiKey) return null;
+    if (!this.apiKey || this.authFailed) return null;
 
     try {
+      console.log(`[Gremlin AI] 📋 Planning scenarios via LLM (${this.model})...`);
       const res = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
@@ -233,15 +287,26 @@ Decide the best next action:`;
         body: JSON.stringify({
           model: this.model,
           messages: [{ role: 'user', content: prompt }],
-          temperature: 0.3,
+          temperature: 0.25,
         }),
+        signal: AbortSignal.timeout(45000),
       });
 
-      if (!res.ok) return null;
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        this.handleUnauthorized(res.status, errText);
+        console.warn(`[Gremlin AI] ⚠️ Recon plan HTTP ${res.status}: ${errText.slice(0, 180)}`);
+        return null;
+      }
       const data = await res.json();
       const content = data.choices?.[0]?.message?.content || '{}';
-      return JSON.parse(cleanJson(content));
-    } catch {
+      const parsed = JSON.parse(cleanJson(content));
+      console.log(
+        `[Gremlin AI] ✅ Planned ${Array.isArray(parsed?.customScenarios) ? parsed.customScenarios.length : 0} feature scenario(s) via ${this.model}`
+      );
+      return parsed;
+    } catch (err: any) {
+      console.warn(`[Gremlin AI] ⚠️ Recon plan failed (${err?.message || err}), using deterministic menu planner.`);
       return null;
     }
   }
@@ -440,24 +505,29 @@ Decide the best next action:`;
 
     if (emptyInputs.length > 0 && Math.random() < 0.8) {
       const input = emptyInputs[0];
-      let value = 'Test User';
-      let thought = `Testing input field ${input.selector}`;
+      let value = 'QA Test Item';
+      let thought = `[Positive] Mengisi field ${input.selector} dengan data valid`;
+      const isChaosGoal = /\b(chaos|fuzz|xss|emoji|unicode|overflow)\b/i.test(goal);
 
-      if (persona.includes('gremlin')) {
-        const chaosInputs = ['👾 Gremlin Cart 💥', '🛒🔥', 'NaN', '999999999', '"><script>alert(1)</script>'];
+      if (isChaosGoal && persona.includes('gremlin')) {
+        const chaosInputs = ['Gremlin Chaos Test', 'NaN', '999999999', '"><script>alert(1)</script>'];
         value = chaosInputs[stepNumber % chaosInputs.length];
-        thought = `Gremlin injecting chaos payload into ${input.selector} to verify sanitization and encoding`;
-      } else if (persona.includes('skeptic')) {
+        thought = `[Negative] Menguji ketahanan sanitasi input pada ${input.selector}`;
+      } else if (isChaosGoal && persona.includes('skeptic')) {
         const skepticInputs = ['', '-1', 'DISCOUNT99', '0', 'INVALID_PROMO'];
         value = skepticInputs[stepNumber % skepticInputs.length];
-        thought = `Skeptic testing boundary and edge case value on ${input.selector}`;
+        thought = `[Negative] Menguji nilai batas pada ${input.selector}`;
       } else {
-        if (input.name?.includes('email') || input.type === 'email') value = 'customer@example.com';
-        else if (input.name?.includes('name')) value = 'Budi Santoso';
-        else if (input.name?.includes('address')) value = 'Jl. MH Thamrin No. 10';
-        else if (input.name?.includes('code') || input.name?.includes('coupon')) value = 'WELCOME10';
-        else value = 'Jakarta, Indonesia';
-        thought = `Entering standard user information into ${input.selector}`;
+        const fieldHint = `${input.name || ''} ${input.placeholder || ''} ${input.selector}`.toLowerCase();
+        if (fieldHint.includes('email') || input.type === 'email') value = 'qa.tester@example.com';
+        else if (fieldHint.includes('title') || fieldHint.includes('project')) value = 'QA Validation Project';
+        else if (fieldHint.includes('workspace')) value = 'QA Workspace';
+        else if (fieldHint.includes('task')) value = 'Verify Sprint Flow';
+        else if (fieldHint.includes('name')) value = 'QA Engineer';
+        else if (fieldHint.includes('desc') || fieldHint.includes('note')) value = 'Automated QA verification test entry.';
+        else if (fieldHint.includes('code') || fieldHint.includes('coupon')) value = 'WELCOME10';
+        else value = 'QA Test Entry';
+        thought = `[Positive] Mengisi ${input.selector} dengan data realistis (${value})`;
       }
 
       return {
@@ -535,7 +605,7 @@ Decide the best next action:`;
     signals: any[],
     steps: any[]
   ): Promise<any[]> {
-    if (this.apiKey) {
+    if (this.apiKey && !this.authFailed) {
       try {
         console.log(`[Gremlin AI] 🔍 Synthesizing findings with LLM (${this.model})...`);
         const res = await fetch(`${this.baseUrl}/chat/completions`, {
@@ -564,6 +634,8 @@ Decide the best next action:`;
           console.log(`[Gremlin AI] ✅ Successfully synthesized ${parsed.length} findings via ${this.model}`);
           return parsed;
         }
+        const errText = await res.text().catch(() => '');
+        this.handleUnauthorized(res.status, errText);
       } catch (err) {
         console.warn(`[Gremlin AI] ⚠️ Report synthesis via ${this.model} failed, falling back to deterministic builder:`, err);
       }

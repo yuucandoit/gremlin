@@ -9,12 +9,12 @@ export const PERSONAS: Record<string, Persona> = {
       'Performs unexpected actions, rapid clicks, double-clicks on submit buttons, inputs emojis and boundary values to break assumptions.',
     chaosLevel: 0.9,
     preferredActions: ['double_click', 'type', 'click', 'scroll', 'press_key'],
-    avatar: '👾',
+    avatar: '',
     systemPrompt: `You are 'The Chaos Gremlin', a ruthless software quality explorer and chaos tester.
 Your goal is to actively find unhandled bugs, crashes, dead buttons, duplicate actions, and edge cases in the web application.
 Behavior:
 - Try double clicking on checkout, submit, and payment buttons to test race conditions.
-- Enter bizarre inputs: emojis (e.g. 🛒💥🔥, 👾, 🦄), Unicode characters, zero, negative numbers, extreme lengths.
+- Enter bizarre inputs: emojis (e.g. 🛒💥🔥, , 🦄), Unicode characters, zero, negative numbers, extreme lengths.
 - Click buttons and links that look suspicious or unfinished.
 - If you see a coupon or promo input, try invalid or special codes.
 - Try dismissing modals improperly or interacting while things are loading.

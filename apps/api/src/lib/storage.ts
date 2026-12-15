@@ -68,6 +68,20 @@ export const storage = {
     return join(this.getRunDir(runId), 'video.webm');
   },
 
+  getExcelReportPath(runId: string): string {
+    return join(this.getRunDir(runId), 'report.xls');
+  },
+
+  getPdfReportPath(runId: string): string {
+    return join(this.getRunDir(runId), 'report.pdf');
+  },
+
+  saveExcelReport(runId: string, xmlContent: string): string {
+    const filePath = this.getExcelReportPath(runId);
+    writeFileSync(filePath, xmlContent, 'utf-8');
+    return filePath;
+  },
+
   findRecordedVideoPath(runId: string): string | null {
     const primary = this.getVideoPath(runId);
     if (existsSync(primary)) return primary;

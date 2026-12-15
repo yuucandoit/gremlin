@@ -260,13 +260,15 @@ export const openApiRoutes = new Elysia({ prefix: '/v1' })
         : null;
 
     const runId = crypto.randomUUID();
+    const effectiveMaxSteps = maxSteps || Math.max(15, (generated?.tasks.length || 2) * 8);
+    const effectiveTimeoutMs = Math.max(180000, Math.min(600000, effectiveMaxSteps * 12000));
     const run = runsRepo.create({
       id: runId,
       url,
       mode: 'auto',
       personaId: personaId || generated?.recommendedPersonaId || 'gremlin',
-      maxSteps: maxSteps || Math.max(15, (generated?.tasks.length || 2) * 8),
-      timeoutMs: 90000,
+      maxSteps: effectiveMaxSteps,
+      timeoutMs: effectiveTimeoutMs,
       viewport: viewport || generated?.recommendedViewport || 'desktop',
       autoApprove: true,
     });

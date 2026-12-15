@@ -42,16 +42,27 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
       }
 
       const id = crypto.randomUUID();
+      const predefined = (body as any).predefinedScenarios;
+      const effectiveMaxSteps = maxSteps || 20;
+      const scenarioCount = Array.isArray(predefined) ? predefined.filter((s: any) => s.enabled !== false).length : 1;
+      const effectiveTimeoutMs =
+        timeoutMs || Math.max(180000, Math.min(600000, Math.max(effectiveMaxSteps, scenarioCount * 6) * 12000));
+
       const run = runsRepo.create({
         id,
         url,
         mode: 'auto',
         personaId: personaId || 'gremlin',
-        maxSteps: maxSteps || 20,
-        timeoutMs: timeoutMs || 60000,
+        maxSteps: effectiveMaxSteps,
+        timeoutMs: effectiveTimeoutMs,
         viewport: viewport || 'desktop',
         autoApprove: autoApprove ?? false,
       });
+
+      const rawUserPrompt = typeof (body as any).prompt === 'string' ? (body as any).prompt : '';
+      if (rawUserPrompt.trim()) {
+        sessionManager.setUserPrompt(id, redactCredentialsFromText(rawUserPrompt));
+      }
 
       if ((body as any).auth?.username) {
         sessionManager.setCredentials(id, {
@@ -79,17 +90,23 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
       }
 
       // Seed predefined scenarios from One-Prompt Mode if provided
-      const predefined = (body as any).predefinedScenarios;
       if (Array.isArray(predefined) && predefined.length > 0) {
         predefined
           .filter((item: any) => item.enabled !== false)
           .forEach((item: any, idx: number) => {
+            const rawGoal = item.goal || item.title || 'Execute generated task';
+            const stepPlanText =
+              Array.isArray(item.stepByStep) && item.stepByStep.length > 0
+                ? `\n\nLangkah Step-by-Step:\n${item.stepByStep
+                    .map((s: string, i: number) => `${i + 1}. ${s}`)
+                    .join('\n')}`
+                : '';
             scenariosRepo.create({
               id: crypto.randomUUID(),
               runId: id,
               idx,
               title: redactCredentialsFromText(item.title || `Task #${idx + 1}`),
-              goal: redactCredentialsFromText(item.goal || item.title || 'Execute generated task'),
+              goal: redactCredentialsFromText(`${rawGoal}${stepPlanText}`),
               personaId: item.personaId || personaId || 'gremlin',
               viewport: item.viewport || viewport || 'desktop',
               needsAuth: Boolean(item.needsAuth),
@@ -114,12 +131,21 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
     {
       body: t.Object({
         url: t.String(),
+        prompt: t.Optional(t.String()),
         personaId: t.Optional(t.String()),
         maxSteps: t.Optional(t.Number()),
         timeoutMs: t.Optional(t.Number()),
         chaosMode: t.Optional(t.Boolean()),
         autoApprove: t.Optional(t.Boolean()),
         viewport: t.Optional(t.Union([t.Literal('desktop'), t.Literal('mobile')])),
+        auth: t.Optional(
+          t.Object({
+            username: t.String(),
+            password: t.Optional(t.String()),
+            loginUrl: t.Optional(t.String()),
+          })
+        ),
+        predefinedScenarios: t.Optional(t.Array(t.Any())),
       }),
     }
   )
@@ -157,12 +183,12 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
       return { error: 'Run not found' };
     }
 
+    if (run.status === 'running' || run.status === 'queued' || run.status === 'paused') {
+      sessionManager.cancel(id);
+    }
     sessionManager.unregister(id);
     if (run.mode === 'manual') {
       manualSessionManager.close(id).catch(() => {});
-    }
-    if (run.status === 'running' || run.status === 'queued' || run.status === 'paused') {
-      runsRepo.updateStatus(id, 'cancelled');
     }
 
     const deleted = runsRepo.delete(id);
@@ -534,7 +560,7 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
     const placeholderSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" fill="#090d16">
       <rect width="1280" height="800" fill="#0b1120"/>
       <circle cx="640" cy="350" r="48" fill="#1e293b" stroke="#334155" stroke-width="2"/>
-      <text x="640" y="362" font-family="-apple-system, sans-serif" font-size="36" text-anchor="middle" fill="#38bdf8">👾</text>
+      <text x="640" y="362" font-family="-apple-system, sans-serif" font-size="36" text-anchor="middle" fill="#38bdf8"></text>
       <text x="640" y="440" font-family="-apple-system, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#f8fafc">Menghubungkan ke Sesi Chromium Playwright...</text>
       <text x="640" y="475" font-family="-apple-system, sans-serif" font-size="13" text-anchor="middle" fill="#94a3b8">Screencast viewport live akan muncul otomatis setelah browser selesai memuat halaman.</text>
     </svg>`;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { runsRepo } from '../src/db/repo/runs';
 import { scenariosRepo } from '../src/db/repo/scenarios';
 import { sessionManager } from '../src/lib/session';
-import { ensureAuthenticated, extractCredentialsFromText, redactCredentialsFromText } from '../src/agent/auth';
+import { ensureAuthenticated, extractCredentialsFromText, performLogout, redactCredentialsFromText } from '../src/agent/auth';
 import { generateOnePromptTasks } from '../src/agent/onePromptGenerator';
 import { runMigrations } from '../src/db/migrate';
 import { authSessionsRepo, usersRepo } from '../src/db/repo/users';
@@ -303,9 +303,165 @@ describe('Interactive Authentication & Login Form Handling', () => {
       prompt: raw,
       testType: 'functional_e2e',
     });
+    expect(plan.detectedCredentials).toEqual({
+      username: 'admin@glitchmart.com',
+      source: 'prompt',
+    });
     for (const task of plan.tasks) {
       expect(task.title).not.toContain('SuperSecret123!');
       expect(task.goal).not.toContain('SuperSecret123!');
+      expect(task.stepByStep.length).toBeGreaterThanOrEqual(3);
+      expect(task.stepByStep.join(' ')).not.toContain('SuperSecret123!');
     }
+
+    // Natural slash & Indonesian phrasing
+    expect(extractCredentialsFromText('login pakai tester@app.com / PassRahasia99')).toEqual({
+      username: 'tester@app.com',
+      password: 'PassRahasia99',
+    });
+    expect(redactCredentialsFromText('login pakai tester@app.com / PassRahasia99')).not.toContain(
+      'PassRahasia99'
+    );
+  });
+
+  it('should execute 1x fast negative login check then happy-path login and stay on dashboard when targetUrl is /login', async () => {
+    let currentUrl = 'http://localhost:3002/login';
+    let loggedIn = false;
+    const submittedPasswords: string[] = [];
+
+    const mockPage = {
+      url: () => currentUrl,
+      goto: async (url: string) => {
+        currentUrl = url;
+      },
+      fill: async (selector: string, value: string) => {
+        if (selector.includes('pass')) {
+          submittedPasswords.push(value);
+        }
+      },
+      click: async () => {
+        const lastPass = submittedPasswords[submittedPasswords.length - 1];
+        if (lastPass === 'RealPass123!') {
+          loggedIn = true;
+          currentUrl = 'http://localhost:3002/dashboard';
+        }
+      },
+      waitForLoadState: async () => {},
+      waitForTimeout: async () => {},
+      context: () => ({
+        cookies: async () => (loggedIn ? [{ name: 'session_token', value: 'tok_ok' }] : []),
+      }),
+      evaluate: async (fn: any) => {
+        const fnStr = fn.toString();
+        if (fnStr.includes('isLoginWall')) {
+          return {
+            isLoginWall: !loggedIn,
+            selectors: {
+              userSelector: '#email',
+              passSelector: '#password',
+              submitSelector: 'button[type="submit"]',
+            },
+          };
+        }
+        if (fnStr.includes('selectorsToCheck')) {
+          return 'Invalid email or password';
+        }
+        return false;
+      },
+    } as any;
+
+    const res = await ensureAuthenticated(
+      mockPage,
+      'http://localhost:3002/login',
+      { username: 'qa@rexensoft.com', password: 'RealPass123!' },
+      { runNegativeFirst: true }
+    );
+
+    expect(submittedPasswords.length).toBe(2);
+    expect(submittedPasswords[0]).not.toBe('RealPass123!');
+    expect(submittedPasswords[1]).toBe('RealPass123!');
+    expect(res.negativeCheck?.executed).toBe(true);
+    expect(res.negativeCheck?.passed).toBe(true);
+    expect(res.negativeCheck?.errorMessage).toBe('Invalid email or password');
+    expect(res.success).toBe(true);
+    expect(res.finalUrl).toBe('http://localhost:3002/dashboard');
+  });
+
+  it('should NOT treat /login page with XSRF-TOKEN or guest session cookie as already logged in', async () => {
+    let currentUrl = 'https://protask.rexensoft.com/login';
+    let loggedIn = false;
+    const submittedPasswords: string[] = [];
+
+    const mockPage = {
+      url: () => currentUrl,
+      goto: async (url: string) => {
+        currentUrl = url;
+      },
+      fill: async (selector: string, value: string) => {
+        if (selector.includes('pass')) submittedPasswords.push(value);
+      },
+      click: async () => {
+        if (submittedPasswords[submittedPasswords.length - 1] === 'SecretPass!') {
+          loggedIn = true;
+          currentUrl = 'https://protask.rexensoft.com/dashboard';
+        }
+      },
+      waitForLoadState: async () => {},
+      waitForTimeout: async () => {},
+      context: () => ({
+        // Guest XSRF-TOKEN & laravel_session exist BEFORE login!
+        cookies: async () => [
+          { name: 'XSRF-TOKEN', value: 'csrf-123' },
+          { name: 'protask_session', value: 'guest-sess-456' },
+        ],
+      }),
+      evaluate: async (fn: any) => {
+        const fnStr = fn.toString();
+        if (fnStr.includes('isLoginWall')) {
+          return {
+            isLoginWall: !loggedIn,
+            selectors: {
+              userSelector: '#email',
+              passSelector: '#password',
+              submitSelector: 'button[type="submit"]',
+            },
+          };
+        }
+        return false;
+      },
+    } as any;
+
+    const res = await ensureAuthenticated(
+      mockPage,
+      'https://protask.rexensoft.com/login',
+      { username: 'qa@rexensoft.com', password: 'SecretPass!' },
+      { runNegativeFirst: true }
+    );
+
+    // Must actually execute negative + positive login instead of short-circuiting on guest cookies!
+    expect(submittedPasswords.length).toBe(2);
+    expect(res.negativeCheck?.executed).toBe(true);
+    expect(res.success).toBe(true);
+    expect(res.finalUrl).toBe('https://protask.rexensoft.com/dashboard');
+  });
+
+  it('should cleanly logout by clearing cookies and web storage between Phase 1 and Phase 2 loops', async () => {
+    let cookiesCleared = false;
+    let storageCleared = false;
+    const mockPage = {
+      context: () => ({
+        clearCookies: async () => {
+          cookiesCleared = true;
+        },
+      }),
+      evaluate: async () => {
+        storageCleared = true;
+      },
+    } as any;
+
+    const logoutRes = await performLogout(mockPage);
+    expect(logoutRes.success).toBe(true);
+    expect(cookiesCleared).toBe(true);
+    expect(storageCleared).toBe(true);
   });
 });

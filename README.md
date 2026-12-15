@@ -1,4 +1,4 @@
-# 👾 Gremlin
+#  Gremlin
 
 <p align="center">
   <img src="./gremlin.jpeg" alt="Gremlin Autonomous AI QA Agent" width="640" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);" />

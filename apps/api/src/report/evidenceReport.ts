@@ -1,4 +1,5 @@
 import type { Finding, Run, Scenario, Step } from '@gremlin/shared';
+import { chromium, type Browser } from 'playwright';
 import { llmClient } from '../llm/client';
 
 function escapeHtml(str: string): string {
@@ -37,7 +38,7 @@ export function buildEvidenceMarkdown(
     : 'Deterministic Heuristic Fallback (no LLM_API_KEY)';
 
   const lines: string[] = [
-    `# 👾 Gremlin QA Test Evidence & Coverage Report`,
+    `#  Gremlin QA Test Evidence & Coverage Report`,
     ``,
     `- **Run ID**: \`${run.id}\``,
     `- **Target URL**: ${run.url}`,
@@ -232,7 +233,7 @@ export function buildEvidenceHtml(
 </head>
 <body>
   <div class="container">
-    <h1>👾 Gremlin QA Evidence &amp; Test Coverage Report</h1>
+    <h1> Gremlin QA Evidence &amp; Test Coverage Report</h1>
     <div class="meta">
       Target: <code>${escapeHtml(run.url)}</code> • Run ID: <code>${escapeHtml(run.id)}</code> •
       Viewport: <code>${escapeHtml(run.viewport || 'desktop')}</code> •
@@ -265,4 +266,205 @@ export function buildEvidenceHtml(
   </div>
 </body>
 </html>`;
+}
+
+function escapeXml(str: string | number | null | undefined): string {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function xmlCell(value: string | number | null | undefined, styleId?: string, type: 'String' | 'Number' = 'String'): string {
+  const styleAttr = styleId ? ` ss:StyleID="${styleId}"` : '';
+  return `<Cell${styleAttr}><Data ss:Type="${type}">${escapeXml(value)}</Data></Cell>`;
+}
+
+/**
+ * Generates a multi-sheet Microsoft Excel compatible SpreadsheetML Workbook (.xls)
+ * with 4 sheets: Ringkasan, Skenario & Fitur, Temuan Bug, and Log Langkah.
+ */
+export function buildEvidenceExcelXml(
+  run: Run,
+  scenarios: Scenario[],
+  findings: Finding[],
+  steps: Step[]
+): string {
+  const passedCount = scenarios.filter((s) => s.status === 'passed').length;
+  const failedCount = scenarios.filter((s) => s.status === 'failed').length;
+  const aiModeLabel = llmClient.hasLLMConfigured() ? llmClient.getModelName() : 'Heuristic Fallback';
+
+  const summaryRows = [
+    ['Run ID', run.id],
+    ['Target URL', run.url],
+    ['Status', run.status.toUpperCase()],
+    ['AI Engine', aiModeLabel],
+    ['Persona', run.personaId],
+    ['Viewport', run.viewport || 'desktop'],
+    ['Total Skenario / Fitur', scenarios.length],
+    ['Skenario Lulus (Passed)', passedCount],
+    ['Skenario Gagal (Failed)', failedCount],
+    ['Total Bug / Defect', findings.length],
+    ['Total Langkah Eksekusi', steps.length],
+    ['Waktu Mulai', run.createdAt],
+    ['Waktu Selesai', run.completedAt || '-'],
+  ]
+    .map(
+      ([k, v]) =>
+        `<Row>${xmlCell(k, 'Label')}${xmlCell(v, undefined, typeof v === 'number' ? 'Number' : 'String')}</Row>`
+    )
+    .join('\n');
+
+  const scenarioRows = scenarios
+    .map((sc, idx) => {
+      const style =
+        sc.status === 'passed' ? 'Pass' : sc.status === 'failed' ? 'Fail' : 'Warn';
+      return `<Row>${xmlCell(idx + 1, undefined, 'Number')}${xmlCell(sc.title)}${xmlCell(
+        sc.status.toUpperCase(),
+        style
+      )}${xmlCell(sc.risk.toUpperCase())}${xmlCell(sc.goal)}${xmlCell(sc.verdict || '-')}</Row>`;
+    })
+    .join('\n');
+
+  const findingRows =
+    findings.length > 0
+      ? findings
+          .map(
+            (f, idx) =>
+              `<Row>${xmlCell(idx + 1, undefined, 'Number')}${xmlCell(
+                f.severity.toUpperCase(),
+                f.severity === 'critical' || f.severity === 'high' ? 'Fail' : 'Warn'
+              )}${xmlCell(f.title)}${xmlCell(f.description)}${xmlCell(f.impact || '-')}${xmlCell(
+                f.recommendation || '-'
+              )}</Row>`
+          )
+          .join('\n')
+      : `<Row>${xmlCell('Tidak ada defect/bug yang ditemukan pada sesi ini.')}</Row>`;
+
+  const stepRows = steps
+    .map((st) => {
+      const target =
+        'selector' in st.action
+          ? st.action.selector
+          : 'url' in st.action
+          ? st.action.url
+          : '-';
+      return `<Row>${xmlCell(st.stepNumber, undefined, 'Number')}${xmlCell(
+        st.actor || 'agent'
+      )}${xmlCell(st.action.type)}${xmlCell(target)}${xmlCell(st.thought || '-')}${xmlCell(
+        st.durationMs || 0,
+        undefined,
+        'Number'
+      )}</Row>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:x="urn:schemas-microsoft-com:office:excel"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Header">
+      <Font ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#1E293B" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="Label">
+      <Font ss:Bold="1" ss:Color="#0F172A"/>
+      <Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="Pass">
+      <Font ss:Bold="1" ss:Color="#065F46"/>
+      <Interior ss:Color="#D1FAE5" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="Fail">
+      <Font ss:Bold="1" ss:Color="#991B1B"/>
+      <Interior ss:Color="#FEE2E2" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="Warn">
+      <Font ss:Bold="1" ss:Color="#92400E"/>
+      <Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/>
+    </Style>
+  </Styles>
+  <Worksheet ss:Name="Ringkasan">
+    <Table>
+      <Column ss:Width="180"/>
+      <Column ss:Width="360"/>
+      <Row>${xmlCell('Metrik', 'Header')}${xmlCell('Nilai', 'Header')}</Row>
+      ${summaryRows}
+    </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Skenario &amp; Fitur">
+    <Table>
+      <Column ss:Width="40"/>
+      <Column ss:Width="220"/>
+      <Column ss:Width="90"/>
+      <Column ss:Width="70"/>
+      <Column ss:Width="320"/>
+      <Column ss:Width="260"/>
+      <Row>${xmlCell('No', 'Header')}${xmlCell('Fitur / Skenario', 'Header')}${xmlCell('Status', 'Header')}${xmlCell('Risk', 'Header')}${xmlCell('Tujuan Pengujian', 'Header')}${xmlCell('Verdict', 'Header')}</Row>
+      ${scenarioRows}
+    </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Temuan Bug">
+    <Table>
+      <Column ss:Width="40"/>
+      <Column ss:Width="90"/>
+      <Column ss:Width="220"/>
+      <Column ss:Width="320"/>
+      <Column ss:Width="220"/>
+      <Column ss:Width="260"/>
+      <Row>${xmlCell('No', 'Header')}${xmlCell('Severity', 'Header')}${xmlCell('Judul', 'Header')}${xmlCell('Deskripsi', 'Header')}${xmlCell('Dampak', 'Header')}${xmlCell('Rekomendasi', 'Header')}</Row>
+      ${findingRows}
+    </Table>
+  </Worksheet>
+  <Worksheet ss:Name="Log Langkah">
+    <Table>
+      <Column ss:Width="55"/>
+      <Column ss:Width="75"/>
+      <Column ss:Width="100"/>
+      <Column ss:Width="220"/>
+      <Column ss:Width="340"/>
+      <Column ss:Width="85"/>
+      <Row>${xmlCell('Step', 'Header')}${xmlCell('Actor', 'Header')}${xmlCell('Aksi', 'Header')}${xmlCell('Target', 'Header')}${xmlCell('Reasoning AI', 'Header')}${xmlCell('Durasi (ms)', 'Header')}</Row>
+      ${stepRows}
+    </Table>
+  </Worksheet>
+</Workbook>`;
+}
+
+/**
+ * Generates a print-ready A4 PDF report from the HTML Evidence Report using Chromium's native PDF engine.
+ */
+export async function generateEvidencePdf(
+  run: Run,
+  scenarios: Scenario[],
+  findings: Finding[],
+  steps: Step[],
+  outputPath?: string,
+  existingBrowser?: Browser | null
+): Promise<Uint8Array> {
+  const html = buildEvidenceHtml(run, scenarios, findings, steps);
+  const ownedBrowser = !existingBrowser;
+  const browser = existingBrowser || (await chromium.launch({ headless: true }));
+  const ctx = await browser.newContext();
+  try {
+    const pdfPage = await ctx.newPage();
+    await pdfPage.setContent(html, { waitUntil: 'load' });
+    const pdfBuffer = await pdfPage.pdf({
+      path: outputPath,
+      format: 'A4',
+      printBackground: true,
+      margin: { top: '14mm', right: '12mm', bottom: '14mm', left: '12mm' },
+    });
+    return new Uint8Array(pdfBuffer);
+  } finally {
+    await ctx.close().catch(() => {});
+    if (ownedBrowser) {
+      await browser.close().catch(() => {});
+    }
+  }
 }

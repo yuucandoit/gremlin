@@ -19,10 +19,18 @@ class RunEventBus extends EventEmitter {
       console.error('[EventBus] Failed to persist event:', err);
     }
 
-    // 2. Emit to memory listeners for specific run
-    this.emit(`run:${event.runId}`, event);
+    // 2. Emit to memory listeners for specific run (guard so a closed SSE listener never crashes the agent loop)
+    try {
+      this.emit(`run:${event.runId}`, event);
+    } catch (err) {
+      console.error('[EventBus] Listener error on run channel:', err);
+    }
     // 3. Emit wildcard
-    this.emit('run:*', event);
+    try {
+      this.emit('run:*', event);
+    } catch (err) {
+      console.error('[EventBus] Listener error on wildcard channel:', err);
+    }
   }
 
   subscribe(runId: string, listener: (event: RunEvent) => void): () => void {

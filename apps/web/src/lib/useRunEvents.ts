@@ -1,8 +1,23 @@
 'use client';
 
-import type { Finding, Run, RunEvent, Scenario, Signal, Step } from '@gremlin/shared';
+import type { AgentPhase, Finding, Run, RunEvent, Scenario, Signal, Step } from '@gremlin/shared';
 import { useEffect, useState } from 'react';
 import { API_BASE } from './api';
+
+export interface LiveAgentPhaseState {
+  phase: AgentPhase;
+  phaseNumber?: 1 | 2 | 3;
+  title: string;
+  detail?: string;
+  url?: string;
+  menus?: string[];
+  testMode?: 'negative' | 'positive' | 'mixed';
+  recording?: boolean;
+  featureIndex?: number;
+  featureTotal?: number;
+  featureName?: string;
+  timestamp?: string;
+}
 
 export interface UseRunEventsState {
   run: Run | null;
@@ -10,6 +25,8 @@ export interface UseRunEventsState {
   steps: Step[];
   signals: Signal[];
   findings: Finding[];
+  currentPhase?: LiveAgentPhaseState | null;
+  discoveredMenus: string[];
   currentProgress?: {
     currentStep: number;
     maxSteps: number;
@@ -33,6 +50,8 @@ export function useRunEvents(runId: string, initialRun?: Run | null, initialScen
     steps: [],
     signals: [],
     findings: [],
+    currentPhase: null,
+    discoveredMenus: [],
     isLive: false,
     authPrompt: null,
     error: null,
@@ -77,6 +96,29 @@ export function useRunEvents(runId: string, initialRun?: Run | null, initialScen
               setState((prev) => ({
                 ...prev,
                 run: prev.run ? { ...prev.run, status: 'planning' } : prev.run,
+              }));
+              break;
+            }
+
+            case 'agent:phase': {
+              const incomingMenus = Array.isArray(runEvent.data.menus) ? runEvent.data.menus : [];
+              setState((prev) => ({
+                ...prev,
+                currentPhase: {
+                  phase: runEvent.data.phase,
+                  phaseNumber: runEvent.data.phaseNumber,
+                  title: runEvent.data.title,
+                  detail: runEvent.data.detail,
+                  url: runEvent.data.url,
+                  menus: incomingMenus.length > 0 ? incomingMenus : prev.currentPhase?.menus,
+                  testMode: runEvent.data.testMode,
+                  recording: runEvent.data.recording,
+                  featureIndex: runEvent.data.featureIndex,
+                  featureTotal: runEvent.data.featureTotal,
+                  featureName: runEvent.data.featureName,
+                  timestamp: runEvent.timestamp,
+                },
+                discoveredMenus: incomingMenus.length > 0 ? incomingMenus : prev.discoveredMenus,
               }));
               break;
             }
@@ -236,6 +278,7 @@ export function useRunEvents(runId: string, initialRun?: Run | null, initialScen
       eventSource.onmessage = handleEvent;
       eventSource.addEventListener('run:started', handleEvent as EventListener);
       eventSource.addEventListener('run:planning', handleEvent as EventListener);
+      eventSource.addEventListener('agent:phase', handleEvent as EventListener);
       eventSource.addEventListener('test_plan:ready', handleEvent as EventListener);
       eventSource.addEventListener('scenario:created', handleEvent as EventListener);
       eventSource.addEventListener('scenario:updated', handleEvent as EventListener);

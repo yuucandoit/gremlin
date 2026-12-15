@@ -135,5 +135,6 @@ export type AgentAction =
 export interface DecisionResult {
   thought: string;
   action: AgentAction;
+  actions?: AgentAction[];
   confidence?: number;
 }

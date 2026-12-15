@@ -64,7 +64,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/75">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="text-xl">👾</span>
+            <span className="text-xl"></span>
             <span className="font-bold text-base tracking-tight text-foreground">GREMLIN</span>
             <Badge variant="secondary" className="font-mono text-[10px] uppercase">
               QA Studio

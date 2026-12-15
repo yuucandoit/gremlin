@@ -35,12 +35,14 @@ export interface ActiveSession {
   targetSelector?: string | null;
   cancelled: boolean;
   credentials?: { username: string; password: string; loginUrl?: string } | null;
+  userPrompt?: string | null;
   manualMode?: boolean;
 }
 
 class SessionManager {
   private sessions = new Map<string, ActiveSession>();
   private pendingCredentials = new Map<string, { username: string; password: string; loginUrl?: string }>();
+  private pendingPrompts = new Map<string, string>();
 
   register(
     runId: string,
@@ -52,6 +54,8 @@ class SessionManager {
   ): void {
     const resolvedCredentials = credentials || this.pendingCredentials.get(runId) || null;
     this.pendingCredentials.delete(runId);
+    const resolvedPrompt = this.pendingPrompts.get(runId) || null;
+    this.pendingPrompts.delete(runId);
 
     this.sessions.set(runId, {
       runId,
@@ -74,6 +78,7 @@ class SessionManager {
       targetSelector: null,
       cancelled: false,
       credentials: resolvedCredentials,
+      userPrompt: resolvedPrompt,
       manualMode: mode === 'manual',
     });
   }
@@ -131,7 +136,7 @@ class SessionManager {
     const session = this.sessions.get(runId);
     if (session?.cancelled) return true;
     const run = runsRepo.getById(runId);
-    return run?.status === 'cancelled';
+    return !run || run.status === 'cancelled';
   }
 
   setCredentials(runId: string, creds: { username: string; password: string; loginUrl?: string }): void {
@@ -146,6 +151,21 @@ class SessionManager {
 
   getCredentials(runId: string): { username: string; password: string; loginUrl?: string } | null {
     return this.sessions.get(runId)?.credentials || this.pendingCredentials.get(runId) || null;
+  }
+
+  setUserPrompt(runId: string, prompt: string): void {
+    const cleaned = prompt.trim();
+    if (!cleaned) return;
+    const session = this.sessions.get(runId);
+    if (session) {
+      session.userPrompt = cleaned;
+      return;
+    }
+    this.pendingPrompts.set(runId, cleaned);
+  }
+
+  getUserPrompt(runId: string): string | null {
+    return this.sessions.get(runId)?.userPrompt || this.pendingPrompts.get(runId) || null;
   }
 
   getSession(runId: string): ActiveSession | undefined {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { resolveLocatorWithHealing } from '../src/agent/healing';
+import { buildPerMenuScenarios, isDataRecordHref } from '../src/agent/appAnalyzer';
 import { generateOnePromptTasks } from '../src/agent/onePromptGenerator';
 import { runMigrations } from '../src/db/migrate';
 import {
@@ -13,7 +14,7 @@ import {
 } from '../src/db/repo/projects';
 import { interpolateAction, interpolateTemplate } from '../src/lib/dataRunner';
 import { compileTestCaseToPlaywright, parsePlaywrightCodeToSteps } from '../src/report/codeSync';
-import { buildEvidenceHtml, buildEvidenceMarkdown } from '../src/report/evidenceReport';
+import { buildEvidenceExcelXml, buildEvidenceHtml, buildEvidenceMarkdown } from '../src/report/evidenceReport';
 import { exportRegressionSpec } from '../src/report/exportSpec';
 
 runMigrations();
@@ -367,5 +368,122 @@ test('Complex E2E', async ({ page }) => {
     expect(parsed.steps[3].action.type).toBe('drag_and_drop');
     expect(parsed.unparsedLines.length).toBe(1);
     expect(parsed.unparsedLines[0]).toContain('customCheck');
+  });
+
+  it('should not generate invalid/dummy login test steps when inline credentials are provided', async () => {
+    const plan = await generateOnePromptTasks({
+      url: 'https://protask.rexensoft.com/login',
+      prompt: 'Uji login dan semua fitur board kanban. email: qa@rexensoft.com password: secret123',
+      testType: 'functional',
+      language: 'id',
+    });
+
+    expect(plan.detectedCredentials?.username).toBe('qa@rexensoft.com');
+    const authTask = plan.tasks.find((t) => t.category === 'Authentication & Session E2E');
+    expect(authTask).toBeDefined();
+    expect(authTask!.goal).not.toContain('kredensial salah');
+    expect(authTask!.goal).toContain('qa@rexensoft.com');
+    expect(authTask!.stepByStep.join(' ')).not.toContain('tidak valid');
+  });
+
+  it('should build concrete per-menu scenarios from discovered live app structure without redundant login tasks', async () => {
+    const result = await buildPerMenuScenarios({
+      runId: 'run-menu-test',
+      authenticated: true,
+      viewport: 'desktop',
+      personaId: 'gremlin',
+      startIdx: 2,
+      userPrompt: 'Uji seluruh menu dan fitur board kanban pada protask.rexensoft.com',
+      appMap: {
+        url: 'https://protask.rexensoft.com/dashboard',
+        origin: 'https://protask.rexensoft.com',
+        pathname: '/dashboard',
+        title: 'ProTask Dashboard',
+        headings: ['Dashboard', 'Active Projects'],
+        menus: [
+          { label: 'Dashboard', href: '/dashboard', selector: 'a[href="/dashboard"]', source: 'sidebar', isCurrent: true },
+          { label: 'Projects', href: '/projects', selector: 'a[href="/projects"]', source: 'sidebar', isCurrent: false },
+          { label: 'Board', href: '/board', selector: 'a[href="/board"]', source: 'sidebar', isCurrent: false },
+          { label: 'Settings', href: '/settings', selector: 'a[href="/settings"]', source: 'sidebar', isCurrent: false },
+        ],
+        primaryActions: [{ label: '+ New Project', selector: 'button:has-text("+ New Project")', kind: 'create' }],
+        formsCount: 0,
+        inputsCount: 1,
+        tablesOrListsCount: 1,
+        hasSearch: true,
+        pageSummary: 'Dashboard showing active projects and tasks',
+      },
+    });
+
+    expect(result.discoveredMenuLabels).toEqual(['Dashboard', 'Projects', 'Board', 'Settings']);
+    expect(result.scenarios.length).toBeGreaterThanOrEqual(3);
+    // Should not generate redundant login scenarios when already authenticated
+    for (const sc of result.scenarios) {
+      expect(sc.title.toLowerCase()).not.toContain('login');
+      expect(sc.needsAuth).toBe(true);
+    }
+    expect(result.testPlan.phases.some((p) => p.includes('Deep App Analysis'))).toBe(true);
+  });
+
+  it('should build a 4-sheet Excel SpreadsheetML workbook for Phase 3 reporting', () => {
+    const excelXml = buildEvidenceExcelXml(
+      {
+        id: 'run-xls-001',
+        url: 'https://protask.rexensoft.com',
+        mode: 'auto',
+        personaId: 'gremlin',
+        status: 'completed',
+        currentStep: 4,
+        maxSteps: 10,
+        totalSignals: 0,
+        viewport: 'desktop',
+        createdAt: '2026-12-14T17:00:00Z',
+        completedAt: '2026-12-14T17:01:00Z',
+      },
+      [
+        {
+          id: 'sc-1',
+          runId: 'run-xls-001',
+          idx: 0,
+          title: '[Menu: Projects] Uji Fitur',
+          goal: 'Uji create project',
+          personaId: 'gremlin',
+          viewport: 'desktop',
+          needsAuth: true,
+          risk: 'low',
+          maxSteps: 6,
+          expect: ['Project tersimpan'],
+          source: 'ai',
+          enabled: true,
+          status: 'passed',
+          verdict: 'Passed',
+          createdAt: '2026-12-14T17:00:00Z',
+        },
+      ],
+      [],
+      []
+    );
+
+    expect(excelXml).toContain('<?mso-application progid="Excel.Sheet"?>');
+    expect(excelXml).toContain('<Worksheet ss:Name="Ringkasan">');
+    expect(excelXml).toContain('<Worksheet ss:Name="Skenario &amp; Fitur">');
+    expect(excelXml).toContain('<Worksheet ss:Name="Temuan Bug">');
+    expect(excelXml).toContain('<Worksheet ss:Name="Log Langkah">');
+    expect(excelXml).toContain('[Menu: Projects] Uji Fitur');
+  });
+
+  it('should distinguish top-level feature routes (fitur) from individual data record URLs (isi fitur)', () => {
+    // Top-level features (fitur / modul) -> false
+    expect(isDataRecordHref('/dashboard')).toBe(false);
+    expect(isDataRecordHref('/projects')).toBe(false);
+    expect(isDataRecordHref('/tasks')).toBe(false);
+    expect(isDataRecordHref('/settings/profile')).toBe(false);
+
+    // Individual data records (isi fitur) -> true
+    expect(isDataRecordHref('/projects/42')).toBe(true);
+    expect(isDataRecordHref('/tasks/550e8400-e29b-41d4-a716-446655440000')).toBe(true);
+    expect(isDataRecordHref('/projects/cm4x91a8b0001xyz')).toBe(true);
+    expect(isDataRecordHref('/projects/website-redesign-123')).toBe(true);
+    expect(isDataRecordHref('/tasks?id=99')).toBe(true);
   });
 });

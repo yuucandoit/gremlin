@@ -138,6 +138,7 @@ export interface GeneratedTaskItem {
   category: string;
   title: string;
   goal: string;
+  stepByStep: string[];
   personaId: string;
   viewport: 'desktop' | 'mobile';
   risk: 'low' | 'medium' | 'high';
@@ -159,6 +160,7 @@ export interface OnePromptGenerateResponse {
   testType: QATestType;
   recommendedPersonaId: string;
   recommendedViewport: 'desktop' | 'mobile';
+  detectedCredentials: { username: string; source: 'prompt' | 'env' } | null;
   tasks: GeneratedTaskItem[];
   usedAi: boolean;
 }
