@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="id" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gremlin — Autonomous AI QA, Chaos Testing &amp; Documentation</title>
+  <meta name="description" content="One-Prompt Autonomous AI QA & Chaos Testing Platform berbasis Bun, ElysiaJS, Playwright Chromium, dan Next.js shadcn/ui. Dilengkapi 3-Phase Pipeline, Self-Healing Locators, Open API (/v1/*), serta export Excel, PDF, dan Video." />
+  <meta property="og:title" content="Gremlin — Autonomous AI QA & Chaos Testing Platform" />
+  <meta property="og:description" content="Tulis 1 prompt, petakan seluruh fitur aplikasi otomatis, jalankan pengujian terisolasi & terekam, lalu ekspor laporan Excel, PDF, Video, dan Playwright spec." />
+  <meta property="og:type" content="website" />
+  <link rel="canonical" href="https://yuucandoit.github.io/gremlin/" />
+  <style>
+    :root {
+      --bg: #09090b;            /* zinc-950 */
+      --bg-card: #0c0c0f;       /* subtle elevated */
+      --bg-muted: #18181b;      /* zinc-900 */
+      --bg-accent: #27272a;     /* zinc-800 */
+      --border: #27272a;        /* zinc-800 */
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --fg: #fafafa;            /* zinc-50 */
+      --fg-muted: #a1a1aa;      /* zinc-400 */
+      --fg-dim: #71717a;        /* zinc-500 */
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --sidebar-w: 280px;
+      --radius: 0.625rem;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      font-size: 14.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Architectural hairline grid background (matching LoginAgentPreview) */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 50%, transparent 100%);
+    }
+    .bg-glow {
+      position: fixed;
+      top: -180px;
+      right: -120px;
+      width: 560px;
+      height: 560px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.09), transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    a { color: var(--fg); text-decoration: none; }
+    a.inline-link { color: #34d399; }
+    a.inline-link:hover { text-decoration: underline; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85em;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      color: #e4e4e7;
+      padding: 0.14em 0.42em;
+      border-radius: 5px;
+    }
+
+    /* Layout */
+    .layout {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar (shadcn/ui minimalist) */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: rgba(9, 9, 11, 0.92);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .sidebar-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-muted);
+      display: grid;
+      place-items: center;
+      font-family: ui-monospace, monospace;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--emerald);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.15);
+    }
+    .version-pill {
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-muted);
+      color: var(--fg-muted);
+    }
+
+    .search-box {
+      padding: 12px 14px 8px;
+    }
+    .search-inner {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      padding: 7px 46px 7px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .search-input::placeholder { color: var(--fg-dim); }
+    .search-input:focus {
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.06);
+    }
+    .kbd-hint {
+      position: absolute;
+      right: 8px;
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg-dim);
+      pointer-events: none;
+    }
+
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px 28px;
+    }
+    .nav-scroll::-webkit-scrollbar { width: 5px; }
+    .nav-scroll::-webkit-scrollbar-thumb { background: var(--bg-accent); border-radius: 999px; }
+
+    .nav-group { margin-bottom: 18px; }
+    .nav-group-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--fg);
+      padding: 4px 10px 6px;
+      letter-spacing: -0.01em;
+    }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5.5px 10px;
+      border-radius: 6px;
+      color: var(--fg-muted);
+      font-size: 13px;
+      border-left: 2px solid transparent;
+      transition: all 0.14s ease;
+    }
+    .nav-link:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .nav-link.active {
+      color: var(--fg);
+      background: var(--bg-muted);
+      border-left-color: var(--emerald);
+      font-weight: 500;
+    }
+    .nav-tag {
+      font-family: ui-monospace, monospace;
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-soft);
+      color: #6ee7b7;
+    }
+
+    /* Mobile Header */
+    .mobile-topbar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-outline {
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-outline:hover { background: var(--bg-accent); }
+
+    /* Main Area */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      min-width: 0;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 44px 44px 110px;
+    }
+
+    /* Typography */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--fg-muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-muted);
+      margin-bottom: 14px;
+    }
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      animation: pulseDot 1.8s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    h1 {
+      font-size: 34px;
+      font-weight: 750;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin: 0 0 12px;
+      color: var(--fg);
+    }
+    h2 {
+      font-size: 21px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin: 52px 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--fg);
+      scroll-margin-top: 24px;
+    }
+    h3 {
+      font-size: 15.5px;
+      font-weight: 600;
+      margin: 26px 0 10px;
+      color: #f4f4f5;
+      scroll-margin-top: 24px;
+    }
+    p { margin: 0 0 14px; color: var(--fg-muted); }
+    ul, ol { margin: 0 0 16px; padding-left: 20px; color: var(--fg-muted); }
+    li { margin-bottom: 6px; }
+    strong { color: var(--fg); font-weight: 600; }
+
+    /* Live CLI Terminal Beam (inspired by LoginAgentPreview.tsx) */
+    .terminal-card {
+      margin: 24px 0 36px;
+      background: #0c0c0f;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .terminal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--bg-muted);
+      border-bottom: 1px solid var(--border);
+      font-family: ui-monospace, monospace;
+      font-size: 11.5px;
+      color: var(--fg-muted);
+    }
+    .win-dots { display: flex; gap: 6px; }
+    .win-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #27272a;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .terminal-body {
+      padding: 16px 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      min-height: 196px;
+    }
+    .cmd-line {
+      color: var(--fg);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .cmd-prompt { color: var(--emerald); font-weight: 700; }
+    .cursor-blink {
+      display: inline-block;
+      width: 7px;
+      height: 14px;
+      background: var(--emerald);
+      animation: blink 1s step-end infinite;
+      vertical-align: middle;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 11.5px;
+      color: var(--fg-dim);
+    }
+    .progress-bar-text { color: var(--emerald); letter-spacing: 0.03em; }
+    .term-log {
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      margin-bottom: 6px;
+    }
+    .term-log.show { opacity: 1; transform: translateY(0); }
+    .tone-muted { color: var(--fg-muted); }
+    .tone-ok { color: #34d399; }
+    .tone-err { color: #fb7185; }
+    .tone-accent { color: #7dd3fc; }
+
+    /* shadcn Cards & Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 16px 0 24px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .card:hover {
+      border-color: #3f3f46;
+      transform: translateY(-1px);
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--fg);
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card p { margin: 0; font-size: 13px; color: var(--fg-muted); }
+
+    /* Interactive shadcn Tabs */
+    .tabs-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      overflow: hidden;
+      margin: 16px 0 24px;
+    }
+    .tabs-list {
+      display: flex;
+      gap: 4px;
+      padding: 6px;
+      background: var(--bg-muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-trigger {
+      background: transparent;
+      border: none;
+      color: var(--fg-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-trigger:hover { color: var(--fg); }
+    .tab-trigger.active {
+      background: var(--bg);
+      color: var(--fg);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border);
+    }
+    .tab-panel { display: none; padding: 14px 16px; }
+    .tab-panel.active { display: block; }
+    .tab-panel pre { margin: 0; border: none; padding: 10px 12px; background: var(--bg); }
+
+    /* Code blocks */
+    pre {
+      position: relative;
+      background: #0c0c0f;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      overflow-x: auto;
+      margin: 12px 0 18px;
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    pre code {
+      border: none;
+      background: transparent;
+      padding: 0;
+      color: #e4e4e7;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      background: var(--bg-muted);
+      color: var(--fg-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .copy-btn:hover { background: var(--bg-accent); color: var(--fg); }
+
+    /* Interactive 3-Phase Stepper */
+    .phase-stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .phase-step {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: left;
+    }
+    .phase-step:hover { border-color: #3f3f46; }
+    .phase-step.active {
+      border-color: var(--emerald-border);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), var(--bg-card));
+    }
+    .phase-num {
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      color: var(--fg-dim);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .phase-step.active .phase-num { color: #34d399; }
+    .phase-name { font-size: 13.5px; font-weight: 600; color: var(--fg); }
+    .phase-detail-box {
+      border: 1px solid var(--border);
+      background: var(--bg-muted);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 24px;
+      animation: fadeSlide 0.2s ease;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Badges & Callouts */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-muted);
+      color: var(--fg-muted);
+    }
+    .badge.green { border-color: var(--emerald-border); background: var(--emerald-soft); color: #6ee7b7; }
+    .badge.rose { border-color: rgba(244, 63, 94, 0.35); background: rgba(244, 63, 94, 0.1); color: #fda4af; }
+
+    .callout {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--emerald);
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 13px 16px;
+      margin: 16px 0;
+      font-size: 13.5px;
+      color: var(--fg-muted);
+    }
+    .callout.warn { border-left-color: var(--amber); }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 24px;
+      font-size: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-muted);
+      color: var(--fg);
+      font-weight: 600;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    tr:last-child td { border-bottom: none; }
+    .file-row td:first-child {
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+
+    /* Landing Hero CTAs & Highlights */
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 0 22px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--fg);
+      color: #09090b;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--fg);
+      transition: all 0.15s ease;
+    }
+    .btn-primary:hover { background: #e4e4e7; transform: translateY(-1px); }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-muted);
+      color: var(--fg);
+      font-weight: 500;
+      font-size: 13px;
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+    .btn-secondary:hover { background: var(--bg-accent); border-color: #3f3f46; }
+    .clone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #0c0c0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      color: var(--fg-muted);
+      cursor: pointer;
+    }
+    .clone-pill:hover { border-color: #3f3f46; color: var(--fg); }
+
+    .highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px;
+      margin: 0 0 26px;
+    }
+    .highlight-item {
+      background: rgba(24, 24, 27, 0.55);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+    }
+    .highlight-label {
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      color: #34d399;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .highlight-val {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    /* Subtle reveal animation for sections */
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-topbar { display: flex; }
+      .main { margin-left: 0; }
+      .container { padding: 24px 18px 80px; }
+      .phase-stepper { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <!-- Mobile Topbar -->
+  <div class="mobile-topbar">
+    <div class="brand">
+      <div class="brand-icon">G</div>
+      <span>Gremlin Docs</span>
+    </div>
+    <button class="btn-outline" onclick="toggleSidebar()">Menu</button>
+  </div>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a class="brand" href="./index.html" title="Kembali ke Landing Page">
+          <div class="brand-icon">G</div>
+          <span>GREMLIN</span>
+        </a>
+        <a class="version-pill" href="./index.html" title="Kembali ke Landing Page">← Home</a>
+      </div>
+
+      <div class="search-box">
+        <div class="search-inner">
+          <input
+            type="text"
+            id="docSearch"
+            class="search-input"
+            placeholder="Search docs or files..."
+            oninput="filterSidebar(this.value)"
+          />
+          <span class="kbd-hint">⌘K</span>
+        </div>
+      </div>
+
+      <nav class="nav-scroll" id="sidebarNav">
+        <div class="nav-group">
+          <div class="nav-group-title">Getting Started</div>
+          <a class="nav-link active" href="#overview">Introduction</a>
+          <a class="nav-link" href="#architecture">Monorepo Architecture</a>
+          <a class="nav-link" href="#installation">Installation &amp; Quick Start</a>
+          <a class="nav-link" href="#env-config">Environment &amp; LLM (.env)</a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title">AI Engine &amp; Pipeline</div>
+          <a class="nav-link" href="#pipeline-3-phase">3-Phase QA Pipeline <span class="nav-tag">NEW</span></a>
+          <a class="nav-link" href="#app-analyzer">Fitur vs Isi Fitur</a>
+          <a class="nav-link" href="#speed-optimizations">Batching &amp; Text-First DOM</a>
+          <a class="nav-link" href="#detectors-verdict">Detectors &amp; Honest Verdict</a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title">Platform Features</div>
+          <a class="nav-link" href="#one-prompt">One-Prompt QA Mode</a>
+          <a class="nav-link" href="#katalon-workspace">Project Workspace (Katalon)</a>
+          <a class="nav-link" href="#auth-security">Auth &amp; Silent Auto-Login</a>
+          <a class="nav-link" href="#reports-export">Excel, PDF &amp; Video Export</a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title">API &amp; Automation</div>
+          <a class="nav-link" href="#open-api">Open API (/v1/*) &amp; Keys</a>
+          <a class="nav-link" href="#cli-runner">CLI Runner &amp; CI/CD</a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title">Codebase Reference</div>
+          <a class="nav-link" href="#files-shared">packages/shared</a>
+          <a class="nav-link" href="#files-api-agent">apps/api/src/agent</a>
+          <a class="nav-link" href="#files-api-core">apps/api/src/ (Core &amp; DB)</a>
+          <a class="nav-link" href="#files-api-routes">apps/api/src/ (Routes &amp; Report)</a>
+          <a class="nav-link" href="#files-web">apps/web/src/ (Frontend)</a>
+          <a class="nav-link" href="#files-tests">Demo App, Scripts &amp; Tests</a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title">Operations</div>
+          <a class="nav-link" href="#testing-suite">Running Test Suite</a>
+          <a class="nav-link" href="#troubleshooting">Troubleshooting</a>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div class="container">
+
+        <!-- HERO / LANDING SECTION -->
+        <section id="overview">
+          <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            <span>Open Source • Autonomous AI QA Studio</span>
+          </div>
+          <h1>One Prompt. Autonomous QA,<br />Chaos Testing &amp; Evidence Reports.</h1>
+          <p style="font-size:15.5px; max-width:680px;">
+            Platform pengujian web otonom berbasis <strong>Bun</strong>, <strong>ElysiaJS</strong>,
+            <strong>Playwright Chromium</strong>, dan <strong>Next.js (shadcn/ui)</strong>.
+            Gremlin memetakan seluruh fitur aplikasi secara otomatis, menjalankan loop pengujian
+            terisolasi &amp; terekam, hingga menghasilkan laporan <strong>Excel</strong>,
+            <strong>PDF</strong>, <strong>Video</strong>, dan script <strong>Playwright</strong>.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn-primary" href="#installation">Mulai Instalasi →</a>
+            <a class="btn-secondary" href="https://github.com/yuucandoit/gremlin" target="_blank" rel="noopener noreferrer">
+              GitHub Repository ↗
+            </a>
+            <button
+              type="button"
+              class="clone-pill"
+              onclick="navigator.clipboard.writeText('git clone https://github.com/yuucandoit/gremlin.git'); this.querySelector('span:last-child').textContent='Copied!'; setTimeout(()=>this.querySelector('span:last-child').textContent='Copy',1500)"
+              title="Salin perintah git clone"
+            >
+              <span style="color:#34d399;">$</span>
+              <span>git clone yuucandoit/gremlin</span>
+              <span class="badge" style="margin-left:4px;">Copy</span>
+            </button>
+          </div>
+
+          <div class="highlights-grid">
+            <div class="highlight-item">
+              <div class="highlight-label">Execution</div>
+              <div class="highlight-val">3-Phase QA Pipeline</div>
+            </div>
+            <div class="highlight-item">
+              <div class="highlight-label">Locators</div>
+              <div class="highlight-val">Self-Healing Engine</div>
+            </div>
+            <div class="highlight-item">
+              <div class="highlight-label">Reports</div>
+              <div class="highlight-val">Excel, PDF &amp; Video</div>
+            </div>
+            <div class="highlight-item">
+              <div class="highlight-label">Integration</div>
+              <div class="highlight-val">Open API v1 &amp; CLI</div>
+            </div>
+          </div>
+
+          <!-- Live Animated CLI Beam (matching LoginAgentPreview.tsx) -->
+          <div class="terminal-card">
+            <div class="terminal-head">
+              <div class="win-dots"><span></span><span></span><span></span></div>
+              <span>gremlin-agent — 3-phase pipeline preview</span>
+              <span class="badge green">LIVE ENGINE</span>
+            </div>
+            <div class="terminal-body">
+              <div class="cmd-line">
+                <span class="cmd-prompt">$</span>
+                <span id="cliTyped"></span><span class="cursor-blink"></span>
+              </div>
+              <div class="progress-row">
+                <span class="progress-bar-text" id="cliBar">░░░░░░░░░░░░░░░░</span>
+                <span id="cliPct">0%</span>
+              </div>
+              <div id="cliLogs"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ARCHITECTURE -->
+        <h2 id="architecture" class="reveal">Monorepo Architecture</h2>
+        <p class="reveal">
+          Seluruh repository dibangun sebagai Bun Workspace dengan pemisahan kontrak, mesin eksekusi, dan UI:
+        </p>
+        <div class="grid-2 reveal">
+          <div class="card">
+            <div class="card-title"><span><code>packages/shared</code></span><span class="badge">Types</span></div>
+            <p>Skema TypeScript bersama (<code>Run</code>, <code>Scenario</code>, <code>Step</code>, <code>AgentAction</code>, <code>RunEvent</code>, <code>Project</code>).</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span><code>apps/api</code></span><span class="badge green">:3001</span></div>
+            <p>Backend ElysiaJS + SQLite WAL + Playwright Engine. Mengelola 3-Phase loop, detektor runtime, SSE, Open API v1, dan export Excel/PDF/Video.</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span><code>apps/web</code></span><span class="badge">:3000</span></div>
+            <p>Dashboard Next.js 15 + Tailwind + shadcn/ui. Live browser stream, stepper 3-fase, Time-Travel step inspector, dan Project Workspace.</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span><code>demo-app</code> &amp; <code>scripts</code></span><span class="badge">:3002</span></div>
+            <p>Target e-commerce lokal <em>GlitchMart</em> (sengaja memiliki bug race-condition &amp; 500 kupon) plus script seed &amp; benchmark.</p>
+          </div>
+        </div>
+
+        <!-- 3. INSTALLATION -->
+        <h2 id="installation" class="reveal">Installation &amp; Quick Start</h2>
+        <p class="reveal">Jalankan Gremlin secara lokal dalam 3 langkah singkat:</p>
+
+        <div class="tabs-wrap reveal" data-tabs>
+          <div class="tabs-list">
+            <button class="tab-trigger active" data-tab="install-1">1. Clone &amp; Install</button>
+            <button class="tab-trigger" data-tab="install-2">2. Setup .env</button>
+            <button class="tab-trigger" data-tab="install-3">3. Run Dev Servers</button>
+          </div>
+          <div class="tab-panel active" data-panel="install-1">
+            <pre><code>git clone https://github.com/yuucandoit/gremlin.git
+cd gremlin
+bun install
+bunx playwright install chromium</code></pre>
+          </div>
+          <div class="tab-panel" data-panel="install-2">
+            <pre><code>cp .env.example .env
+# Edit .env: isi LLM_BASE_URL, LLM_API_KEY, LLM_MODEL
+# Login dashboard default: admin@gremlin.local / gremlin123</code></pre>
+          </div>
+          <div class="tab-panel" data-panel="install-3">
+            <pre><code># Terminal 1 — Backend API (http://localhost:3001)
+bun run dev:api
+
+# Terminal 2 — Frontend Next.js (http://localhost:3000)
+bun run dev:web
+
+# Terminal 3 (Opsional) — Demo Target App (http://localhost:3002)
+bun run dev:demo</code></pre>
+          </div>
+        </div>
+
+        <!-- 4. ENV CONFIG -->
+        <h2 id="env-config" class="reveal">Environment &amp; LLM Configuration (<code>.env</code>)</h2>
+        <p class="reveal">
+          File <code>.env</code> di root project dimuat otomatis oleh <code>apps/api/src/lib/env.ts</code>.
+          Jika <code>LLM_API_KEY</code> kosong, Gremlin otomatis memakai <strong>Deterministic Heuristic Fallback</strong>.
+        </p>
+        <table class="reveal">
+          <thead>
+            <tr><th>Variabel</th><th>Fungsi</th><th>Contoh / Default</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>LLM_BASE_URL</code></td><td>Endpoint OpenAI-compatible (CommandCode, OpenAI, DeepSeek, Ollama)</td><td><code>https://api.commandcode.ai/provider/v1</code></td></tr>
+            <tr><td><code>LLM_API_KEY</code></td><td>API Key provider LLM Anda</td><td><code>sk-...</code></td></tr>
+            <tr><td><code>LLM_MODEL</code></td><td>Model aktif untuk decision loop &amp; planning</td><td><code>minimax/minimax-m3.1-flash</code></td></tr>
+            <tr><td><code>GREMLIN_ADMIN_EMAIL</code></td><td>Email admin default saat SQLite kosong</td><td><code>admin@gremlin.local</code></td></tr>
+            <tr><td><code>GREMLIN_ADMIN_PASSWORD</code></td><td>Password admin default (di production digenerate acak bila kosong)</td><td><code>gremlin123</code></td></tr>
+            <tr><td><code>TEST_AUTH_USERNAME</code> / <code>PASSWORD</code></td><td><em>(Opsional)</em> Kredensial default untuk auto-login web target</td><td><code>qa@example.com</code></td></tr>
+            <tr><td><code>MAX_CONCURRENT_RUNS</code></td><td>Batas paralel worker Chromium di queue</td><td><code>2</code></td></tr>
+            <tr><td><code>ARTIFACT_RETENTION_DAYS</code></td><td>Auto-cleanup folder artefak <code>data/runs/*</code></td><td><code>14</code> hari</td></tr>
+          </tbody>
+        </table>
+
+        <!-- 5. 3-PHASE PIPELINE -->
+        <h2 id="pipeline-3-phase" class="reveal">3-Phase QA Pipeline</h2>
+        <p class="reveal">Klik masing-masing fase di bawah untuk melihat alur eksekusi di dalam <code>loop.ts</code>:</p>
+
+        <div class="phase-stepper reveal">
+          <button class="phase-step active" onclick="selectPhase(1, this)">
+            <div class="phase-num"><span>FASE 1</span><span class="badge">NO REC</span></div>
+            <div class="phase-name">Discovery &amp; Planning</div>
+          </button>
+          <button class="phase-step" onclick="selectPhase(2, this)">
+            <div class="phase-num"><span>FASE 2</span><span class="badge rose">● REC</span></div>
+            <div class="phase-name">Isolated Test Loop</div>
+          </button>
+          <button class="phase-step" onclick="selectPhase(3, this)">
+            <div class="phase-num"><span>FASE 3</span><span class="badge green">EXPORT</span></div>
+            <div class="phase-name">Excel, PDF &amp; Video</div>
+          </button>
+        </div>
+
+        <div class="phase-detail-box reveal" id="phaseDetailBox"></div>
+
+        <!-- 6. APP ANALYZER -->
+        <h2 id="app-analyzer" class="reveal">Pemisahan Fitur (Modul) vs Isi Fitur (Data)</h2>
+        <p class="reveal">
+          <code>apps/api/src/agent/appAnalyzer.ts</code> mencegah AI membuat skenario untuk tiap baris data:
+        </p>
+        <ul class="reveal">
+          <li><strong>Fitur / Modul (<code>appMap.menus</code>):</strong> Rute navigasi utama seperti <code>/dashboard</code>, <code>/projects</code>, <code>/ai</code>, <code>/settings</code>.</li>
+          <li><strong>Isi Fitur (<code>appMap.sampleItems</code>):</strong> Link di dalam card/tabel atau URL dengan ID/UUID/CUID/query (<code>isDataRecordHref</code>, mis. <code>/projects/42</code>) dipisahkan sebagai sampel di dalam fitur induknya.</li>
+          <li><strong>Filter Utility:</strong> Tombol seperti <code>Light</code>, <code>Dark</code>, <code>Close settings</code>, <code>Toggle</code>, <code>Notifications</code> otomatis disaring.</li>
+        </ul>
+
+        <!-- 7. SPEED OPTIMIZATIONS -->
+        <h2 id="speed-optimizations" class="reveal">Multi-Action Batching &amp; Text-First DOM</h2>
+        <ul class="reveal">
+          <li><strong>Multi-Action Batching (<code>actions[]</code>):</strong> 1 panggilan LLM dapat mengembalikan 1–5 aksi berurutan sekaligus (misal isi form + klik Submit), berhenti otomatis bila URL berpindah atau aksi gagal.</li>
+          <li><strong>Text-First DOM Observe:</strong> Screenshot PNG hanya dikirim pada Step 1, saat URL berubah, atau saat goal terkait visual/responsive/layout.</li>
+          <li><strong>Native <code>&lt;select&gt;</code> Support:</strong> Aksi <code>type</code> pada elemen <code>&lt;select&gt;</code> otomatis memanggil <code>selectOption()</code> di <code>act.ts</code>.</li>
+        </ul>
+
+        <!-- 8. DETECTORS & VERDICT -->
+        <h2 id="detectors-verdict" class="reveal">Detectors &amp; Honest Verdict Engine</h2>
+        <div class="grid-2 reveal">
+          <div class="card">
+            <div class="card-title"><span>4 Passive Detectors</span><span class="badge">Real-Time</span></div>
+            <p><code>console.ts</code> (JS error), <code>network.ts</code> (HTTP 4xx/5xx), <code>deadClick.ts</code> (klik tanpa respon), dan <code>stuck.ts</code> (deteksi loop URL).</p>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>Honest Verdict</span><span class="badge green">Zero Fake Pass</span></div>
+            <p><code>verdict.ts</code> mengevaluasi setiap skenario menjadi <code>passed</code>, <code>failed</code>, atau <code>inconclusive</code> berdasar bukti sinyal &amp; kriteria.</p>
+          </div>
+        </div>
+
+        <!-- 9. ONE PROMPT -->
+        <h2 id="one-prompt" class="reveal">One-Prompt QA Mode</h2>
+        <p class="reveal">
+          Di beranda (<code>/</code>), masukkan Target URL, pilih tipe pengujian
+          (<code>Functional &amp; E2E</code>, <code>Exploratory &amp; Chaos</code>, <code>API &amp; Contract</code>,
+          <code>Visual &amp; Responsive</code>, <code>Accessibility &amp; Security</code>, atau <code>Full QA Matrix</code>),
+          lalu tulis 1 prompt (bisa langsung menyertakan kredensial <code>email: ... password: ...</code>).
+        </p>
+
+        <!-- 10. KATALON WORKSPACE -->
+        <h2 id="katalon-workspace" class="reveal">Project Workspace (Katalon-Style)</h2>
+        <ul class="reveal">
+          <li><strong>Hierarki:</strong> <code>Project → Env Profile → Object Repository → Datasets → Test Cases → Test Suites</code>.</li>
+          <li><strong>Dual-Mode Editor:</strong> Sinkronisasi dua arah antara Step Table dan Playwright Code (<code>codeSync.ts</code>).</li>
+          <li><strong>Self-Healing Locators:</strong> <code>healing.ts</code> otomatis mencari <code>fallbackSelectors</code> jika selector utama berubah dan menyimpannya ke DB.</li>
+          <li><strong>Data-Driven CSV/JSON:</strong> Interpolasi variabel <code>{{row.col}}</code> &amp; <code>{{env.KEY}}</code> via <code>dataRunner.ts</code>.</li>
+        </ul>
+
+        <!-- 11. AUTH -->
+        <h2 id="auth-security" class="reveal">Auth Dashboard &amp; Silent Target Auto-Login</h2>
+        <ul class="reveal">
+          <li><strong>Dashboard Auth (<code>/login</code>):</strong> Proteksi UI Gremlin memakai SQLite sessions (7 hari) &amp; <code>Bun.password</code>.</li>
+          <li><strong>Silent Target Auto-Login:</strong> Kredensial dari prompt diekstrak ke memori dan langsung disensor (<code>[REDACTED]</code>) sebelum masuk database/laporan.</li>
+          <li><strong>SPA-Safe Detection:</strong> <code>isLoggedIn</code> mengabaikan cookie CSRF/guest saat masih berada di <code>/login</code>.</li>
+        </ul>
+
+        <!-- 12. REPORTS -->
+        <h2 id="reports-export" class="reveal">Excel, PDF &amp; Video Export</h2>
+        <table class="reveal">
+          <thead><tr><th>Format</th><th>Endpoint</th><th>Deskripsi</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Excel (<code>.xls</code>)</strong></td><td><code>GET /runs/:id/report.xls</code></td><td>Workbook 4 sheet: Ringkasan, Skenario &amp; Fitur, Temuan Bug, Log Langkah</td></tr>
+            <tr><td><strong>PDF (<code>.pdf</code>)</strong></td><td><code>GET /runs/:id/report.pdf</code></td><td>Dokumen A4 siap cetak yang di-render Chromium PDF engine</td></tr>
+            <tr><td><strong>Video (<code>.webm</code>)</strong></td><td><code>GET /runs/:id/video</code></td><td>Rekaman penuh Fase 2 (Login → Uji Fitur → Logout)</td></tr>
+            <tr><td><strong>HTML / MD / JSON</strong></td><td><code>GET /runs/:id/evidence-report?format=html|md|json</code></td><td>Laporan interaktif, checklist GitHub/Jira, atau payload JSON</td></tr>
+          </tbody>
+        </table>
+
+        <!-- 13. OPEN API -->
+        <h2 id="open-api" class="reveal">Open API (<code>/v1/*</code>) &amp; API Keys</h2>
+        <p class="reveal">
+          Generate API Key <code>grm_live_...</code> di <code>/api-keys</code> untuk integrasi Telegram Bot, AI Agent eksternal, atau CI/CD.
+          Spesifikasi OpenAPI 3.0.3 tersedia di <code>GET /v1/openapi.json</code>.
+        </p>
+
+        <div class="tabs-wrap reveal" data-tabs>
+          <div class="tabs-list">
+            <button class="tab-trigger active" data-tab="api-curl">cURL</button>
+            <button class="tab-trigger" data-tab="api-js">Bun / JS Bot</button>
+            <button class="tab-trigger" data-tab="api-py">Python Agent</button>
+          </div>
+          <div class="tab-panel active" data-panel="api-curl">
+            <pre><code>curl -X POST http://localhost:3001/v1/tests/run \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: grm_live_YOUR_KEY" \
+  -d '{
+    "url": "https://example.com",
+    "prompt": "Uji login email: qa@example.com password: Secret123 dan cek dashboard",
+    "testType": "functional_e2e"
+  }'</code></pre>
+          </div>
+          <div class="tab-panel" data-panel="api-js">
+            <pre><code>const res = await fetch("http://localhost:3001/v1/tests/run", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "x-api-key": process.env.GREMLIN_API_KEY },
+  body: JSON.stringify({ url: "https://example.com", prompt: "Uji checkout", testType: "functional_e2e" }),
+});
+const { run } = await res.json();
+console.log("Run started:", run.id);</code></pre>
+          </div>
+          <div class="tab-panel" data-panel="api-py">
+            <pre><code>import requests
+r = requests.post(
+    "http://localhost:3001/v1/tests/run",
+    headers={"x-api-key": "grm_live_YOUR_KEY"},
+    json={"url": "https://example.com", "prompt": "Uji dashboard", "testType": "functional_e2e"},
+)
+print(r.json())</code></pre>
+          </div>
+        </div>
+
+        <!-- 14. CLI -->
+        <h2 id="cli-runner" class="reveal">CLI Runner &amp; CI/CD</h2>
+        <pre class="reveal"><code>bun run gremlin run https://localhost:3002 --persona gremlin --max-steps 20 --junit out/junit.xml</code></pre>
+
+        <!-- 15-20. FILE REFERENCE -->
+        <h2 id="files-shared" class="reveal">Codebase Reference: <code>packages/shared/src/</code></h2>
+        <table class="reveal">
+          <thead><tr><th>File</th><th>Fungsi</th></tr></thead>
+          <tbody>
+            <tr class="file-row"><td>packages/shared/src/index.ts</td><td>Barrel export seluruh tipe shared</td></tr>
+            <tr class="file-row"><td>packages/shared/src/types.ts</td><td>Tipe inti: Run, Scenario, Step, Signal, Finding, TestPlan, Persona</td></tr>
+            <tr class="file-row"><td>packages/shared/src/actions.ts</td><td>Definisi AgentAction union &amp; DecisionResult (action + actions[])</td></tr>
+            <tr class="file-row"><td>packages/shared/src/events.ts</td><td>Kontrak SSE RunEvent &amp; AgentPhase (Fase 1, 2, 3)</td></tr>
+            <tr class="file-row"><td>packages/shared/src/checks.ts</td><td>Kontrak CheckSpec dan CheckResult untuk verifikasi deterministik</td></tr>
+            <tr class="file-row"><td>packages/shared/src/projects.ts</td><td>Tipe Project, EnvProfile, TestObject, Dataset, TestCase, TestSuite</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="files-api-agent" class="reveal">Codebase Reference: <code>apps/api/src/agent/</code></h2>
+        <table class="reveal">
+          <thead><tr><th>File</th><th>Fungsi</th></tr></thead>
+          <tbody>
+            <tr class="file-row"><td>apps/api/src/agent/loop.ts</td><td>Orkestrator utama Pipeline 3-Fase (Discovery → Loop Terekam → Export)</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/appAnalyzer.ts</td><td>Pemetaan DOM live, pemisah Fitur vs Isi Fitur, crawler menu, &amp; per-menu planner</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/auth.ts</td><td>Ekstraksi/redaksi kredensial, deteksi login SPA, auto-login, &amp; performLogout</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/observe.ts</td><td>Mengambil URL, title, elemen interaktif terlihat, ARIA snapshot, &amp; screenshot</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/decide.ts</td><td>Pemanggil LLMClient untuk menentukan aksi/batch aksi berikutnya</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/act.ts</td><td>Eksekutor aksi Playwright (click, type, selectOption, upload, dnd, iframe)</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/healing.ts</td><td>Self-Healing Locator engine + pencatatan heal_audit_logs</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/cursor.ts</td><td>Injeksi kursor virtual &amp; efek ripple klik agar terlihat di video</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/guardrails.ts</td><td>Batas pengaman maxSteps, timeoutMs, dan anti-loop berulang</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/personas.ts</td><td>Konfigurasi persona penguji (Gremlin, Speed Demon, Skeptic, Shopper)</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/onePromptGenerator.ts</td><td>Generator task terstruktur dari 1 prompt sesuai testType</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/recon.ts</td><td>Fallback reconnaissance &amp; parser skenario natural language</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/verdict.ts</td><td>Evaluasi status akhir skenario (passed / failed / inconclusive)</td></tr>
+            <tr class="file-row"><td>apps/api/src/agent/detectors/*.ts</td><td>4 detektor pasif: console.ts, network.ts, deadClick.ts, stuck.ts</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="files-api-core" class="reveal">Codebase Reference: <code>apps/api/src/</code> (Core, DB, LLM)</h2>
+        <table class="reveal">
+          <thead><tr><th>File</th><th>Fungsi</th></tr></thead>
+          <tbody>
+            <tr class="file-row"><td>apps/api/src/index.ts &amp; cli.ts</td><td>Entrypoint server ElysiaJS port 3001 &amp; CLI runner</td></tr>
+            <tr class="file-row"><td>apps/api/src/llm/client.ts &amp; prompts/</td><td>Klien LLM OpenAI-compatible + prompt decide.md &amp; report.md</td></tr>
+            <tr class="file-row"><td>apps/api/src/db/client.ts, schema.sql, migrate.ts</td><td>Koneksi SQLite WAL, skema tabel, &amp; auto-migration</td></tr>
+            <tr class="file-row"><td>apps/api/src/db/repo/*.ts</td><td>CRUD repository: runs, scenarios, steps, signals, findings, projects, users, apiKeys</td></tr>
+            <tr class="file-row"><td>apps/api/src/lib/*.ts</td><td>env.ts, queue.ts, session.ts, events.ts, stream.ts, storage.ts, dataRunner.ts</td></tr>
+            <tr class="file-row"><td>apps/api/src/checks/*.ts</td><td>compiler.ts, domAudits.ts, networkRecorder.ts, runtime.ts</td></tr>
+            <tr class="file-row"><td>apps/api/src/manual/session.ts &amp; verify/*.ts</td><td>Manual mode session, specVerifier, minimizeSteps, benchmark</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="files-api-routes" class="reveal">Codebase Reference: <code>apps/api/src/</code> (Routes &amp; Report)</h2>
+        <table class="reveal">
+          <thead><tr><th>File</th><th>Fungsi</th></tr></thead>
+          <tbody>
+            <tr class="file-row"><td>apps/api/src/routes/runs.ts &amp; events.ts</td><td>CRUD runs, kontrol pause/resume/cancel, &amp; stream SSE</td></tr>
+            <tr class="file-row"><td>apps/api/src/routes/report.ts</td><td>Endpoint unduh /video, /report.xls, /report.pdf, /evidence-report</td></tr>
+            <tr class="file-row"><td>apps/api/src/routes/auth.ts, apiKeys.ts, openApi.ts</td><td>Autentikasi dashboard, manajemen API key, &amp; Open API /v1/*</td></tr>
+            <tr class="file-row"><td>apps/api/src/routes/projects.ts, manual.ts, ledger.ts, verify.ts</td><td>Endpoint Project workspace, Manual mode, Ledger, &amp; Verifier</td></tr>
+            <tr class="file-row"><td>apps/api/src/report/evidenceReport.ts</td><td>Generator HTML, Markdown, Excel 4-Sheet (.xls), &amp; PDF (.pdf)</td></tr>
+            <tr class="file-row"><td>apps/api/src/report/*.ts &amp; reporters/*.ts</td><td>builder, exportSpec, codeSync, ledger, dedupe, fingerprint, junit, sarif</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="files-web" class="reveal">Codebase Reference: <code>apps/web/src/</code> (Frontend)</h2>
+        <table class="reveal">
+          <thead><tr><th>File</th><th>Fungsi</th></tr></thead>
+          <tbody>
+            <tr class="file-row"><td>apps/web/src/app/page.tsx &amp; login/page.tsx</td><td>Beranda One-Prompt &amp; halaman login side-by-side dengan animasi CLI</td></tr>
+            <tr class="file-row"><td>apps/web/src/app/runs/page.tsx &amp; [id]/page.tsx</td><td>Riwayat run &amp; monitor live run (3-Phase Stepper, Timeline, Download)</td></tr>
+            <tr class="file-row"><td>apps/web/src/app/projects/page.tsx &amp; [id]/page.tsx</td><td>Workspace QA ala Katalon + Dual-Mode Test Case Editor</td></tr>
+            <tr class="file-row"><td>apps/web/src/app/manual/* &amp; api-keys/page.tsx</td><td>Mode rekam manual &amp; manajemen API Key (/v1/*)</td></tr>
+            <tr class="file-row"><td>apps/web/src/components/*.tsx</td><td>RunForm, LiveBrowserView, StepTimeline, ScenarioPlanManager, AuthGate, ui/*</td></tr>
+            <tr class="file-row"><td>apps/web/src/lib/*.ts</td><td>api.ts, authApi.ts, projectsApi.ts, useRunEvents.ts (SSE hook), utils.ts</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="files-tests" class="reveal">Demo App, Scripts &amp; Tests</h2>
+        <ul class="reveal">
+          <li><code>demo-app/src/index.ts</code> — Aplikasi e-commerce demo lokal <em>GlitchMart</em>.</li>
+          <li><code>scripts/seed-personas.ts</code> &amp; <code>scripts/benchmark.ts</code> — Utilitas seed &amp; benchmark agent.</li>
+          <li><code>apps/api/tests/*.test.ts</code> — 14 file unit &amp; integration test backend.</li>
+        </ul>
+
+        <!-- 21. TESTING -->
+        <h2 id="testing-suite" class="reveal">Running Test Suite &amp; Typecheck</h2>
+        <pre class="reveal"><code># Seluruh test backend (14 file)
+bun test apps/api/tests
+
+# Typecheck frontend Next.js
+cd apps/web &amp;&amp; bunx tsc --noEmit</code></pre>
+
+        <!-- 22. TROUBLESHOOTING -->
+        <h2 id="troubleshooting" class="reveal">Troubleshooting</h2>
+        <div class="callout warn reveal">
+          <strong>Next.js error <code>Cannot find module './176.js'</code>:</strong>
+          Jangan jalankan <code>next build</code> bersamaan dengan <code>next dev</code>. Bersihkan cache lalu restart:
+          <code>rm -rf apps/web/.next &amp;&amp; bun run dev:web</code>.
+        </div>
+        <div class="callout reveal">
+          <strong>LLM Timeout / Fallback Heuristik Aktif:</strong>
+          Cek <code>LLM_BASE_URL</code>, <code>LLM_API_KEY</code>, dan <code>LLM_MODEL</code> di <code>.env</code> lalu verifikasi via
+          <code>curl http://localhost:3001/health</code>.
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // 1. Live Animated CLI Beam (matching LoginAgentPreview.tsx)
+    const CLI_DEMOS = [
+      {
+        command: 'bunx gremlin run --url https://protask.rexensoft.com --type functional_e2e',
+        lines: [
+          { text: '→ [Fase 1] Login Discovery → Scan 5 Menu → Logout (No Rec)', tone: 'tone-muted' },
+          { text: '✓ [Fase 2 ● REC] Login → Uji Fitur: Luna AI & Projects → Logout', tone: 'tone-ok' },
+          { text: '✓ [Fase 2 ● REC] Negative validation + Positive happy path verified', tone: 'tone-ok' },
+          { text: '✓ [Fase 3] Exported report.xls + report.pdf + video.webm', tone: 'tone-accent' },
+        ],
+      },
+      {
+        command: 'bunx gremlin run --url http://localhost:3002 --type exploratory_chaos',
+        lines: [
+          { text: '→ [Fase 1] Auth-First verified & 4 modules mapped', tone: 'tone-muted' },
+          { text: '✗ [Fase 2 ● REC] Race Condition: Double-click checkout created 2 orders', tone: 'tone-err' },
+          { text: '✓ Self-Healed locator: #old-pay → [data-testid="pay-btn"]', tone: 'tone-ok' },
+          { text: '✓ Excel 4-Sheet, PDF & Playwright regression.spec.ts ready', tone: 'tone-accent' },
+        ],
+      },
+    ];
+
+    let demoIdx = 0;
+    let timers = [];
+    function runCliAnimation() {
+      timers.forEach(clearTimeout);
+      timers = [];
+      const demo = CLI_DEMOS[demoIdx];
+      const typedEl = document.getElementById('cliTyped');
+      const barEl = document.getElementById('cliBar');
+      const pctEl = document.getElementById('cliPct');
+      const logsEl = document.getElementById('cliLogs');
+
+      typedEl.textContent = '';
+      barEl.textContent = '░░░░░░░░░░░░░░░░';
+      pctEl.textContent = '0%';
+      logsEl.innerHTML = '';
+
+      demo.lines.forEach((l) => {
+        const div = document.createElement('div');
+        div.className = `term-log ${l.tone}`;
+        div.textContent = l.text;
+        logsEl.appendChild(div);
+      });
+
+      for (let i = 1; i <= demo.command.length; i++) {
+        timers.push(setTimeout(() => { typedEl.textContent = demo.command.slice(0, i); }, i * 24));
+      }
+
+      const afterType = demo.command.length * 24 + 220;
+      const logNodes = logsEl.querySelectorAll('.term-log');
+      demo.lines.forEach((_, idx) => {
+        timers.push(setTimeout(() => {
+          logNodes[idx].classList.add('show');
+          const pct = Math.round(((idx + 1) / demo.lines.length) * 100);
+          const blocks = Math.round((pct / 100) * 16);
+          barEl.textContent = '█'.repeat(blocks) + '░'.repeat(16 - blocks);
+          pctEl.textContent = pct + '%';
+        }, afterType + idx * 620));
+      });
+
+      timers.push(setTimeout(() => {
+        demoIdx = (demoIdx + 1) % CLI_DEMOS.length;
+        runCliAnimation();
+      }, afterType + demo.lines.length * 620 + 2800));
+    }
+    runCliAnimation();
+
+    // 2. Interactive 3-Phase Stepper
+    const PHASE_DETAILS = {
+      1: {
+        title: 'Fase 1 — Discovery & Planning (Tanpa Rekaman Video)',
+        points: [
+          '1.1 Login Discovery memakai kredensial dari prompt / form / .env (SPA-safe, abaikan cookie guest).',
+          '1.2 Analisa & Deteksi Seluruh Fitur: scan sidebar, navbar, tab, & crawl cepat tiap menu (~1 detik).',
+          '1.3 Logout (Clean State): klik tombol logout & bersihkan cookies/localStorage.',
+          '1.4 AI Planning: susun daftar skenario konkret per fitur untuk Fase 2.',
+        ],
+      },
+      2: {
+        title: 'Fase 2 — Eksekusi Terisolasi & Terekam (● REC)',
+        points: [
+          'Membuka Playwright context baru dengan recordVideo (.webm) dan tracing aktif.',
+          'Looping per fitur: 2.1 Login → 2.2 Uji Fitur (1x Negative + 1x Positive jika ada form) → 2.3 Logout.',
+          '2.4 Rekap: jalankan 4 detektor pasif, Honest Verdict Engine, dan simpan video.webm utuh.',
+        ],
+      },
+      3: {
+        title: 'Fase 3 — Export Laporan Lengkap',
+        points: [
+          'Excel (.xls): Workbook 4 sheet (Ringkasan, Skenario & Fitur, Temuan Bug, Log Langkah).',
+          'PDF (.pdf): Dokumen A4 siap cetak yang di-render langsung lewat Chromium PDF engine.',
+          'Video (.webm) + HTML/Markdown/JSON + Playwright regression.spec.ts siap CI/CD.',
+        ],
+      },
+    };
+
+    function selectPhase(num, btn) {
+      document.querySelectorAll('.phase-step').forEach((el) => el.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const d = PHASE_DETAILS[num];
+      const box = document.getElementById('phaseDetailBox');
+      box.innerHTML = `<div style="font-weight:600;color:#fff;margin-bottom:8px;">${d.title}</div><ul style="margin:0;">${d.points
+        .map((p) => `<li>${p}</li>`)
+        .join('')}</ul>`;
+    }
+    selectPhase(1, document.querySelector('.phase-step'));
+
+    // 3. shadcn Tabs
+    document.querySelectorAll('[data-tabs]').forEach((wrap) => {
+      const triggers = wrap.querySelectorAll('.tab-trigger');
+      const panels = wrap.querySelectorAll('.tab-panel');
+      triggers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          triggers.forEach((t) => t.classList.toggle('active', t === btn));
+          panels.forEach((p) => p.classList.toggle('active', p.getAttribute('data-panel') === target));
+        });
+      });
+    });
+
+    // 4. Copy buttons
+    document.querySelectorAll('pre').forEach((pre) => {
+      const btn = document.createElement('button');
+      btn.className = 'copy-btn';
+      btn.textContent = 'Copy';
+      btn.onclick = () => {
+        navigator.clipboard.writeText(pre.querySelector('code')?.innerText || '');
+        btn.textContent = 'Copied';
+        setTimeout(() => (btn.textContent = 'Copy'), 1500);
+      };
+      pre.appendChild(btn);
+    });
+
+    // 5. Sidebar search & Cmd+K shortcut
+    const searchInput = document.getElementById('docSearch');
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    function filterSidebar(query) {
+      const q = query.trim().toLowerCase();
+      document.querySelectorAll('.nav-group').forEach((group) => {
+        let count = 0;
+        group.querySelectorAll('.nav-link').forEach((link) => {
+          const ok = !q || link.textContent.toLowerCase().includes(q);
+          link.style.display = ok ? 'flex' : 'none';
+          if (ok) count++;
+        });
+        group.style.display = count > 0 ? 'block' : 'none';
+      });
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+    // 6. Scroll reveal & responsive active sidebar sync
+    const revealObs = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('visible')),
+      { threshold: 0.08 }
+    );
+    document.querySelectorAll('.reveal').forEach((el) => revealObs.observe(el));
+
+    const links = Array.from(document.querySelectorAll('.nav-link'));
+    const sections = links.map((l) => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+    let clickLockTimer = null;
+
+    function setActiveNav(href) {
+      links.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === href));
+    }
+
+    links.forEach((link) => {
+      link.addEventListener('click', () => {
+        const href = link.getAttribute('href');
+        if (href) setActiveNav(href);
+
+        // Lock scroll-spy briefly while smooth-scrolling so intermediate sections don't override
+        clearTimeout(clickLockTimer);
+        clickLockTimer = setTimeout(() => {
+          clickLockTimer = null;
+        }, 700);
+
+        if (window.innerWidth <= 960) document.getElementById('sidebar').classList.remove('open');
+      });
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (clickLockTimer) return;
+        const scrollPos = window.scrollY + 120;
+        const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
+
+        if (atBottom && sections.length > 0) {
+          setActiveNav('#' + sections[sections.length - 1].id);
+          return;
+        }
+
+        let currentId = sections[0]?.id;
+        for (const sec of sections) {
+          if (sec.offsetTop <= scrollPos) {
+            currentId = sec.id;
+          }
+        }
+        if (currentId) setActiveNav('#' + currentId);
+      },
+      { passive: true }
+    );
+  </script>
+</body>
+</html>
