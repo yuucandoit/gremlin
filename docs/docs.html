@@ -920,6 +920,15 @@ bun run dev:demo</code></pre>
           </div>
         </div>
 
+        <div class="callout reveal">
+          <strong>Database &amp; Auto-Migration (Zero Setup):</strong><br />
+          Gremlin memakai <strong>SQLite WAL</strong> bawaan Bun (<code>data/gremlin.db</code>), sehingga
+          <strong>tidak perlu</strong> install PostgreSQL/MySQL ataupun menjalankan perintah migrate manual.
+          Saat <code>bun run dev:api</code> pertama kali dijalankan, <code>apps/api/src/index.ts</code> otomatis
+          membuat file database, menjalankan <code>runMigrations()</code> (<code>schema.sql</code> + auto-alter),
+          dan membuat akun admin awal (<code>admin@gremlin.local</code> / <code>gremlin123</code>).
+        </div>
+
         <!-- 4. ENV CONFIG -->
         <h2 id="env-config" class="reveal">Environment &amp; LLM Configuration (<code>.env</code>)</h2>
         <p class="reveal">
@@ -938,6 +947,7 @@ bun run dev:demo</code></pre>
             <tr><td><code>GREMLIN_ADMIN_PASSWORD</code></td><td>Password admin default (di production digenerate acak bila kosong)</td><td><code>gremlin123</code></td></tr>
             <tr><td><code>TEST_AUTH_USERNAME</code> / <code>PASSWORD</code></td><td><em>(Opsional)</em> Kredensial default untuk auto-login web target</td><td><code>qa@example.com</code></td></tr>
             <tr><td><code>MAX_CONCURRENT_RUNS</code></td><td>Batas paralel worker Chromium di queue</td><td><code>2</code></td></tr>
+            <tr><td><code>DATABASE_PATH</code></td><td><em>(Opsional)</em> Path custom file SQLite bila tidak memakai default</td><td><code>data/gremlin.db</code></td></tr>
             <tr><td><code>ARTIFACT_RETENTION_DAYS</code></td><td>Auto-cleanup folder artefak <code>data/runs/*</code></td><td><code>14</code> hari</td></tr>
           </tbody>
         </table>

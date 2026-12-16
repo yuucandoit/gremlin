@@ -652,11 +652,15 @@ bunx playwright install chromium</pre>
 # Login dashboard default: admin@gremlin.local / gremlin123</pre>
         </div>
         <div class="tab-panel" data-panel="qs-3">
-          <pre>bun run dev:api   # Backend API (http://localhost:3001)
+          <pre>bun run dev:api   # Backend API + Auto-Migrate SQLite (http://localhost:3001)
 bun run dev:web   # Dashboard UI (http://localhost:3000)
 bun run dev:demo  # Demo Target GlitchMart (http://localhost:3002)</pre>
         </div>
       </div>
+
+      <p style="text-align:center; font-size:13px; color:var(--fg-dim); margin:12px auto 0; max-width:680px;">
+        Tidak perlu setup database eksternal atau migrate manual — SQLite (<code>data/gremlin.db</code>) dan akun admin awal otomatis dibuat saat <code>bun run dev:api</code> dijalankan.
+      </p>
 
       <div class="cta-box">
         <h2>Siap Mengulik Seluruh Fitur &amp; API?</h2>
