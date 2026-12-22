@@ -476,19 +476,25 @@ function scenarioTest(
   scenario: Scenario,
   targetUrl: string,
   steps: Step[],
-  viewport?: 'desktop' | 'mobile'
+  viewport?: 'desktop' | 'tablet' | 'mobile'
 ): string {
   const checks = compileScenarioChecks(scenario);
   const hasDeadClickCheck = checks.some((check) => check.kind === 'no_dead_click');
   const generatedSteps = stepLines(steps, hasDeadClickCheck);
   const assertions = checkAssertions(scenario, steps);
-  const isMobile = (scenario.viewport || viewport) === 'mobile';
+  const vp = scenario.viewport || viewport;
+  const vpLine =
+    vp === 'mobile'
+      ? 'await page.setViewportSize({ width: 390, height: 844 });\n    '
+      : vp === 'tablet'
+        ? 'await page.setViewportSize({ width: 768, height: 1024 });\n    '
+        : '';
 
   return `  test(${JSON.stringify(scenario.title)}, async ({ page }) => {
 ${telemetryBlock()}
 
     // Initial navigation
-    ${isMobile ? "await page.setViewportSize({ width: 390, height: 844 });\n    " : ''}await page.goto(${JSON.stringify(
+    ${vpLine}await page.goto(${JSON.stringify(
     targetUrl
   )}, { waitUntil: 'networkidle' });
 
@@ -504,18 +510,23 @@ function legacyTest(
   targetUrl: string,
   steps: Step[],
   findings: Finding[],
-  viewport?: 'desktop' | 'mobile'
+  viewport?: 'desktop' | 'tablet' | 'mobile'
 ): string {
   const primaryFinding = findings[0];
   const testTitle = primaryFinding ? `Regression: ${primaryFinding.title}` : `Regression Run ${runId}`;
-  const isMobile = viewport === 'mobile';
+  const vpLine =
+    viewport === 'mobile'
+      ? 'await page.setViewportSize({ width: 390, height: 844 });\n    '
+      : viewport === 'tablet'
+        ? 'await page.setViewportSize({ width: 768, height: 1024 });\n    '
+        : '';
   const generatedSteps = stepLines(steps);
 
   return `  test(${JSON.stringify(testTitle)}, async ({ page }) => {
 ${telemetryBlock()}
 
     // Initial navigation
-    ${isMobile ? "await page.setViewportSize({ width: 390, height: 844 });\n    " : ''}await page.goto('${targetUrl}', { waitUntil: 'networkidle' });
+    ${vpLine}await page.goto('${targetUrl}', { waitUntil: 'networkidle' });
 
 ${generatedSteps.join('\n\n')}
 
@@ -530,7 +541,7 @@ export function exportRegressionSpec(
   targetUrl: string,
   steps: Step[],
   findings: Finding[],
-  viewport?: 'desktop' | 'mobile',
+  viewport?: 'desktop' | 'tablet' | 'mobile',
   scenarios?: Scenario[]
 ): string {
   const executableScenarios = (scenarios || []).filter((scenario) =>

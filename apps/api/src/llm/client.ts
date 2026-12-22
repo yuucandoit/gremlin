@@ -643,6 +643,46 @@ Decide the best next action:`;
 
     return [];
   }
+
+  /**
+   * Lightweight raw text/JSON completion for Playwright script generation,
+   * inline suggestions, and targeted @file chat revisions.
+   */
+  async generateRawText(
+    systemPrompt: string,
+    userPrompt: string,
+    timeoutMs = 25000
+  ): Promise<string | null> {
+    if (!this.apiKey || this.authFailed) return null;
+    try {
+      const res = await fetch(`${this.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+        body: JSON.stringify({
+          model: this.model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          temperature: 0.2,
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        return data.choices?.[0]?.message?.content || null;
+      }
+      const errText = await res.text().catch(() => '');
+      this.handleUnauthorized(res.status, errText);
+    } catch (err) {
+      console.warn(`[Gremlin AI] ⚠️ generateRawText via ${this.model} failed:`, err);
+    }
+    return null;
+  }
 }
 
 export const llmClient = new LLMClient();

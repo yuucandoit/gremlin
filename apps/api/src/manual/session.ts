@@ -25,7 +25,7 @@ import { ReportBuilder } from '../report/builder';
 import { regressionLedger } from '../report/ledger';
 import { exportRegressionSpec } from '../report/exportSpec';
 
-type Viewport = 'desktop' | 'mobile';
+type Viewport = 'desktop' | 'tablet' | 'mobile';
 
 interface ManualSessionState {
   runId: string;
@@ -44,7 +44,9 @@ interface ManualSessionState {
 }
 
 function viewportSize(viewport: Viewport): { width: number; height: number } {
-  return viewport === 'mobile' ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+  if (viewport === 'mobile') return { width: 390, height: 844 };
+  if (viewport === 'tablet') return { width: 768, height: 1024 };
+  return { width: 1280, height: 800 };
 }
 
 function describeAction(action: AgentAction, success: boolean, error?: string | null): string {
@@ -115,7 +117,11 @@ class ManualSessionManager {
       context = await browser.newContext({
         viewport: size,
         isMobile,
-        hasTouch: isMobile,
+        hasTouch: isMobile || viewport === 'tablet',
+        recordVideo: {
+          dir: storage.getVideoDir(runId),
+          size,
+        },
         userAgent: isMobile
           ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 GremlinManual/1.0'
           : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) GremlinManual/1.0',

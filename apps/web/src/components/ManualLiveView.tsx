@@ -25,7 +25,7 @@ interface ManualLiveViewProps {
   targetUrl: string;
   currentUrl?: string;
   status: string;
-  viewport?: 'desktop' | 'mobile';
+  viewport?: 'desktop' | 'tablet' | 'mobile';
   latestScreenshotPath?: string | null;
   onActionDone?: () => void;
   onSelectorPicked?: (selector: string) => void;
@@ -33,11 +33,11 @@ interface ManualLiveViewProps {
 
 function contentRectForContain(
   img: HTMLImageElement,
-  viewport: 'desktop' | 'mobile'
+  viewport: 'desktop' | 'tablet' | 'mobile'
 ): { left: number; top: number; width: number; height: number } {
   const rect = img.getBoundingClientRect();
-  const vw = viewport === 'mobile' ? 390 : 1280;
-  const vh = viewport === 'mobile' ? 844 : 800;
+  const vw = viewport === 'mobile' ? 390 : viewport === 'tablet' ? 768 : 1280;
+  const vh = viewport === 'mobile' ? 844 : viewport === 'tablet' ? 1024 : 800;
   const imageAspect = vw / vh;
   const elementAspect = rect.width / rect.height;
 

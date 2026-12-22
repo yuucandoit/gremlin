@@ -12,6 +12,8 @@ import {
   Download,
   ExternalLink,
   FileCode2,
+  FileSpreadsheet,
+  FileText,
   ListTree,
   MousePointerClick,
   Radio,
@@ -19,9 +21,11 @@ import {
   Sparkles,
   Square,
   Terminal,
+  Video,
   XCircle,
 } from 'lucide-react';
 import {
+  API_BASE,
   finishManualSession,
   getRun,
   getRunReport,
@@ -142,10 +146,10 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
       <div className="flex flex-col justify-between gap-3 border-b border-surface-border pb-3 lg:flex-row lg:items-center">
         <div className="flex flex-wrap items-center gap-3">
           <Link
-            href="/manual"
+            href="/"
             className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition hover:bg-surface-hover hover:text-foreground"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Manual
+            <ArrowLeft className="h-3.5 w-3.5" /> New Test
           </Link>
           <span className="text-muted-foreground">/ </span>
           <div className="flex items-center gap-2 flex-wrap">
@@ -155,7 +159,11 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
             <span className="chip chip-info text-[10px]">Human-in-the-loop</span>
             {currentRun?.viewport && (
               <span className="chip chip-muted text-[10px] font-mono">
-                {currentRun.viewport === 'mobile' ? '📱 390×844' : '🖥️ 1280×800'}
+                {currentRun.viewport === 'mobile'
+                  ? '📱 390×844'
+                  : currentRun.viewport === 'tablet'
+                    ? '🌐 768×1024'
+                    : '🖥️ 1280×800'}
               </span>
             )}
           </div>
@@ -228,6 +236,27 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`${API_BASE}/runs/${runId}/report.xls`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border bg-surface-raised px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-hover"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" />
+                Excel
+              </a>
+              <a
+                href={`${API_BASE}/runs/${runId}/report.pdf`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border bg-surface-raised px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-hover"
+              >
+                <FileText className="h-3.5 w-3.5 text-red-400" />
+                PDF
+              </a>
+              <a
+                href={`${API_BASE}/runs/${runId}/video`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border bg-surface-raised px-3 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-hover"
+              >
+                <Video className="h-3.5 w-3.5 text-blue-400" />
+                Video
+              </a>
               <button
                 type="button"
                 onClick={copySpec}

@@ -7,6 +7,7 @@ import type {
   RunReport,
   Scenario,
   ScenarioCoverage,
+  ViewportMode,
 } from '@gremlin/shared';
 
 export const API_BASE =
@@ -43,7 +44,7 @@ export async function createRun(payload: CreateRunRequest): Promise<Run> {
 
 export async function createManualSession(payload: {
   url: string;
-  viewport?: 'desktop' | 'mobile';
+  viewport?: ViewportMode;
 }): Promise<Run> {
   const res = await fetch(`${API_BASE}/manual`, {
     method: 'POST',

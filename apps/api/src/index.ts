@@ -21,6 +21,7 @@ import { runsRoutes } from './routes/runs';
 import { verifyRoutes } from './routes/verify';
 import { ledgerRoutes } from './routes/ledger';
 import { scopeRoutes } from './routes/scopeRoutes';
+import { studioRoutes } from './routes/studio';
 import { testRoutes } from './routes/testUtils';
 
 // 1. Initialize SQLite tables & default admin user
@@ -76,6 +77,7 @@ const app = new Elysia()
   .use(reportRoutes)
   .use(ledgerRoutes)
   .use(scopeRoutes)
+  .use(studioRoutes)
   .use(testRoutes)
   .listen(port);
 

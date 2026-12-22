@@ -1,4 +1,4 @@
-import type { Run, RunMode, RunStatus, TestPlan } from '@gremlin/shared';
+import type { Run, RunMode, RunStatus, TestPlan, ViewportMode } from '@gremlin/shared';
 import { db } from '../client';
 
 export interface CreateRunInput {
@@ -6,7 +6,7 @@ export interface CreateRunInput {
   url: string;
   mode?: RunMode;
   personaId: string;
-  viewport?: 'desktop' | 'mobile';
+  viewport?: ViewportMode;
   maxSteps?: number;
   timeoutMs?: number;
   autoApprove?: boolean;

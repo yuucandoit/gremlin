@@ -65,6 +65,21 @@ export function runMigrations(): void {
   try {
     db.exec(`ALTER TABLE runs ADD COLUMN env_profile_id TEXT;`);
   } catch {}
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS studio_sessions (
+      id TEXT PRIMARY KEY,
+      url TEXT NOT NULL,
+      prompt TEXT NOT NULL,
+      viewport TEXT NOT NULL DEFAULT 'desktop',
+      status TEXT NOT NULL DEFAULT 'generating',
+      scripts_json TEXT NOT NULL DEFAULT '[]',
+      messages_json TEXT NOT NULL DEFAULT '[]',
+      last_run_id TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
 }
 
 // Auto-run when executed directly

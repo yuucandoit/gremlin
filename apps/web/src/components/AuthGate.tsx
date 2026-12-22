@@ -60,6 +60,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   // Page title mapping
   const getPageTitle = () => {
     if (pathname === '/') return 'New Test';
+    if (pathname.startsWith('/studio')) return 'Chatbot QA Studio';
+    if (pathname.startsWith('/manual')) return 'Manual Builder';
     if (pathname === '/dashboard') return 'Dashboard';
     if (pathname === '/scope') return 'Scope & Authorization';
     if (pathname === '/discovery') return 'Discovery & Map';

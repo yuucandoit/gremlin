@@ -4,6 +4,8 @@ export type RunStatus = 'queued' | 'planning' | 'running' | 'paused' | 'complete
 
 export type RunMode = 'auto' | 'manual';
 
+export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
+
 export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 
 export type SignalType =
@@ -52,7 +54,7 @@ export interface Scenario {
   title: string;
   goal: string;
   personaId?: string;
-  viewport?: 'desktop' | 'mobile';
+  viewport?: ViewportMode;
   needsAuth: boolean;
   authMode: AuthMode;
   risk: ScenarioRisk;
@@ -101,7 +103,7 @@ export interface Run {
   url: string;
   mode?: RunMode;
   personaId: string;
-  viewport?: 'desktop' | 'mobile';
+  viewport?: ViewportMode;
   status: RunStatus;
   maxSteps: number;
   timeoutMs: number;
@@ -239,7 +241,7 @@ export interface CreateRunRequest {
   url: string;
   mode?: RunMode;
   personaId?: string;
-  viewport?: 'desktop' | 'mobile';
+  viewport?: ViewportMode;
   maxSteps?: number;
   timeoutMs?: number;
   chaosMode?: boolean;
@@ -255,7 +257,7 @@ export interface CreateScenarioInput {
   title: string;
   goal: string;
   personaId?: string;
-  viewport?: 'desktop' | 'mobile';
+  viewport?: ViewportMode;
   needsAuth?: boolean;
   authMode?: AuthMode;
   risk?: ScenarioRisk;
@@ -269,7 +271,7 @@ export interface UpdateScenarioInput {
   title?: string;
   goal?: string;
   personaId?: string;
-  viewport?: 'desktop' | 'mobile';
+  viewport?: ViewportMode;
   needsAuth?: boolean;
   authMode?: AuthMode;
   risk?: ScenarioRisk;

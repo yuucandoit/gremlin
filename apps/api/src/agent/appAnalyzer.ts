@@ -132,10 +132,14 @@ export async function inspectLiveAppStructure(page: Page): Promise<AppStructureM
       };
 
       const cleanLabel = (el: Element): string => {
-        const aria = el.getAttribute('aria-label');
-        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        const label = txt || aria || '';
-        return label.slice(0, 48).trim();
+        const clone = el.cloneNode(true) as Element;
+        clone
+          .querySelectorAll('svg, img, [aria-hidden="true"], .material-symbols-outlined, [class*="icon" i], [class*="badge" i], [class*="count" i]')
+          .forEach((n) => n.remove());
+        const txt = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+        const aria = el.getAttribute('aria-label') || '';
+        const rawLabel = (txt || aria).replace(/\s*\d+\+?\s*$/, '').trim();
+        return rawLabel.slice(0, 48).trim();
       };
 
       const headings = Array.from(document.querySelectorAll('h1, h2, h3'))
@@ -194,15 +198,16 @@ export async function inspectLiveAppStructure(page: Page): Promise<AppStructureM
       }
 
       // Geometric Left-Sidebar & Topbar Fallback (catches Tailwind <div> sidebars without <aside>/<nav>!)
+      const nonFeaturePattern =
+        /^(logout|log out|sign out|keluar|profile|profil|account|akun|notifications?|notifikasi|dark|light|theme|tema|collapse|expand|toggle|menu|close|tutup|back|kembali|help|bantuan|search|cari)$/i;
       const interactiveNavNodes = Array.from(
-        document.querySelectorAll('a[href], button, [role="button"], li')
+        document.querySelectorAll('a[href], button, [role="menuitem"]')
       );
       for (const el of interactiveNavNodes) {
         if (!isVisible(el)) continue;
+        // Skip buttons that wrap or sit inside an <a> already handled
+        if (el.tagName !== 'A' && el.querySelector('a[href]')) continue;
         const rect = el.getBoundingClientRect();
-        const style = window.getComputedStyle(el);
-        const isClickable = el.tagName === 'A' || el.tagName === 'BUTTON' || el.getAttribute('role') === 'button' || style.cursor === 'pointer';
-        if (!isClickable) continue;
 
         const inLeftSidebar = rect.left < 260 && rect.width >= 40 && rect.width <= 300 && rect.height >= 24 && rect.height <= 64 && rect.top >= 40;
         const inTopBar = rect.top < 76 && rect.height >= 24 && rect.height <= 56 && rect.width <= 220;
@@ -210,8 +215,11 @@ export async function inspectLiveAppStructure(page: Page): Promise<AppStructureM
         if (inLeftSidebar || inTopBar) {
           const label = cleanLabel(el);
           if (!label || label.length < 2 || label.length > 36) continue;
+          if (nonFeaturePattern.test(label)) continue;
           const resolvedHref = resolveInternalHref(el);
           if (resolvedHref === null) continue;
+          // In topbar, require an internal href unless it's a tab/menuitem to avoid profile/notification buttons
+          if (inTopBar && !inLeftSidebar && !resolvedHref && el.getAttribute('role') !== 'menuitem') continue;
 
           menuCandidates.push({
             label,
@@ -475,37 +483,108 @@ export async function inspectPageFeaturesQuick(page: Page): Promise<PageFeatureS
  * Visits up to 6 discovered menus briefly (~1s each) to inspect the ACTUAL forms,
  * create/edit CTA buttons, tabs, tables, and sub-routes inside every menu before AI planning.
  */
+/**
+ * Lightweight 1x AI Menu Classifier (~200 tokens, 8s hard timeout):
+ * Filters raw DOM navigation candidates into ONLY genuine business feature modules
+ * relevant to the application & user prompt (drops profile dropdowns, breadcrumbs, utility toggles).
+ */
+export async function filterMenusWithAI(
+  menus: DiscoveredMenuItem[],
+  context: { url: string; title: string; prompt?: string; maxMenus?: number }
+): Promise<DiscoveredMenuItem[]> {
+  const limit = context.maxMenus ?? 8;
+  if (menus.length <= 2 || !llmClient.hasLLMConfigured()) {
+    return menus.slice(0, limit);
+  }
+
+  const compact = menus.slice(0, 20).map((m, idx) => ({
+    idx,
+    label: m.label,
+    href: m.href || null,
+    source: m.source,
+  }));
+
+  const sys = `You are a QA Test Architect. From raw UI navigation candidates, select ONLY genuine application feature modules (e.g. Dashboard, Projects, Tasks, Users, Reports, Settings, Orders) relevant to the user's testing goal.
+EXCLUDE utility controls (profile, notifications, theme toggle, collapse sidebar, logout, help, legal/privacy, breadcrumbs, single-item links).
+Return STRICT RAW JSON ONLY:
+{"selectedIndices":[0,1,2]}`;
+
+  const usr = `App URL: ${context.url} (${context.title})
+User Goal: ${(context.prompt || 'Test main features').slice(0, 400)}
+Candidates:
+${JSON.stringify(compact)}`;
+
+  try {
+    const raw = await llmClient.generateRawText(sys, usr, 8000);
+    if (raw) {
+      const start = raw.indexOf('{');
+      const end = raw.lastIndexOf('}');
+      const parsed = JSON.parse(start >= 0 && end > start ? raw.slice(start, end + 1) : raw);
+      if (Array.isArray(parsed?.selectedIndices)) {
+        const picked: DiscoveredMenuItem[] = [];
+        const used = new Set<number>();
+        for (const i of parsed.selectedIndices) {
+          const idx = Number(i);
+          if (Number.isInteger(idx) && idx >= 0 && idx < compact.length && !used.has(idx)) {
+            used.add(idx);
+            picked.push(menus[idx]);
+          }
+          if (picked.length >= limit) break;
+        }
+        if (picked.length > 0) return picked;
+      }
+    }
+  } catch (err) {
+    console.warn('[AppAnalyzer] filterMenusWithAI fallback to deterministic list:', err);
+  }
+
+  return menus.slice(0, limit);
+}
+
 export async function crawlDiscoveredMenus(
   page: Page,
   appMap: AppStructureMap,
-  onProgress?: (menuLabel: string, index: number, total: number, summary: string) => void
+  onProgress?: (menuLabel: string, index: number, total: number, summary: string) => void,
+  options?: { perMenuTimeoutMs?: number; totalBudgetMs?: number; maxMenus?: number }
 ): Promise<AppStructureMap> {
-  const candidates = appMap.menus.slice(0, 6);
+  const maxMenus = options?.maxMenus ?? 10;
+  const perMenuTimeoutMs = options?.perMenuTimeoutMs ?? 4500;
+  const totalBudgetMs = options?.totalBudgetMs ?? 25000;
+  const candidates = appMap.menus.slice(0, maxMenus);
   const total = candidates.length;
   if (total === 0) return appMap;
 
+  const crawlStart = Date.now();
+
   for (let i = 0; i < total; i++) {
     const menu = candidates[i];
-    try {
+    if (Date.now() - crawlStart >= totalBudgetMs) {
+      onProgress?.(
+        menu.label,
+        i + 1,
+        total,
+        'Batas waktu scan tercapai — fitur tetap dimasukkan ke daftar script.'
+      );
+      continue;
+    }
+
+    const inspectOne = async (): Promise<void> => {
       let navigated = false;
       if (menu.isCurrent) {
         navigated = true;
       } else if (menu.href) {
         const targetUrl = new URL(menu.href, appMap.origin || appMap.url).toString();
-        const resp = await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 8000 }).catch(() => null);
+        const resp = await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 3500 }).catch(() => null);
         if (!resp || resp.status() < 400) {
-          if (typeof page.waitForLoadState === 'function') {
-            await page.waitForLoadState('networkidle', { timeout: 2500 }).catch(() => {});
-          }
-          await page.waitForTimeout(350);
+          await page.waitForTimeout(450);
           navigated = true;
         }
       } else if (menu.selector && typeof page.locator === 'function') {
         const beforeClickUrl = page.url();
         const loc = page.locator(menu.selector).first();
         if (await loc.isVisible({ timeout: 500 }).catch(() => false)) {
-          await loc.click({ timeout: 2500 }).catch(() => {});
-          await page.waitForTimeout(500);
+          await loc.click({ timeout: 2000 }).catch(() => {});
+          await page.waitForTimeout(450);
           // Only treat a click-only button as a navigable feature if it actually changed the route
           if (page.url() !== beforeClickUrl) {
             navigated = true;
@@ -515,7 +594,7 @@ export async function crawlDiscoveredMenus(
 
       if (navigated) {
         // Guard: if a menu redirected to /login, skip crawling its inner features
-        if (/\/(login|signin|auth)\b/i.test(page.url())) continue;
+        if (/\/(login|signin|auth)\b/i.test(page.url())) return;
         const details = await inspectPageFeaturesQuick(page);
         menu.crawled = details;
         if (!menu.href) {
@@ -527,6 +606,27 @@ export async function crawlDiscoveredMenus(
           } catch {}
         }
         onProgress?.(menu.label, i + 1, total, details.summaryText);
+      }
+    };
+
+    try {
+      let timedOut = false;
+      await Promise.race([
+        inspectOne(),
+        new Promise<void>((resolve) =>
+          setTimeout(() => {
+            timedOut = true;
+            resolve();
+          }, perMenuTimeoutMs)
+        ),
+      ]);
+      if (timedOut) {
+        onProgress?.(
+          menu.label,
+          i + 1,
+          total,
+          '⚡ Halaman lambat, lanjut ke fitur berikutnya...'
+        );
       }
     } catch {
       // Non-fatal: keep menu in map even if crawl timed out
@@ -553,7 +653,7 @@ export interface PlanMenuScenariosParams {
   appMap: AppStructureMap;
   userPrompt?: string | null;
   authenticated: boolean;
-  viewport: 'desktop' | 'mobile';
+  viewport: 'desktop' | 'tablet' | 'mobile';
   personaId: string;
   startIdx: number;
 }

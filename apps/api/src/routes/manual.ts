@@ -42,7 +42,7 @@ export const manualRoutes = new Elysia({ prefix: '/manual' })
     {
       body: t.Object({
         url: t.String(),
-        viewport: t.Optional(t.Union([t.Literal('desktop'), t.Literal('mobile')])),
+        viewport: t.Optional(t.Union([t.Literal('desktop'), t.Literal('tablet'), t.Literal('mobile')])),
       }),
     }
   )
