@@ -116,47 +116,45 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
   const statusBadge = () => {
     if (isCompleted) {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase text-emerald-300">
-          <CheckCircle2 className="h-3.5 w-3.5" /> Completed
+        <span className="chip chip-pass">
+          <CheckCircle2 className="h-3 w-3" /> Completed
         </span>
       );
     }
     if (isFailed) {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase text-rose-300">
-          <XCircle className="h-3.5 w-3.5" /> Failed
+        <span className="chip chip-fail">
+          <XCircle className="h-3 w-3" /> Failed
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase text-cyan-300">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />
+      <span className="chip chip-info">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-blue-400" />
         {currentRun?.status || 'Starting'}
       </span>
     );
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-4 sm:p-6">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-3 border-b border-border/80 pb-3 lg:flex-row lg:items-center">
+      <div className="flex flex-col justify-between gap-3 border-b border-surface-border pb-3 lg:flex-row lg:items-center">
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/manual"
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-400 transition hover:bg-slate-800/80 hover:text-white"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition hover:bg-surface-hover hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Manual
           </Link>
-          <span className="text-slate-600">/</span>
-          <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">/ </span>
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-lg">🖱️</span>
-            <span className="font-mono text-sm font-bold text-white">Manual #{runId.slice(0, 8)}</span>
+            <span className="font-mono text-sm font-bold text-foreground">Manual #{runId.slice(0, 8)}</span>
             {statusBadge()}
-            <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
-              Human-in-the-loop
-            </span>
+            <span className="chip chip-info text-[10px]">Human-in-the-loop</span>
             {currentRun?.viewport && (
-              <span className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+              <span className="chip chip-muted text-[10px] font-mono">
                 {currentRun.viewport === 'mobile' ? '📱 390×844' : '🖥️ 1280×800'}
               </span>
             )}
@@ -164,8 +162,8 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="hidden items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 font-mono text-[11px] text-slate-400 sm:flex">
-            <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
+          <span className="hidden items-center gap-1.5 rounded-lg border border-surface-border bg-surface-card px-3 py-1.5 font-mono text-[11px] text-muted-foreground sm:flex">
+            <Sparkles className="h-3.5 w-3.5 text-cyan-500" />
             {steps.length} steps · {signals.length} signals · {findings.length} findings
           </span>
 
@@ -174,12 +172,12 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
               type="button"
               onClick={handleFinish}
               disabled={finishing || isQueued}
-              className="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gremlin-500/10 border border-gremlin-500/20 text-gremlin-400 text-xs font-semibold hover:bg-gremlin-500/20 transition disabled:opacity-50"
             >
               {finishing ? (
-                <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-transparent" />
+                <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-gremlin-400 border-t-transparent" />
               ) : (
-                <Square className="h-3.5 w-3.5 fill-emerald-300" />
+                <Square className="h-3.5 w-3.5 fill-current" />
               )}
               {finishing ? 'Menyusun Hasil...' : 'Selesaikan & Buat Hasil'}
             </button>
@@ -188,7 +186,7 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
           {isCompleted && (
             <Link
               href={`/runs/${runId}`}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-raised border border-surface-border text-foreground text-xs font-semibold hover:bg-surface-hover transition"
             >
               <ExternalLink className="h-3.5 w-3.5" /> Full Report
             </Link>
@@ -197,7 +195,7 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
       </div>
 
       {finishError && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-900/80 bg-rose-950/50 px-4 py-3 text-xs text-rose-300">
+        <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-xs text-destructive">
           <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
           {finishError}
         </div>
@@ -205,25 +203,25 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
 
       {/* Result card */}
       {isCompleted && (
-        <div className="space-y-5 rounded-2xl border-2 border-gremlin-500/40 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 shadow-2xl">
-          <div className="flex flex-col justify-between gap-4 border-b border-border/80 pb-4 md:flex-row md:items-center">
+        <div className="space-y-5 stat-card !p-6 border-gremlin-500/30 !border-2">
+          <div className="flex flex-col justify-between gap-4 border-b border-surface-border pb-4 md:flex-row md:items-center">
             <div>
               <div className="mb-1 flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-300">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Hasil Sesi Manual
+                <span className="chip chip-pass text-[10px]">
+                  <CheckCircle2 className="h-3 w-3" /> Hasil Sesi Manual
                 </span>
-                <span className="font-mono text-xs text-slate-400">{steps.length} langkah terekam</span>
+                <span className="font-mono text-xs text-muted-foreground">{steps.length} langkah terekam</span>
               </div>
-              <h2 className="flex flex-wrap items-center gap-2 text-xl font-extrabold text-white">
+              <h2 className="flex flex-wrap items-center gap-2 text-xl font-extrabold text-foreground">
                 {findings.length > 0 ? (
                   <>
                     🚨 {findings.length} Bug / Defect ditemukan
-                    <span className="text-sm font-normal text-slate-400">dari aksi manual Anda</span>
+                    <span className="text-sm font-normal text-muted-foreground">dari aksi manual Anda</span>
                   </>
                 ) : (
                   <>
                     ✅ Sesi selesai tanpa defect kritis
-                    <span className="text-sm font-normal text-slate-400">— telemetry bersih</span>
+                    <span className="text-sm font-normal text-muted-foreground">— telemetry bersih</span>
                   </>
                 )}
               </h2>
@@ -234,18 +232,18 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
                 type="button"
                 onClick={copySpec}
                 disabled={!specCode}
-                className="flex items-center gap-2 rounded-xl bg-gremlin-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-gremlin-500/20 transition hover:bg-gremlin-400 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-gremlin-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-gremlin-500/15 transition hover:bg-gremlin-500 disabled:opacity-50"
               >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? 'Tersalin!' : 'Salin Playwright Spec'}
               </button>
               <button
                 type="button"
                 onClick={downloadSpec}
                 disabled={!specCode}
-                className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border bg-surface-raised px-3 py-2 text-xs font-medium text-foreground transition hover:bg-surface-hover disabled:opacity-50"
               >
-                <Download className="h-4 w-4 text-sky-400" />
+                <Download className="h-3.5 w-3.5 text-gremlin-400" />
                 Unduh .spec.ts
               </button>
             </div>
@@ -253,17 +251,17 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: 'Langkah', value: report?.stats.totalSteps ?? steps.length, color: 'text-white' },
-              { label: 'Signals', value: report?.stats.totalSignals ?? signals.length, color: 'text-amber-300' },
-              { label: 'Findings', value: report?.stats.totalFindings ?? findings.length, color: 'text-rose-300' },
+              { label: 'Langkah', value: report?.stats.totalSteps ?? steps.length, color: 'text-foreground' },
+              { label: 'Signals', value: report?.stats.totalSignals ?? signals.length, color: 'text-amber-500' },
+              { label: 'Findings', value: report?.stats.totalFindings ?? findings.length, color: 'text-destructive' },
               {
                 label: 'Critical',
                 value: report?.stats.criticalCount ?? findings.filter((f: any) => f.severity === 'CRITICAL').length,
-                color: 'text-rose-400',
+                color: 'text-destructive',
               },
             ].map((stat) => (
-              <div key={stat.label} className="rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <div key={stat.label} className="stat-card !p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {stat.label}
                 </div>
                 <div className={`mt-1 font-mono text-xl font-bold ${stat.color}`}>{stat.value}</div>
@@ -273,40 +271,38 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
 
           {findings.length > 0 ? (
             <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Defect dari sesi manual
               </div>
               <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {findings.slice(0, 4).map((finding: any) => (
                   <div
                     key={finding.id}
-                    className="rounded-xl border border-border bg-slate-950/60 p-3.5"
+                    className="stat-card !p-3.5"
                   >
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="rounded border border-rose-500/30 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-rose-300">
-                        {finding.severity}
-                      </span>
-                      <span className="font-mono text-[10px] text-slate-500">Step #{finding.firstDetectedStep}</span>
+                      <span className="chip chip-fail text-[9px]">{finding.severity}</span>
+                      <span className="font-mono text-[10px] text-muted-foreground">Step #{finding.firstDetectedStep}</span>
                     </div>
-                    <div className="line-clamp-1 text-xs font-bold text-slate-200">{finding.title}</div>
-                    <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">{finding.description}</p>
+                    <div className="line-clamp-1 text-xs font-bold text-foreground">{finding.title}</div>
+                    <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">{finding.description}</p>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-emerald-500/20 bg-emerald-950/20 px-4 py-3 text-xs text-emerald-300">
+            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400">
               Tidak ada console error, HTTP 5xx, atau dead click yang tercatat selama sesi manual ini.
             </div>
           )}
 
           {specCode && (
-            <details className="rounded-xl border border-slate-800 bg-slate-950/60">
-              <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-xs font-semibold text-slate-300">
+            <details className="stat-card !p-0 overflow-hidden">
+              <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-xs font-semibold text-foreground hover:bg-surface-hover transition">
                 <Terminal className="h-4 w-4 text-gremlin-400" />
                 Lihat Playwright Regression Spec ({steps.length} steps)
               </summary>
-              <pre className="max-h-72 overflow-auto border-t border-slate-800 p-4 font-mono text-[11px] leading-relaxed text-slate-300">
+              <pre className="max-h-72 overflow-auto border-t border-surface-border p-4 font-mono text-[11px] leading-relaxed text-secondary-foreground bg-surface-dim">
                 <code>{specCode}</code>
               </pre>
             </details>
@@ -336,9 +332,9 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
               onActionDone={() => fetchData()}
             />
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5 text-xs text-slate-400">
+            <div className="stat-card !p-5 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <CheckCircle2 className="h-4 w-4 text-gremlin-400" />
                 Sesi manual sudah ditutup. Browser Chromium telah dimatikan dan hasil telah disimpan.
               </div>
               <Link href={`/runs/${runId}`} className="flex items-center gap-1.5 font-semibold text-gremlin-400 hover:text-gremlin-300">
@@ -350,15 +346,13 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
 
         {/* Right column: recorded steps, signals, and result */}
         <div className="lg:col-span-4">
-          <div className="flex max-h-[calc(100vh-120px)] flex-col rounded-2xl border border-border bg-card p-5 shadow-xl">
-            <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+          <div className="detail-panel max-h-[calc(100vh-120px)] overflow-hidden flex flex-col">
+            <div className="mb-4 flex items-center justify-between border-b border-surface-border pb-3">
               <div className="flex items-center gap-2">
                 <ListTree className="h-4 w-4 text-gremlin-400" />
-                <h3 className="text-sm font-bold text-white">Hasil & Rekaman</h3>
+                <h3 className="text-sm font-bold text-foreground">Hasil & Rekaman</h3>
               </div>
-              <span className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-300">
-                {steps.length} steps
-              </span>
+              <span className="chip chip-muted text-[10px] font-mono">{steps.length} steps</span>
             </div>
 
             <div className="mb-4 grid grid-cols-2 gap-2">
@@ -367,8 +361,8 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
                 onClick={() => setRightTab('steps')}
                 className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                   rightTab === 'steps'
-                    ? 'border-gremlin-500/40 bg-gremlin-500/10 text-gremlin-300'
-                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:text-white'
+                    ? 'border-gremlin-500/30 bg-gremlin-500/10 text-gremlin-400'
+                    : 'border-surface-border bg-surface-raised text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <MousePointerClick className="h-3.5 w-3.5" /> Steps
@@ -378,8 +372,8 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
                 onClick={() => setRightTab('signals')}
                 className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                   rightTab === 'signals'
-                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:text-white'
+                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-500'
+                    : 'border-surface-border bg-surface-raised text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <Radio className="h-3.5 w-3.5" /> Signals ({signals.length})
@@ -391,7 +385,7 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
                 steps.length > 0 ? (
                   <StepTimeline runId={runId} steps={steps} signals={signals} />
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/40 p-8 text-center text-xs text-slate-500">
+                  <div className="stat-card !p-8 text-center text-xs text-muted-foreground border-dashed">
                     <MousePointerClick className="mx-auto mb-2 h-7 w-7 opacity-50" />
                     Belum ada step. Klik layar Chromium atau gunakan action composer untuk mulai.
                   </div>
@@ -399,22 +393,19 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
               ) : signals.length > 0 ? (
                 <div className="space-y-2">
                   {signals.map((signal: any) => (
-                    <div
-                      key={signal.id}
-                      className="rounded-xl border border-border bg-slate-900/70 p-3"
-                    >
+                    <div key={signal.id} className="stat-card !p-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] font-bold uppercase text-amber-300">
+                        <span className="font-mono text-[10px] font-bold uppercase text-amber-500">
                           {signal.type}
                         </span>
-                        <span className="font-mono text-[10px] text-slate-500">Step #{signal.stepNumber}</span>
+                        <span className="font-mono text-[10px] text-muted-foreground">Step #{signal.stepNumber}</span>
                       </div>
-                      <p className="mt-1 break-words font-mono text-[11px] text-slate-300">{signal.message}</p>
+                      <p className="mt-1 break-words font-mono text-[11px] text-secondary-foreground">{signal.message}</p>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/40 p-8 text-center text-xs text-slate-500">
+                <div className="stat-card !p-8 text-center text-xs text-muted-foreground border-dashed">
                   <ShieldAlert className="mx-auto mb-2 h-7 w-7 opacity-50" />
                   Belum ada console error, HTTP 5xx, atau dead click yang terdeteksi.
                 </div>
@@ -422,16 +413,16 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
             </div>
 
             {isQueued && (
-              <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300">
-                <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-amber-300 border-t-transparent" />
+              <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-500">
+                <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
                 Chromium sedang menyala...
               </div>
             )}
 
             {isRunning && (
-              <div className="mt-4 rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2 text-[11px] text-slate-400">
-                <FileCode2 className="mr-1 inline h-3.5 w-3.5 text-sky-400" />
-                Tekan <strong className="text-slate-200">Selesaikan & Buat Hasil</strong> untuk menutup browser,
+              <div className="mt-4 rounded-lg border border-surface-border bg-surface-raised px-3 py-2 text-[11px] text-muted-foreground">
+                <FileCode2 className="mr-1 inline h-3.5 w-3.5 text-gremlin-400" />
+                Tekan <strong className="text-foreground">Selesaikan & Buat Hasil</strong> untuk menutup browser,
                 menyusun findings, dan membuat regression spec.
               </div>
             )}

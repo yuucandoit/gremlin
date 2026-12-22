@@ -4,6 +4,7 @@ import { scenariosRepo } from '../db/repo/scenarios';
 import { stepsRepo } from '../db/repo/steps';
 import { minimizeSteps } from '../verify/minimizeSteps';
 import { verifySpec, type ExpectedFailurePatterns } from '../verify/specVerifier';
+import { requireAuth } from '../middleware/requireAuth';
 
 function deriveExpectedPatterns(scenarioId: string, runId: string): ExpectedFailurePatterns {
   const scenario = scenariosRepo.getById(scenarioId);
@@ -18,7 +19,8 @@ function deriveExpectedPatterns(scenarioId: string, runId: string): ExpectedFail
 export const verifyRoutes = new Elysia({ prefix: '/runs' })
   .post(
     '/:id/verify',
-    async ({ params: { id }, body, set }) => {
+    async ({ headers, params: { id }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const run = runsRepo.getById(id);
       if (!run) {
         set.status = 404;
@@ -55,7 +57,8 @@ export const verifyRoutes = new Elysia({ prefix: '/runs' })
 
   .post(
     '/:id/minimize',
-    async ({ params: { id }, body, set }) => {
+    async ({ headers, params: { id }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const run = runsRepo.getById(id);
       if (!run) {
         set.status = 404;

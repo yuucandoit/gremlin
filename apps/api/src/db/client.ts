@@ -55,6 +55,22 @@ for (const statement of [
   `ALTER TABLE findings ADD COLUMN scenario_id TEXT;`,
   `ALTER TABLE scenarios ADD COLUMN auth_mode TEXT DEFAULT 'none';`,
   `ALTER TABLE scenarios ADD COLUMN checks_json TEXT;`,
+  // PRD §8.1 — missing 21-field TC columns
+  `ALTER TABLE scope_test_cases ADD COLUMN feature TEXT;`,
+  `ALTER TABLE scope_test_cases ADD COLUMN relation_type TEXT DEFAULT 'Pair';`,
+  // PRD §8.2 — missing 25-field Bug columns
+  `ALTER TABLE scope_bugs ADD COLUMN bug_type TEXT NOT NULL DEFAULT 'Functional';`,
+  `ALTER TABLE scope_bugs ADD COLUMN build_version_found TEXT;`,
+  `ALTER TABLE scope_bugs ADD COLUMN build_version_fix TEXT;`,
+  `ALTER TABLE scope_bugs ADD COLUMN triage_category TEXT;`,
+  // SOP §6.2 — discovery REA metadata
+  `ALTER TABLE discovery_pages ADD COLUMN confidence TEXT NOT NULL DEFAULT 'high';`,
+  `ALTER TABLE discovery_pages ADD COLUMN source TEXT NOT NULL DEFAULT 'observation';`,
+  `ALTER TABLE discovery_pages ADD COLUMN app_version TEXT;`,
+  `ALTER TABLE discovery_pages ADD COLUMN role_used TEXT;`,
+  `ALTER TABLE discovery_pages ADD COLUMN access_method TEXT;`,
+  `ALTER TABLE discovery_pages ADD COLUMN locators_json TEXT;`,
+  `ALTER TABLE discovery_pages ADD COLUMN notes TEXT;`,
 ]) {
   try {
     db.exec(statement);

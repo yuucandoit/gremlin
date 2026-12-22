@@ -177,7 +177,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ id:
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <Link
@@ -457,7 +457,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ id:
                         value={codeDraft}
                         onChange={(e) => setCodeDraft(e.target.value)}
                         rows={16}
-                        className="font-mono text-xs text-emerald-300"
+                        className="font-mono text-xs text-gremlin-300"
                       />
                     )}
 
@@ -479,7 +479,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ id:
                             >
                               <div className="flex items-center gap-2 font-medium">
                                 {iter.status === 'passed' ? (
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                  <CheckCircle2 className="w-4 h-4 text-gremlin-400" />
                                 ) : (
                                   <XCircle className="w-4 h-4 text-rose-400" />
                                 )}
@@ -573,7 +573,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ id:
                         📦 {obj.name}
                         {obj.lastHealedAt && <Badge variant="warning">Healed</Badge>}
                       </div>
-                      <div className="font-mono text-emerald-400">Primary: {obj.primarySelector}</div>
+                      <div className="font-mono text-gremlin-400">Primary: {obj.primarySelector}</div>
                       {obj.fallbackSelectors.length > 0 && (
                         <div className="font-mono text-muted-foreground">
                           Fallbacks: {obj.fallbackSelectors.join(' | ')}
@@ -608,7 +608,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ id:
                         <div>
                           <span className="font-semibold text-foreground">{log.objectName || log.objectId}</span>:{' '}
                           <span className="text-rose-400 line-through">{log.originalSelector}</span> →{' '}
-                          <span className="text-emerald-400">{log.newSelector}</span>{' '}
+                          <span className="text-gremlin-400">{log.newSelector}</span>{' '}
                           <Badge variant="outline" className="text-[9px] ml-1">{log.strategy}</Badge>
                         </div>
                         <span className="text-muted-foreground">

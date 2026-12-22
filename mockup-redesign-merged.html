@@ -1,0 +1,2768 @@
+<!-- Gremlin — AI Chatbox -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gremlin — AI Chatbox</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gremlin: {
+              50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#f87171',
+              500:'#ef4444',600:'#dc2626',700:'#b91c1c',800:'#991b1b',900:'#7f1d1d',950:'#450a0a'
+            },
+            surface: {
+              DEFAULT:'#0d0d0d', dim:'#0a0a0a', card:'#131313', raised:'#1a1a1a',
+              hover:'#1f1f1f', border:'#242424', 'border-light':'#303030'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','sans-serif'],
+            mono: ['"JetBrains Mono"','Menlo','monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    body{background:#0d0d0d;color:#e5e5e5}
+    ::-webkit-scrollbar{width:5px;height:5px}
+    ::-webkit-scrollbar-track{background:#131313}
+    ::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+    ::-webkit-scrollbar-thumb:hover{background:#444}
+    .sidebar-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#a3a3a3;cursor:pointer;transition:all .15s;border:1px solid transparent;user-select:none}
+    .sidebar-item:hover{background:#1a1a1a;color:#e5e5e5}
+    .sidebar-item.active{background:rgba(239,68,68,.1);color:#f87171;border-color:rgba(239,68,68,.2)}
+    .sidebar-item .badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap}
+    .chip-pass{background:rgba(34,197,94,.1);color:#4ade80}
+    .chip-fail{background:rgba(239,68,68,.1);color:#f87171}
+    .chip-warn{background:rgba(234,179,8,.1);color:#facc15}
+    .chip-info{background:rgba(96,165,250,.1);color:#60a5fa}
+    .chip-muted{background:rgba(163,163,163,.1);color:#a3a3a3}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+    .btn-primary{background:#dc2626;color:#fff}.btn-primary:hover{background:#ef4444}
+    .btn-secondary{background:#1a1a1a;color:#e5e5e5;border:1px solid #303030}.btn-secondary:hover{background:#242424}
+    .btn-ghost{background:transparent;color:#a3a3a3;border:1px solid transparent}.btn-ghost:hover{background:#1a1a1a;color:#e5e5e5}
+    .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+    .chat-bubble{max-width:85%;padding:14px 18px;border-radius:16px;font-size:13.5px;line-height:1.65;word-break:break-word}
+    .chat-bubble.user{background:linear-gradient(135deg,#dc2626 0%,#b91c1c 100%);color:#fff;border-bottom-right-radius:4px;margin-left:auto}
+    .chat-bubble.assistant{background:#1a1a1a;border:1px solid #242424;color:#e5e5e5;border-bottom-left-radius:4px}
+    .chat-bubble.system{background:rgba(96,165,250,.06);border:1px solid rgba(96,165,250,.15);color:#93c5fd;font-size:12px;border-radius:10px;text-align:center;max-width:100%}
+    .chat-input-wrap{background:#131313;border:1px solid #242424;border-radius:16px;transition:border-color .2s}
+    .chat-input-wrap:focus-within{border-color:rgba(239,68,68,.4)}
+    .tool-card{background:#0d0d0d;border:1px solid #242424;border-radius:10px;padding:12px 16px;font-size:12px}
+    .tool-card .tool-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+    .conv-item{padding:10px 14px;border-radius:10px;cursor:pointer;transition:all .12s;border:1px solid transparent}
+    .conv-item:hover{background:#1a1a1a}
+    .conv-item.active{background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.15)}
+    .sidebar-collapsed .sidebar-label,.sidebar-collapsed .sidebar-section-title{display:none}
+    .sidebar-collapsed aside{width:60px!important}
+    .sidebar-collapsed .sidebar-item{justify-content:center;padding:10px}
+    .sidebar-collapsed .sidebar-item .badge{display:none}
+    .sidebar-collapsed .sidebar-footer{flex-direction:column;gap:4px}
+    .sidebar-collapsed .sidebar-footer .user-info{display:none}
+    .file-chip{display:inline-flex;align-items:center;gap:6px;background:#1a1a1a;border:1px solid #303030;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:500;color:#d4d4d4}
+    .rea-step{display:flex;align-items:flex-start;gap:12px;position:relative}
+    .rea-step .dot{width:24px;height:24px;border-radius:50%;border:2px solid #303030;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700;z-index:1;background:#0d0d0d}
+    .rea-step .dot.done{background:#15803d;border-color:#15803d;color:#fff}
+    .rea-step .line{position:absolute;left:11px;top:24px;width:2px;height:calc(100% - 12px);background:#15803d}
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div id="app" class="flex min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-[240px] shrink-0 min-h-[1024px] bg-surface-card border-r border-surface-border flex flex-col justify-between transition-all duration-200" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="px-4 py-4 flex items-center gap-3 border-b border-surface-border">
+          <div class="w-8 h-8 rounded-lg bg-gremlin-600 flex items-center justify-center text-white text-base shrink-0">👹</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-bold text-sm text-white tracking-tight">GREMLIN</span>
+            <span class="text-[10px] text-gremlin-400 font-mono uppercase">AI Full-Cycle QA Agent</span>
+          </div>
+          <button onclick="document.getElementById(&#39;app&#39;).classList.toggle(&#39;sidebar-collapsed&#39;)" class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1 rounded transition" title="Collapse">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path></svg>
+          </button>
+        </div>
+        <nav class="p-3 flex flex-col gap-0.5">
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2">AI Agent</div>
+          <div class="sidebar-item active">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">AI Chatbox</span>
+            <span class="sidebar-label badge bg-gremlin-500/20 text-gremlin-400">NEW</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Overview</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+            <span class="sidebar-label">Dashboard</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"></path></svg>
+            <span class="sidebar-label">New Test</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Governance</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span class="sidebar-label">Scope &amp; Izin</span>
+            <span class="sidebar-label badge bg-emerald-500/15 text-emerald-400">✓</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+            <span class="sidebar-label">Discovery &amp; Map</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Testing</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
+            <span class="sidebar-label">Test Cases</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l1.88 1.88M14.12 3.88L16 2M9 7.13v-1a3 3 0 016 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6z"></path></svg>
+            <span class="sidebar-label">Bug Tracker</span>
+            <span class="sidebar-label badge bg-gremlin-500/15 text-gremlin-400">5</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span class="sidebar-label">Runs</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">Projects</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Intelligence</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
+            <span class="sidebar-label">Traceability</span>
+            <span class="sidebar-label badge bg-purple-500/15 text-purple-400">NEW</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+            <span class="sidebar-label">Reports &amp; KPI</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            <span class="sidebar-label">Open API</span>
+          </div>
+        </nav>
+      </div>
+      <div class="sidebar-footer px-4 py-3 border-t border-surface-border flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-gremlin-900/60 border border-gremlin-800/50 flex items-center justify-center text-gremlin-400 text-xs font-bold shrink-0">RK</div>
+        <div class="user-info flex flex-col min-w-0">
+          <span class="text-xs font-semibold text-white truncate">Rina Kusuma</span>
+          <span class="text-[10px] text-neutral-400 truncate">QA Software Lead</span>
+        </div>
+        <button class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1" title="Logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT: AI CHATBOX -->
+    <div class="flex-1 flex min-h-[1024px] min-w-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Chat Sidebar (Conversation List) -->
+      <div class="w-[280px] shrink-0 bg-surface-dim border-r border-surface-border flex flex-col">
+        <div class="p-4 border-b border-surface-border">
+          <button class="btn btn-primary w-full justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
+            New Project Chat
+          </button>
+        </div>
+        <div class="px-4 py-2">
+          <input type="text" placeholder="Search conversations..." class="w-full bg-surface-card border border-surface-border rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 focus:border-gremlin-600">
+        </div>
+        <div class="flex-1 px-3 py-2 flex flex-col gap-1">
+          <div class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-2 py-1.5">Today</div>
+          <div class="conv-item active" onclick="selectConv(this)">
+            <div class="flex items-center gap-2 mb-1">
+              <div class="w-2 h-2 rounded-full bg-gremlin-500 shrink-0"></div>
+              <span class="text-xs font-semibold text-white truncate flex-1">GlitchMart E-Commerce</span>
+            </div>
+            <p class="text-[11px] text-neutral-400 line-clamp-2 pl-4">Analisis repo dan buat test case dari PRD checkout flow...</p>
+            <div class="flex items-center gap-2 mt-1.5 pl-4">
+              <span class="chip chip-info" style="padding:1px 6px;font-size:10px">REA ✓</span>
+              <span class="chip chip-pass" style="padding:1px 6px;font-size:10px">44 TC</span>
+              <span class="text-[10px] text-neutral-400 ml-auto">14:32</span>
+            </div>
+          </div>
+          <div class="conv-item" onclick="selectConv(this)">
+            <div class="flex items-center gap-2 mb-1">
+              <div class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></div>
+              <span class="text-xs font-semibold text-neutral-300 truncate flex-1">HealthTrack Mobile API</span>
+            </div>
+            <p class="text-[11px] text-neutral-400 line-clamp-2 pl-4">Generate API contract tests untuk patient endpoints...</p>
+            <div class="flex items-center gap-2 mt-1.5 pl-4">
+              <span class="chip chip-warn" style="padding:1px 6px;font-size:10px">Running</span>
+              <span class="text-[10px] text-neutral-400 ml-auto">11:05</span>
+            </div>
+          </div>
+          <div class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-2 py-1.5 mt-2">Yesterday</div>
+          <div class="conv-item" onclick="selectConv(this)">
+            <div class="flex items-center gap-2 mb-1">
+              <div class="w-2 h-2 rounded-full bg-neutral-600 shrink-0"></div>
+              <span class="text-xs font-semibold text-neutral-300 truncate flex-1">InternalHR Portal</span>
+            </div>
+            <p class="text-[11px] text-neutral-400 line-clamp-2 pl-4">Review test cases modul absensi + payroll...</p>
+            <div class="flex items-center gap-2 mt-1.5 pl-4">
+              <span class="chip chip-pass" style="padding:1px 6px;font-size:10px">Done</span>
+              <span class="chip chip-muted" style="padding:1px 6px;font-size:10px">28 TC</span>
+              <span class="text-[10px] text-neutral-400 ml-auto">Yesterday</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Main Area -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <header class="h-14 shrink-0 bg-surface-card border-b border-surface-border px-6 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-gremlin-600/20 flex items-center justify-center text-gremlin-400 text-sm shrink-0">👹</div>
+            <div class="min-w-0">
+              <span class="font-semibold text-sm text-white block truncate">GlitchMart E-Commerce</span>
+              <span class="text-[10px] text-neutral-400 font-mono">Project linked · REA completed · 44 test cases</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="btn btn-ghost btn-sm">Credentials</button>
+            <button class="btn btn-ghost btn-sm">Traceability</button>
+            <button class="btn btn-secondary btn-sm">▶ Run All Tests</button>
+          </div>
+        </header>
+
+        <div class="flex-1 px-6 py-6 flex flex-col gap-5 max-w-4xl mx-auto w-full">
+          <div class="chat-bubble system">🤖 Project <strong>GlitchMart E-Commerce</strong> created · Chat context initialized</div>
+          <div class="flex justify-end">
+            <div class="flex flex-col items-end gap-2 max-w-[85%]">
+              <div class="chat-bubble user">
+                Ini PRD untuk fitur checkout flow GlitchMart. Tolong analisis repo-nya juga dan buatkan test case lengkap.<br><br>
+                Repo: <span class="font-mono text-white">https://github.com/acme/glitchmart</span><br>
+                Branch: <span class="font-mono text-white">develop</span>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap justify-end">
+                <div class="file-chip">PRD-Checkout-v2.1.pdf <span class="text-neutral-400">2.4 MB</span></div>
+                <div class="file-chip">API-Spec-Checkout.xlsx <span class="text-neutral-400">340 KB</span></div>
+              </div>
+              <span class="text-[10px] text-neutral-400">14:28</span>
+            </div>
+          </div>
+
+          <div class="flex justify-start">
+            <div class="flex flex-col items-start gap-2 max-w-[85%] w-full">
+              <div class="flex items-center gap-2 mb-0.5">
+                <div class="w-6 h-6 rounded-full bg-gremlin-600 flex items-center justify-center text-white text-[10px] shrink-0">👹</div>
+                <span class="text-xs font-semibold text-neutral-400">Gremlin AI</span>
+                <span class="text-[10px] text-neutral-400">14:29</span>
+              </div>
+              <div class="chat-bubble assistant">
+                ✅ Credentials tersimpan dan terenkripsi. Proses <strong>Reverse Engineering Analysis (REA)</strong> selesai:
+              </div>
+              <div class="tool-card w-full">
+                <div class="tool-header text-blue-400">Reverse Engineering Analysis · Completed</div>
+                <div class="flex flex-col gap-3 mt-2 ml-1">
+                  <div class="rea-step">
+                    <div class="dot done">✓</div>
+                    <div class="line"></div>
+                    <div class="flex-1">
+                      <div class="text-xs font-semibold text-white">Clone Repository &amp; Parse PRD</div>
+                      <div class="text-[11px] text-neutral-400 mt-0.5">github.com/acme/glitchmart @ develop · 47 requirements extracted</div>
+                    </div>
+                    <span class="chip chip-pass" style="font-size:10px">Done</span>
+                  </div>
+                  <div class="rea-step">
+                    <div class="dot done">✓</div>
+                    <div class="flex-1">
+                      <div class="text-xs font-semibold text-white">Generate Test Cases &amp; Playwright Scripts</div>
+                      <div class="text-[11px] text-neutral-400 mt-0.5">44 test cases generated across 5 modules</div>
+                    </div>
+                    <span class="chip chip-pass" style="font-size:10px">Done</span>
+                  </div>
+                </div>
+                <div class="flex gap-2 mt-4 pt-3 border-t border-surface-border">
+                  <button class="btn btn-primary btn-sm flex-1 justify-center">📋 Review &amp; Edit Test Cases</button>
+                  <button class="btn btn-secondary btn-sm">Open Project Detail →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="shrink-0 border-t border-surface-border bg-surface-dim px-6 py-4">
+          <div class="max-w-4xl mx-auto">
+            <div class="chat-input-wrap flex items-end gap-3 px-4 py-3">
+              <button class="shrink-0 text-neutral-400 hover:text-gremlin-400 transition p-1 rounded-lg hover:bg-surface-raised" title="Upload file">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"></path></svg>
+              </button>
+              <textarea rows="1" placeholder="Ketik instruksi untuk Gremlin AI... (upload file, URL repo, atau perintah langsung)" class="flex-1 bg-transparent text-sm text-white placeholder-neutral-400 resize-none focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 max-h-32"></textarea>
+              <button class="shrink-0 w-9 h-9 rounded-lg bg-gremlin-600 hover:bg-gremlin-500 flex items-center justify-center text-white transition" title="Send">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+              </button>
+            </div>
+            <div class="flex items-center justify-between mt-2 px-1 text-[10px] text-neutral-400">
+              <span>📎 PDF, DOCX, XLSX, TXT, CSV, Images • 🔗 GitHub / GitLab URL</span>
+              <span><span class="text-gremlin-400">●</span> AI Engine: gpt-4o-mini</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function selectConv(el) {
+      document.querySelectorAll('.conv-item').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+    }
+  </script>
+
+
+</body></html>
+
+<!-- Gremlin — Projects -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gremlin — Projects</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gremlin: {
+              50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#f87171',
+              500:'#ef4444',600:'#dc2626',700:'#b91c1c',800:'#991b1b',900:'#7f1d1d',950:'#450a0a'
+            },
+            surface: {
+              DEFAULT:'#0d0d0d', dim:'#0a0a0a', card:'#131313', raised:'#1a1a1a',
+              hover:'#1f1f1f', border:'#242424', 'border-light':'#303030'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','sans-serif'],
+            mono: ['"JetBrains Mono"','Menlo','monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    body{background:#0d0d0d;color:#e5e5e5}
+    .sidebar-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#a3a3a3;cursor:pointer;transition:all .15s;border:1px solid transparent;user-select:none}
+    .sidebar-item:hover{background:#1a1a1a;color:#e5e5e5}
+    .sidebar-item.active{background:rgba(239,68,68,.1);color:#f87171;border-color:rgba(239,68,68,.2)}
+    .sidebar-item .badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .stat-card{background:#131313;border:1px solid #242424;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s}
+    .stat-card:hover{border-color:#333}
+    .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap}
+    .chip-pass{background:rgba(34,197,94,.1);color:#4ade80}
+    .chip-warn{background:rgba(234,179,8,.1);color:#facc15}
+    .chip-muted{background:rgba(163,163,163,.1);color:#a3a3a3}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+    .btn-primary{background:#dc2626;color:#fff}.btn-primary:hover{background:#ef4444}
+    .btn-secondary{background:#1a1a1a;color:#e5e5e5;border:1px solid #303030}.btn-secondary:hover{background:#242424}
+    .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+    .progress-bar{height:6px;border-radius:3px;background:#1a1a1a;overflow:hidden}
+    .progress-bar .fill{height:100%;border-radius:3px;transition:width .3s}
+    .sidebar-collapsed .sidebar-label,.sidebar-collapsed .sidebar-section-title{display:none}
+    .sidebar-collapsed aside{width:60px!important}
+    .sidebar-collapsed .sidebar-item{justify-content:center;padding:10px}
+    .sidebar-collapsed .sidebar-item .badge{display:none}
+    .sidebar-collapsed .sidebar-footer{flex-direction:column;gap:4px}
+    .sidebar-collapsed .sidebar-footer .user-info{display:none}
+    .toggle-switch{position:relative;width:36px;height:20px;background:#242424;border-radius:999px;cursor:pointer;transition:background .2s;border:1px solid #303030;flex-shrink:0}
+    .toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:#a3a3a3;border-radius:50%;transition:transform .2s,background .2s}
+    .toggle-switch.on{background:rgba(220,38,38,.25);border-color:rgba(239,68,68,.5)}
+    .toggle-switch.on::after{transform:translateX(16px);background:#ef4444}
+    .emoji-opt{width:36px;height:36px;border-radius:8px;background:#1a1a1a;border:1px solid #242424;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:all .15s}
+    .emoji-opt:hover{border-color:#404040;background:#242424}
+    .emoji-opt.selected{border-color:#ef4444;background:rgba(239,68,68,.12)}
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div id="app" class="flex min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-[240px] shrink-0 min-h-[1024px] bg-surface-card border-r border-surface-border flex flex-col justify-between transition-all duration-200" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="px-4 py-4 flex items-center gap-3 border-b border-surface-border">
+          <div class="w-8 h-8 rounded-lg bg-gremlin-600 flex items-center justify-center text-white text-base shrink-0">👹</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-bold text-sm text-white tracking-tight">GREMLIN</span>
+            <span class="text-[10px] text-gremlin-400 font-mono uppercase">AI Full-Cycle QA Agent</span>
+          </div>
+          <button onclick="document.getElementById(&#39;app&#39;).classList.toggle(&#39;sidebar-collapsed&#39;)" class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1 rounded transition" title="Collapse">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path></svg>
+          </button>
+        </div>
+        <nav class="p-3 flex flex-col gap-0.5">
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2">AI Agent</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">AI Chatbox</span>
+            <span class="sidebar-label badge bg-gremlin-500/20 text-gremlin-400">NEW</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Overview</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+            <span class="sidebar-label">Dashboard</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"></path></svg>
+            <span class="sidebar-label">New Test</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Governance</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span class="sidebar-label">Scope &amp; Izin</span>
+            <span class="sidebar-label badge bg-emerald-500/15 text-emerald-400">✓</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+            <span class="sidebar-label">Discovery &amp; Map</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Testing</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
+            <span class="sidebar-label">Test Cases</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l1.88 1.88M14.12 3.88L16 2M9 7.13v-1a3 3 0 016 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6z"></path></svg>
+            <span class="sidebar-label">Bug Tracker</span>
+            <span class="sidebar-label badge bg-gremlin-500/15 text-gremlin-400">5</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span class="sidebar-label">Runs</span>
+          </div>
+          <div class="sidebar-item active">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">Projects</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Intelligence</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
+            <span class="sidebar-label">Traceability</span>
+            <span class="sidebar-label badge bg-purple-500/15 text-purple-400">NEW</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+            <span class="sidebar-label">Reports &amp; KPI</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            <span class="sidebar-label">Open API</span>
+          </div>
+        </nav>
+      </div>
+      <div class="sidebar-footer px-4 py-3 border-t border-surface-border flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-gremlin-900/60 border border-gremlin-800/50 flex items-center justify-center text-gremlin-400 text-xs font-bold shrink-0">RK</div>
+        <div class="user-info flex flex-col min-w-0">
+          <span class="text-xs font-semibold text-white truncate">Rina Kusuma</span>
+          <span class="text-[10px] text-neutral-400 truncate">QA Software Lead</span>
+        </div>
+        <button class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1" title="Logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT: PROJECTS -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <div class="border-b border-surface-border px-8 py-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-lg font-bold text-white flex items-center gap-2">📂 Projects
+            <span id="projects-count-badge" class="chip chip-muted ml-2" style="font-size:10px">4 Projects</span>
+          </h1>
+          <p class="text-xs text-neutral-400 mt-1">Projects created manually or via AI Chatbox appear here. Click any project to open Project Detail.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a3a3a3" stroke-width="2" class="absolute left-3 top-1/2 -translate-y-1/2"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.35-4.35"></path></svg>
+            <input type="text" placeholder="Search projects..." class="bg-surface-card border border-surface-border rounded-lg pl-9 pr-4 py-2 text-xs text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 focus:border-gremlin-600 w-56">
+          </div>
+          <select class="bg-surface-card border border-surface-border rounded-lg px-3 py-2 text-xs text-neutral-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 focus:border-gremlin-600">
+            <option>All Status</option>
+            <option>Active</option>
+            <option>Completed</option>
+            <option>Draft</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="openNewProjectModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
+            New Project
+          </button>
+          <button class="btn btn-primary btn-sm">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+            New via AI Chat
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Stats -->
+      <div class="px-8 py-5 grid grid-cols-5 gap-4">
+        <div class="stat-card">
+          <div class="text-[11px] text-neutral-400 font-semibold uppercase tracking-wide">Total Projects</div>
+          <div id="projects-stat-total" class="text-2xl font-bold text-white">4</div>
+          <div class="text-[11px] text-neutral-400">All workspaces</div>
+        </div>
+        <div class="stat-card">
+          <div class="text-[11px] text-neutral-400 font-semibold uppercase tracking-wide">Active</div>
+          <div class="text-2xl font-bold text-emerald-400">3</div>
+          <div class="text-[11px] text-neutral-400">Currently running</div>
+        </div>
+        <div class="stat-card">
+          <div class="text-[11px] text-neutral-400 font-semibold uppercase tracking-wide">Total Test Cases</div>
+          <div class="text-2xl font-bold text-blue-400">127</div>
+          <div class="text-[11px] text-neutral-400">Across all projects</div>
+        </div>
+        <div class="stat-card">
+          <div class="text-[11px] text-neutral-400 font-semibold uppercase tracking-wide">Open Bugs</div>
+          <div class="text-2xl font-bold text-gremlin-400">12</div>
+          <div class="text-[11px] text-neutral-400">Needs attention</div>
+        </div>
+        <div class="stat-card">
+          <div class="text-[11px] text-neutral-400 font-semibold uppercase tracking-wide">Avg. Pass Rate</div>
+          <div class="text-2xl font-bold text-emerald-400">87%</div>
+          <div class="progress-bar mt-1"><div class="fill bg-emerald-500" style="width:87%"></div></div>
+        </div>
+      </div>
+
+      <!-- Project Cards Grid -->
+      <div class="px-8 pb-8 flex-1">
+        <div id="projects-grid" class="grid grid-cols-2 gap-5">
+          <!-- Card 1 -->
+          <div class="bg-surface-card border border-surface-border rounded-xl overflow-hidden hover:border-surface-border-light transition-all cursor-pointer group" onclick="showToast(&#39;Membuka Project Detail: GlitchMart E-Commerce&#39;)">
+            <div class="p-5">
+              <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-lg bg-gremlin-500/10 border border-gremlin-500/20 flex items-center justify-center text-lg">🛒</div>
+                  <div>
+                    <h3 class="text-sm font-bold text-white group-hover:text-gremlin-400 transition-colors">GlitchMart E-Commerce</h3>
+                    <div class="text-[11px] text-neutral-400 font-mono mt-0.5">github.com/acme/glitchmart</div>
+                  </div>
+                </div>
+                <span class="chip chip-pass">Active</span>
+              </div>
+              <p class="text-xs text-neutral-400 mb-4 line-clamp-2">Full-cycle QA untuk e-commerce platform — checkout flow, payment gateway, shipping, user auth, product catalog.</p>
+              <div class="flex items-center gap-1.5 mb-4 text-[10px] font-semibold flex-wrap">
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ PRD</span>
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ REA</span>
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ TC</span>
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ Script</span>
+                <span class="bg-blue-500/10 text-blue-300 px-2 py-0.5 rounded-full">⟳ Running</span>
+              </div>
+              <div class="grid grid-cols-4 gap-3">
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-white">44</div><div class="text-[10px] text-neutral-400">Test Cases</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-emerald-400">36</div><div class="text-[10px] text-neutral-400">Passed</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-gremlin-400">5</div><div class="text-[10px] text-neutral-400">Bugs</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-blue-400">86%</div><div class="text-[10px] text-neutral-400">Pass Rate</div></div>
+              </div>
+            </div>
+            <div class="border-t border-surface-border px-5 py-2.5 flex items-center justify-between gap-2 bg-surface-dim/30 text-[11px] text-neutral-400">
+              <span>24 messages · Today, 14:32</span>
+              <button type="button" class="btn btn-secondary btn-sm !py-1 !px-2.5 !text-[11px]" onclick="event.stopPropagation();showToast(&#39;Membuka Chat Project GlitchMart di AI Chatbox...&#39;)">💬 Chat Project</button>
+            </div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="bg-surface-card border border-surface-border rounded-xl overflow-hidden hover:border-surface-border-light transition-all cursor-pointer group" onclick="showToast(&#39;Membuka Project Detail: HealthTrack Mobile API&#39;)">
+            <div class="p-5">
+              <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-lg">🏥</div>
+                  <div>
+                    <h3 class="text-sm font-bold text-white group-hover:text-gremlin-400 transition-colors">HealthTrack Mobile API</h3>
+                    <div class="text-[11px] text-neutral-400 font-mono mt-0.5">gitlab.com/health/api-v3</div>
+                  </div>
+                </div>
+                <span class="chip chip-pass">Active</span>
+              </div>
+              <p class="text-xs text-neutral-400 mb-4 line-clamp-2">API contract testing untuk patient management endpoints — CRUD, appointment scheduling, prescription, billing.</p>
+              <div class="flex items-center gap-1.5 mb-4 text-[10px] font-semibold flex-wrap">
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ PRD</span>
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ REA</span>
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ TC</span>
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ Script</span>
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ Done</span>
+              </div>
+              <div class="grid grid-cols-4 gap-3">
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-white">38</div><div class="text-[10px] text-neutral-400">Test Cases</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-emerald-400">35</div><div class="text-[10px] text-neutral-400">Passed</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-gremlin-400">2</div><div class="text-[10px] text-neutral-400">Bugs</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-emerald-400">92%</div><div class="text-[10px] text-neutral-400">Pass Rate</div></div>
+              </div>
+            </div>
+            <div class="border-t border-surface-border px-5 py-2.5 flex items-center justify-between gap-2 bg-surface-dim/30 text-[11px] text-neutral-400">
+              <span>18 messages · Today, 11:15</span>
+              <button type="button" class="btn btn-secondary btn-sm !py-1 !px-2.5 !text-[11px]" onclick="event.stopPropagation();showToast(&#39;Membuka Chat Project HealthTrack di AI Chatbox...&#39;)">💬 Chat Project</button>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="bg-surface-card border border-surface-border rounded-xl overflow-hidden hover:border-surface-border-light transition-all cursor-pointer group" onclick="showToast(&#39;Membuka Project Detail: FinanceHub Dashboard&#39;)">
+            <div class="p-5">
+              <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-lg">💰</div>
+                  <div>
+                    <h3 class="text-sm font-bold text-white group-hover:text-gremlin-400 transition-colors">FinanceHub Dashboard</h3>
+                    <div class="text-[11px] text-neutral-400 font-mono mt-0.5">github.com/fintech/hub-web</div>
+                  </div>
+                </div>
+                <span class="chip chip-pass">Active</span>
+              </div>
+              <p class="text-xs text-neutral-400 mb-4 line-clamp-2">Financial dashboard — portfolio analytics, transaction history, real-time market data, reporting module.</p>
+              <div class="flex items-center gap-1.5 mb-4 text-[10px] font-semibold flex-wrap">
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ PRD</span>
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ REA</span>
+                <span class="bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded-full">⟳ TC Gen</span>
+                <span class="bg-neutral-500/10 text-neutral-400 px-2 py-0.5 rounded-full">— Script</span>
+                <span class="bg-neutral-500/10 text-neutral-400 px-2 py-0.5 rounded-full">— Run</span>
+              </div>
+              <div class="grid grid-cols-4 gap-3">
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-white">31</div><div class="text-[10px] text-neutral-400">Test Cases</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-neutral-400">—</div><div class="text-[10px] text-neutral-400">Passed</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-neutral-400">—</div><div class="text-[10px] text-neutral-400">Bugs</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-neutral-400">—</div><div class="text-[10px] text-neutral-400">Pass Rate</div></div>
+              </div>
+            </div>
+            <div class="border-t border-surface-border px-5 py-2.5 flex items-center justify-between gap-2 bg-surface-dim/30 text-[11px] text-neutral-400">
+              <span>12 messages · Yesterday, 16:45</span>
+              <button type="button" class="btn btn-secondary btn-sm !py-1 !px-2.5 !text-[11px]" onclick="event.stopPropagation();showToast(&#39;Membuka Chat Project FinanceHub di AI Chatbox...&#39;)">💬 Chat Project</button>
+            </div>
+          </div>
+
+          <!-- Card 4 -->
+          <div class="bg-surface-card border border-surface-border rounded-xl overflow-hidden hover:border-surface-border-light transition-all cursor-pointer group" onclick="showToast(&#39;Membuka Project Detail: SocialPulse Mobile&#39;)">
+            <div class="p-5">
+              <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-lg">📱</div>
+                  <div>
+                    <h3 class="text-sm font-bold text-white group-hover:text-gremlin-400 transition-colors">SocialPulse Mobile</h3>
+                    <div class="text-[11px] text-neutral-400 font-mono mt-0.5">github.com/social/pulse-app</div>
+                  </div>
+                </div>
+                <span class="chip chip-warn">Draft</span>
+              </div>
+              <p class="text-xs text-neutral-400 mb-4 line-clamp-2">Social media analytics mobile app — PRD sudah diupload, menunggu repo URL untuk mulai REA analysis.</p>
+              <div class="flex items-center gap-1.5 mb-4 text-[10px] font-semibold flex-wrap">
+                <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">✓ PRD</span>
+                <span class="bg-neutral-500/10 text-neutral-400 px-2 py-0.5 rounded-full">— REA</span>
+                <span class="bg-neutral-500/10 text-neutral-400 px-2 py-0.5 rounded-full">— TC</span>
+                <span class="bg-neutral-500/10 text-neutral-400 px-2 py-0.5 rounded-full">— Script</span>
+                <span class="bg-neutral-500/10 text-neutral-400 px-2 py-0.5 rounded-full">— Run</span>
+              </div>
+              <div class="grid grid-cols-4 gap-3">
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-neutral-400">16</div><div class="text-[10px] text-neutral-400">Requirements</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-neutral-400">—</div><div class="text-[10px] text-neutral-400">Passed</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-neutral-400">—</div><div class="text-[10px] text-neutral-400">Bugs</div></div>
+                <div class="bg-surface/50 rounded-lg p-2.5 text-center"><div class="text-sm font-bold text-neutral-400">—</div><div class="text-[10px] text-neutral-400">Pass Rate</div></div>
+              </div>
+            </div>
+            <div class="border-t border-surface-border px-5 py-2.5 flex items-center justify-between gap-2 bg-surface-dim/30 text-[11px] text-neutral-400">
+              <span>4 messages · Dec 19, 09:20</span>
+              <button type="button" class="btn btn-secondary btn-sm !py-1 !px-2.5 !text-[11px]" onclick="event.stopPropagation();showToast(&#39;Membuka Chat Project SocialPulse di AI Chatbox...&#39;)">💬 Chat Project</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW PROJECT MANUAL -->
+  <div id="modal-new-project" style="display:none" class="fixed inset-0 z-50 bg-black/75 items-center justify-center p-4" onclick="if(event.target===this)closeNewProjectModal()">
+    <div class="bg-surface-card border border-surface-border rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+      <div class="px-6 py-4 border-b border-surface-border flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">New Project (Manual)</h2>
+          <p class="text-xs text-neutral-400 mt-0.5">Buat workspace QA project secara manual tanpa AI Chat</p>
+        </div>
+        <button onclick="closeNewProjectModal()" class="text-neutral-400 hover:text-white p-1 rounded-lg hover:bg-surface-raised">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form onsubmit="createManualProject(event)" class="p-6 space-y-4">
+        <div class="flex gap-3 items-end">
+          <div class="flex-1">
+            <label class="text-[11px] text-neutral-400 font-semibold block mb-1.5">Project Name <span class="text-gremlin-400">*</span></label>
+            <input id="np-name" type="text" required placeholder="e.g. PayFlow Payment Gateway" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 focus:border-gremlin-600">
+          </div>
+          <div>
+            <label class="text-[11px] text-neutral-400 font-semibold block mb-1.5">Icon</label>
+            <div class="flex gap-1" id="np-emoji-picker">
+              <button type="button" class="emoji-opt selected" onclick="selectEmoji(this, &#39;🚀&#39;)">🚀</button>
+              <button type="button" class="emoji-opt" onclick="selectEmoji(this, &#39;🛒&#39;)">🛒</button>
+              <button type="button" class="emoji-opt" onclick="selectEmoji(this, &#39;💳&#39;)">💳</button>
+              <button type="button" class="emoji-opt" onclick="selectEmoji(this, &#39;🏥&#39;)">🏥</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] text-neutral-400 font-semibold block mb-1.5">Description</label>
+          <textarea id="np-desc" rows="2" placeholder="Deskripsi singkat modul atau scope pengujian..." class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 focus:border-gremlin-600"></textarea>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="text-[11px] text-neutral-400 font-semibold block mb-1.5">Repository URL</label>
+            <input id="np-repo" type="text" placeholder="https://github.com/org/repo" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 focus:border-gremlin-600">
+          </div>
+          <div>
+            <label class="text-[11px] text-neutral-400 font-semibold block mb-1.5">Branch</label>
+            <input id="np-branch" type="text" value="main" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 focus:border-gremlin-600">
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] text-neutral-400 font-semibold block mb-1.5">Staging Environment URL (Optional)</label>
+          <input id="np-staging" type="text" placeholder="https://staging.example.com" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 focus:border-gremlin-600">
+        </div>
+        <div class="bg-surface-dim border border-surface-border rounded-lg p-3 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-neutral-200">Auto-start REA after creation</div>
+            <div class="text-[11px] text-neutral-400">Clone repo &amp; analisis struktur kode otomatis jika URL diisi</div>
+          </div>
+          <div class="toggle-switch on" onclick="this.classList.toggle(&#39;on&#39;)"></div>
+        </div>
+        <div class="pt-3 border-t border-surface-border flex items-center justify-end gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeNewProjectModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Create Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" style="display:none" class="fixed bottom-5 right-5 z-50 bg-surface-raised border border-surface-border-light text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    let selectedEmoji = '🚀';
+    let projectCounter = 4;
+    function openNewProjectModal() {
+      document.getElementById('modal-new-project').style.display = 'flex';
+      document.getElementById('np-name').focus();
+    }
+    function closeNewProjectModal() {
+      document.getElementById('modal-new-project').style.display = 'none';
+    }
+    function selectEmoji(btn, emoji) {
+      selectedEmoji = emoji;
+      document.querySelectorAll('#np-emoji-picker .emoji-opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    }
+    function createManualProject(e) {
+      e.preventDefault();
+      const name = document.getElementById('np-name').value.trim();
+      if (!name) return;
+      const desc = document.getElementById('np-desc').value.trim() || 'Manual QA project workspace.';
+      const repoRaw = document.getElementById('np-repo').value.trim() || 'github.com/team/' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const repoDisplay = repoRaw.replace(/^https?:\/\//, '');
+      const card = document.createElement('div');
+      card.className = 'bg-surface-card border border-surface-border rounded-xl overflow-hidden hover:border-surface-border-light transition-all cursor-pointer group';
+      card.innerHTML = `<div class="p-5"><div class="flex items-start justify-between mb-3"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-gremlin-500/10 border border-gremlin-500/20 flex items-center justify-center text-lg">${selectedEmoji}</div><div><h3 class="text-sm font-bold text-white">${name}</h3><div class="text-[11px] text-neutral-400 font-mono mt-0.5">${repoDisplay}</div></div></div><span class="chip chip-warn">Draft</span></div><p class="text-xs text-neutral-400 mb-4 line-clamp-2">${desc}</p></div><div class="border-t border-surface-border px-5 py-2.5 flex items-center justify-between gap-2 bg-surface-dim/30 text-[11px] text-neutral-400"><span>Created manually · Just now</span><button type="button" class="btn btn-secondary btn-sm !py-1 !px-2.5 !text-[11px]" onclick="event.stopPropagation();showToast('Membuka Chat Project ${name} di AI Chatbox...')">💬 Chat Project</button></div>`;
+      document.getElementById('projects-grid').prepend(card);
+      projectCounter++;
+      document.getElementById('projects-count-badge').textContent = projectCounter + ' Projects';
+      document.getElementById('projects-stat-total').textContent = projectCounter;
+      e.target.reset();
+      closeNewProjectModal();
+      showToast(`Project "${name}" berhasil dibuat`);
+    }
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.style.display = 'flex';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 2600);
+    }
+  </script>
+
+
+</body></html>
+
+<!-- Gremlin — Project Detail -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gremlin — Project Detail</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gremlin: {
+              50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#f87171',
+              500:'#ef4444',600:'#dc2626',700:'#b91c1c',800:'#991b1b',900:'#7f1d1d',950:'#450a0a'
+            },
+            surface: {
+              DEFAULT:'#0d0d0d', dim:'#0a0a0a', card:'#131313', raised:'#1a1a1a',
+              hover:'#1f1f1f', border:'#242424', 'border-light':'#303030'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','sans-serif'],
+            mono: ['"JetBrains Mono"','Menlo','monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    body{background:#0d0d0d;color:#e5e5e5}
+    .sidebar-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#a3a3a3;cursor:pointer;transition:all .15s;border:1px solid transparent;user-select:none}
+    .sidebar-item:hover{background:#1a1a1a;color:#e5e5e5}
+    .sidebar-item.active{background:rgba(239,68,68,.1);color:#f87171;border-color:rgba(239,68,68,.2)}
+    .sidebar-item .badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .stat-card{background:#131313;border:1px solid #242424;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px}
+    .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap}
+    .chip-pass{background:rgba(34,197,94,.1);color:#4ade80}
+    .chip-fail{background:rgba(239,68,68,.1);color:#f87171}
+    .chip-warn{background:rgba(234,179,8,.1);color:#facc15}
+    .chip-info{background:rgba(96,165,250,.1);color:#60a5fa}
+    .chip-muted{background:rgba(163,163,163,.1);color:#a3a3a3}
+    .chip-purple{background:rgba(168,85,247,.1);color:#c084fc}
+    .chip-gremlin{background:rgba(239,68,68,.1);color:#f87171}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+    .btn-primary{background:#dc2626;color:#fff}.btn-primary:hover{background:#ef4444}
+    .btn-secondary{background:#1a1a1a;color:#e5e5e5;border:1px solid #303030}.btn-secondary:hover{background:#242424}
+    .btn-ghost{background:transparent;color:#a3a3a3;border:1px solid transparent}.btn-ghost:hover{background:#1a1a1a;color:#e5e5e5}
+    .btn-danger-outline{background:rgba(239,68,68,.08);color:#f87171;border:1px solid rgba(239,68,68,.25)}.btn-danger-outline:hover{background:rgba(239,68,68,.16)}
+    .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+    .detail-panel{background:#131313;border:1px solid #242424;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+    .tab-btn{padding:10px 16px;font-size:13px;font-weight:600;color:#a3a3a3;border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;background:none;border-top:none;border-left:none;border-right:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    .tab-btn:hover{color:#e5e5e5}
+    .tab-btn.active{color:#f87171;border-bottom-color:#ef4444}
+    .progress-bar{height:6px;border-radius:3px;background:#1a1a1a;overflow:hidden}
+    .progress-bar .fill{height:100%;border-radius:3px;transition:width .3s}
+    .tbl{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+    .tbl th{padding:11px 14px;background:#0d0d0d;color:#a3a3a3;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #242424}
+    .tbl td{padding:12px 14px;border-bottom:1px solid #1a1a1a;vertical-align:middle}
+    .tbl tbody tr:hover{background:#181818}
+    .tbl tbody tr:last-child td{border-bottom:none}
+    .status-select{appearance:none;-webkit-appearance:none;padding:4px 24px 4px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid transparent;background-repeat:no-repeat;background-position:right 6px center;background-size:12px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");transition:all .15s}
+    .status-select:focus{outline:none;border-color:#ef4444}
+    .status-draft{background-color:rgba(234,179,8,.12);color:#facc15;border-color:rgba(234,179,8,.25)}
+    .status-approved{background-color:rgba(96,165,250,.12);color:#60a5fa;border-color:rgba(96,165,250,.25)}
+    .status-passed{background-color:rgba(34,197,94,.12);color:#4ade80;border-color:rgba(34,197,94,.25)}
+    .status-failed{background-color:rgba(239,68,68,.12);color:#f87171;border-color:rgba(239,68,68,.25)}
+    .status-blocked{background-color:rgba(163,163,163,.12);color:#a3a3a3;border-color:rgba(163,163,163,.25)}
+    .cred-card{background:#131313;border:1px solid #242424;border-radius:10px;padding:16px}
+    .chat-bubble{max-width:85%;padding:12px 16px;border-radius:14px;font-size:13px;line-height:1.6}
+    .chat-bubble.user{background:linear-gradient(135deg,#dc2626 0%,#b91c1c 100%);color:#fff;border-bottom-right-radius:4px;margin-left:auto}
+    .chat-bubble.assistant{background:#1a1a1a;border:1px solid #242424;color:#e5e5e5;border-bottom-left-radius:4px}
+    .chat-bubble.system{background:rgba(96,165,250,.06);border:1px solid rgba(96,165,250,.15);color:#93c5fd;font-size:12px;border-radius:10px;text-align:center;max-width:100%}
+    .chat-input-wrap{background:#131313;border:1px solid #242424;border-radius:12px}
+    .toggle-switch{position:relative;width:36px;height:20px;background:#242424;border-radius:999px;cursor:pointer;transition:background .2s;border:1px solid #303030;flex-shrink:0}
+    .toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:#a3a3a3;border-radius:50%;transition:transform .2s,background .2s}
+    .toggle-switch.on{background:rgba(220,38,38,.25);border-color:rgba(239,68,68,.5)}
+    .toggle-switch.on::after{transform:translateX(16px);background:#ef4444}
+    .sidebar-collapsed .sidebar-label,.sidebar-collapsed .sidebar-section-title{display:none}
+    .sidebar-collapsed aside{width:60px!important}
+    .sidebar-collapsed .sidebar-item{justify-content:center;padding:10px}
+    .sidebar-collapsed .sidebar-item .badge{display:none}
+    .sidebar-collapsed .sidebar-footer{flex-direction:column;gap:4px}
+    .sidebar-collapsed .sidebar-footer .user-info{display:none}
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div id="app" class="flex min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-[240px] shrink-0 min-h-[1024px] bg-surface-card border-r border-surface-border flex flex-col justify-between transition-all duration-200" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="px-4 py-4 flex items-center gap-3 border-b border-surface-border">
+          <div class="w-8 h-8 rounded-lg bg-gremlin-600 flex items-center justify-center text-white text-base shrink-0">👹</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-bold text-sm text-white tracking-tight">GREMLIN</span>
+            <span class="text-[10px] text-gremlin-400 font-mono uppercase">AI Full-Cycle QA Agent</span>
+          </div>
+          <button onclick="document.getElementById(&#39;app&#39;).classList.toggle(&#39;sidebar-collapsed&#39;)" class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1 rounded transition" title="Collapse">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path></svg>
+          </button>
+        </div>
+        <nav class="p-3 flex flex-col gap-0.5">
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2">AI Agent</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">AI Chatbox</span>
+            <span class="sidebar-label badge bg-gremlin-500/20 text-gremlin-400">NEW</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Overview</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+            <span class="sidebar-label">Dashboard</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"></path></svg>
+            <span class="sidebar-label">New Test</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Governance</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span class="sidebar-label">Scope &amp; Izin</span>
+            <span class="sidebar-label badge bg-emerald-500/15 text-emerald-400">✓</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+            <span class="sidebar-label">Discovery &amp; Map</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Testing</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
+            <span class="sidebar-label">Test Cases</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l1.88 1.88M14.12 3.88L16 2M9 7.13v-1a3 3 0 016 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6z"></path></svg>
+            <span class="sidebar-label">Bug Tracker</span>
+            <span class="sidebar-label badge bg-gremlin-500/15 text-gremlin-400">5</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span class="sidebar-label">Runs</span>
+          </div>
+          <div class="sidebar-item active">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">Projects</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Intelligence</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
+            <span class="sidebar-label">Traceability</span>
+            <span class="sidebar-label badge bg-purple-500/15 text-purple-400">NEW</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+            <span class="sidebar-label">Reports &amp; KPI</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            <span class="sidebar-label">Open API</span>
+          </div>
+        </nav>
+      </div>
+      <div class="sidebar-footer px-4 py-3 border-t border-surface-border flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-gremlin-900/60 border border-gremlin-800/50 flex items-center justify-center text-gremlin-400 text-xs font-bold shrink-0">RK</div>
+        <div class="user-info flex flex-col min-w-0">
+          <span class="text-xs font-semibold text-white truncate">Rina Kusuma</span>
+          <span class="text-[10px] text-neutral-400 truncate">QA Software Lead</span>
+        </div>
+        <button class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1" title="Logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT: PROJECT DETAIL -->
+    <div class="flex-1 flex flex-col gap-6 p-6 max-w-6xl mx-auto w-full min-w-0">
+      <!-- Contextual Header -->
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-2 text-xs">
+            <button class="btn btn-ghost btn-sm !px-2">← Back to Projects</button>
+            <span class="text-neutral-500">/</span>
+            <span class="text-neutral-400 font-mono">github.com/acme/glitchmart</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-gremlin-500/10 border border-gremlin-500/20 flex items-center justify-center text-xl">🛒</div>
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h1 id="pd-title" class="text-xl font-bold text-white">GlitchMart E-Commerce</h1>
+                <span class="chip chip-pass">Active</span>
+              </div>
+              <p class="text-xs text-neutral-400 mt-0.5">Full-cycle QA workspace · Next.js 14 + Prisma · Branch: develop</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="btn btn-primary btn-sm" onclick="showToast(&#39;Menjalankan 44 test cases di staging...&#39;)">▶ Run All Tests</button>
+        </div>
+      </div>
+
+      <!-- 4 Tabs: Overview, Credentials, Test Cases, Settings -->
+      <div class="flex gap-1 border-b border-surface-border overflow-x-auto">
+        <button class="tab-btn active" data-ptab="overview" onclick="switchProjectTab(&#39;overview&#39;,this)">📊 Overview</button>
+        <button class="tab-btn" data-ptab="creds" onclick="switchProjectTab(&#39;creds&#39;,this)">🔐 Credentials</button>
+        <button class="tab-btn" data-ptab="test-cases" onclick="switchProjectTab(&#39;test-cases&#39;,this)">
+          ✅ Test Cases
+          <span id="pd-tc-tab-badge" class="chip chip-muted" style="font-size:10px;padding:1px 6px">8</span>
+        </button>
+        <button class="tab-btn" data-ptab="settings" onclick="switchProjectTab(&#39;settings&#39;,this)">⚙ Settings</button>
+      </div>
+
+      <!-- TAB 1: OVERVIEW -->
+      <div id="project-tab-overview" class="flex flex-col gap-5">
+        <div class="grid grid-cols-4 gap-4">
+          <div class="stat-card !p-4">
+            <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">Test Cases</span>
+            <span class="text-2xl font-bold text-white tabular-nums">44</span>
+            <span class="text-[11px] text-neutral-400">18 Pos · 16 Neg · 10 Edge</span>
+          </div>
+          <div class="stat-card !p-4">
+            <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">Pass Rate</span>
+            <span class="text-2xl font-bold text-emerald-400 tabular-nums">86.4%</span>
+            <div class="progress-bar"><div class="fill bg-emerald-500" style="width:86.4%"></div></div>
+          </div>
+          <div class="stat-card !p-4">
+            <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">Open Bugs</span>
+            <span class="text-2xl font-bold text-gremlin-400 tabular-nums">5</span>
+            <span class="text-[11px] text-gremlin-400">2 Critical · 3 Medium</span>
+          </div>
+          <div class="stat-card !p-4">
+            <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">Req. Coverage</span>
+            <span class="text-2xl font-bold text-blue-400 tabular-nums">93.6%</span>
+            <span class="text-[11px] text-neutral-400">44 / 47 requirements</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4">
+          <div class="col-span-2 detail-panel">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">QA Full-Cycle Pipeline</h3>
+              <span class="chip chip-info">Auto-synced with AI Chat</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+              <div class="bg-surface-raised border border-emerald-500/20 rounded-lg p-3 text-center">
+                <div class="text-emerald-400 text-sm font-bold mb-1">✓</div>
+                <div class="text-xs font-semibold text-white">PRD Parse</div>
+                <div class="text-[10px] text-neutral-400 mt-0.5">2 Docs · 47 Req</div>
+              </div>
+              <div class="bg-surface-raised border border-emerald-500/20 rounded-lg p-3 text-center">
+                <div class="text-emerald-400 text-sm font-bold mb-1">✓</div>
+                <div class="text-xs font-semibold text-white">REA</div>
+                <div class="text-[10px] text-neutral-400 mt-0.5">128 Files Mapped</div>
+              </div>
+              <div class="bg-surface-raised border border-emerald-500/20 rounded-lg p-3 text-center">
+                <div class="text-emerald-400 text-sm font-bold mb-1">✓</div>
+                <div class="text-xs font-semibold text-white">Test Cases</div>
+                <div class="text-[10px] text-neutral-400 mt-0.5">44 Approved</div>
+              </div>
+              <div class="bg-surface-raised border border-emerald-500/20 rounded-lg p-3 text-center">
+                <div class="text-emerald-400 text-sm font-bold mb-1">✓</div>
+                <div class="text-xs font-semibold text-white">Scripts</div>
+                <div class="text-[10px] text-neutral-400 mt-0.5">Playwright TS</div>
+              </div>
+              <div class="bg-surface-raised border border-blue-500/30 rounded-lg p-3 text-center">
+                <div class="text-blue-400 text-sm font-bold mb-1">⟳</div>
+                <div class="text-xs font-semibold text-white">Execution</div>
+                <div class="text-[10px] text-blue-400 mt-0.5">Run #14 Active</div>
+              </div>
+            </div>
+            <div class="border-t border-surface-border pt-4 mt-1">
+              <div class="text-xs font-semibold text-neutral-300 mb-2">Detected Tech Stack &amp; Risk Areas</div>
+              <div class="flex flex-wrap gap-1.5 mb-3">
+                <span class="chip chip-muted">Next.js 14</span>
+                <span class="chip chip-muted">React 18</span>
+                <span class="chip chip-muted">TypeScript</span>
+                <span class="chip chip-muted">Prisma ORM</span>
+                <span class="chip chip-muted">PostgreSQL</span>
+                <span class="chip chip-muted">Stripe SDK</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-surface-dim border border-surface-border rounded-lg p-3 flex items-start gap-2.5">
+                  <span class="chip chip-fail" style="font-size:10px">HIGH RISK</span>
+                  <div>
+                    <div class="font-semibold text-neutral-200">Concurrent Checkout Stock</div>
+                    <div class="text-[11px] text-neutral-400 mt-0.5">Race condition detected on last-item payment submit</div>
+                  </div>
+                </div>
+                <div class="bg-surface-dim border border-surface-border rounded-lg p-3 flex items-start gap-2.5">
+                  <span class="chip chip-warn" style="font-size:10px">MED RISK</span>
+                  <div>
+                    <div class="font-semibold text-neutral-200">Coupon Stacking Logic</div>
+                    <div class="text-[11px] text-neutral-400 mt-0.5">Promo engine returns 0 discount on stacked vouchers</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-panel">
+            <h3 class="text-sm font-bold text-white">Environment &amp; Sources</h3>
+            <div class="space-y-2.5 text-xs">
+              <div class="bg-surface-dim border border-surface-border rounded-lg p-3">
+                <div class="text-[10px] text-neutral-400 uppercase font-semibold">Repository</div>
+                <div class="font-mono text-neutral-200 mt-1 truncate">https://github.com/acme/glitchmart</div>
+                <div class="flex items-center gap-2 mt-1.5">
+                  <span class="chip chip-pass" style="font-size:10px">● Verified</span>
+                  <span class="text-[11px] text-neutral-400 font-mono">branch: develop</span>
+                </div>
+              </div>
+              <div class="bg-surface-dim border border-surface-border rounded-lg p-3">
+                <div class="text-[10px] text-neutral-400 uppercase font-semibold">Staging URL</div>
+                <div class="font-mono text-neutral-200 mt-1 truncate">https://staging.glitchmart.co</div>
+                <div class="flex items-center gap-2 mt-1.5">
+                  <span class="chip chip-pass" style="font-size:10px">● Online (200 OK)</span>
+                </div>
+              </div>
+              <div class="bg-surface-dim border border-surface-border rounded-lg p-3">
+                <div class="text-[10px] text-neutral-400 uppercase font-semibold mb-1.5">Attached Documents</div>
+                <div class="space-y-1.5 text-[11px]">
+                  <div class="flex justify-between"><span class="text-neutral-300">📄 PRD-Checkout-v2.1.pdf</span><span class="text-neutral-400">2.4 MB</span></div>
+                  <div class="flex justify-between"><span class="text-neutral-300">📊 API-Spec-Checkout.xlsx</span><span class="text-neutral-400">340 KB</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CREDENTIALS -->
+      <div id="project-tab-creds" style="display:none">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="cred-card">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-sm font-semibold text-white">🖥 Staging Environment</span>
+              <span class="chip chip-pass" style="font-size:10px">● Connected</span>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Staging URL</label>
+                <input type="text" value="https://staging.glitchmart.co" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Username / Email</label>
+                  <input type="text" value="admin@glitchmart.com" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+                </div>
+                <div>
+                  <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Password</label>
+                  <input type="password" value="••••••••••" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+                </div>
+              </div>
+            </div>
+            <div class="flex gap-2 mt-4 pt-3 border-t border-surface-border">
+              <button class="btn btn-secondary btn-sm flex-1 justify-center" onclick="showToast(&#39;Staging connection OK&#39;)">Test Connection</button>
+              <button class="btn btn-primary btn-sm flex-1 justify-center" onclick="showToast(&#39;Staging credentials tersimpan&#39;)">Save</button>
+            </div>
+          </div>
+
+          <div class="cred-card">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-sm font-semibold text-white">🔗 Repository Access</span>
+              <span class="chip chip-pass" style="font-size:10px">● Verified</span>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Repository URL</label>
+                <input type="text" value="https://github.com/acme/glitchmart" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Provider</label>
+                  <select class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+                    <option selected>GitHub</option><option>GitLab</option><option>Bitbucket</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Branch</label>
+                  <input type="text" value="develop" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+                </div>
+              </div>
+            </div>
+            <div class="flex gap-2 mt-4 pt-3 border-t border-surface-border">
+              <button class="btn btn-secondary btn-sm flex-1 justify-center" onclick="showToast(&#39;Repository access verified&#39;)">Verify Access</button>
+              <button class="btn btn-primary btn-sm flex-1 justify-center" onclick="showToast(&#39;Repository credentials tersimpan&#39;)">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: TEST CASES (Editable Status) -->
+      <div id="project-tab-test-cases" style="display:none" class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-surface-card border border-surface-border rounded-xl p-4">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="chip chip-pass" id="tc-count-passed">Passed: 3</span>
+            <span class="chip chip-fail" id="tc-count-failed">Failed: 2</span>
+            <span class="chip chip-info" id="tc-count-approved">Approved: 1</span>
+            <span class="chip chip-warn" id="tc-count-draft">Draft: 2</span>
+            <span class="chip chip-muted" id="tc-count-blocked">Blocked: 0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="tc-search" type="text" placeholder="Search TC ID or title..." oninput="filterProjectTCs()" class="bg-surface-dim border border-surface-border rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500 w-48">
+            <select id="tc-status-filter" onchange="filterProjectTCs()" class="bg-surface-dim border border-surface-border rounded-lg px-3 py-1.5 text-xs text-neutral-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              <option value="ALL">All Status</option><option value="Draft">Draft</option><option value="Approved">Approved</option><option value="Passed">Passed</option><option value="Failed">Failed</option><option value="Blocked">Blocked</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="approveAllDraftTCs()">✅ Approve All Drafts</button>
+          </div>
+        </div>
+
+        <div class="bg-surface-card border border-surface-border rounded-xl overflow-hidden">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:155px">TC ID</th>
+                <th>Test Case Title</th>
+                <th style="width:105px">Module</th>
+                <th style="width:95px">Type</th>
+                <th style="width:75px">Priority</th>
+                <th style="width:140px">Status (Editable)</th>
+                <th style="width:85px">Action</th>
+              </tr>
+            </thead>
+            <tbody id="pd-tc-tbody">
+              <tr data-status="Passed">
+                <td class="font-mono text-gremlin-400 font-semibold">AUTH-POS-001</td>
+                <td><div class="text-neutral-200 font-medium">Login with valid email &amp; password</div><div class="text-[11px] text-neutral-400">Redirects to dashboard and sets session cookie</div></td>
+                <td><span class="chip chip-info" style="font-size:10px">AUTH</span></td>
+                <td><span class="text-emerald-400 text-[11px]">Positive</span></td>
+                <td><span class="chip chip-fail" style="font-size:10px">P0</span></td>
+                <td><select class="status-select status-passed" onchange="updateTCStatus(this)"><option>Draft</option><option>Approved</option><option selected>Passed</option><option>Failed</option><option>Blocked</option></select></td>
+                <td><button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running AUTH-POS-001...&#39;)">▶ Run</button></td>
+              </tr>
+              <tr data-status="Failed">
+                <td class="font-mono text-gremlin-400 font-semibold">CHECKOUT-EDGE-015</td>
+                <td><div class="text-neutral-200 font-medium">Concurrent checkout on last stock item</div><div class="text-[11px] text-gremlin-400">BUG-044: Both requests returned 200 OK</div></td>
+                <td><span class="chip chip-gremlin" style="font-size:10px">CHECKOUT</span></td>
+                <td><span class="text-purple-400 text-[11px]">Edge Case</span></td>
+                <td><span class="chip chip-fail" style="font-size:10px">P0</span></td>
+                <td><select class="status-select status-failed" onchange="updateTCStatus(this)"><option>Draft</option><option>Approved</option><option>Passed</option><option selected>Failed</option><option>Blocked</option></select></td>
+                <td><button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running CHECKOUT-EDGE-015...&#39;)">▶ Run</button></td>
+              </tr>
+              <tr data-status="Draft">
+                <td class="font-mono text-gremlin-400 font-semibold">COUPON-NEG-005</td>
+                <td><div class="text-neutral-200 font-medium">Reject expired coupon code with clear message</div><div class="text-[11px] text-neutral-400">Added via AI Chat · Pending QA review</div></td>
+                <td><span class="chip chip-muted" style="font-size:10px">COUPON</span></td>
+                <td><span class="text-amber-400 text-[11px]">Negative</span></td>
+                <td><span class="chip chip-warn" style="font-size:10px">P1</span></td>
+                <td><select class="status-select status-draft" onchange="updateTCStatus(this)"><option selected>Draft</option><option>Approved</option><option>Passed</option><option>Failed</option><option>Blocked</option></select></td>
+                <td><button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running COUPON-NEG-005...&#39;)">▶ Run</button></td>
+              </tr>
+              <tr data-status="Approved">
+                <td class="font-mono text-gremlin-400 font-semibold">ORDER-POS-003</td>
+                <td><div class="text-neutral-200 font-medium">Partial refund on mixed wallet + card payment</div><div class="text-[11px] text-neutral-400">Playwright script generated &amp; ready</div></td>
+                <td><span class="chip chip-pass" style="font-size:10px">ORDER</span></td>
+                <td><span class="text-emerald-400 text-[11px]">Positive</span></td>
+                <td><span class="chip chip-fail" style="font-size:10px">P0</span></td>
+                <td><select class="status-select status-approved" onchange="updateTCStatus(this)"><option>Draft</option><option selected>Approved</option><option>Passed</option><option>Failed</option><option>Blocked</option></select></td>
+                <td><button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running ORDER-POS-003...&#39;)">▶ Run</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 4: SETTINGS -->
+      <div id="project-tab-settings" style="display:none" class="flex flex-col gap-5">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="detail-panel">
+            <h3 class="text-sm font-bold text-white">General Project Settings</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Project Name</label>
+                <input id="set-proj-name" type="text" value="GlitchMart E-Commerce" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              </div>
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Description</label>
+                <textarea rows="3" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">Full-cycle QA untuk e-commerce platform — checkout flow, payment gateway, shipping, user auth.</textarea>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-surface-border flex justify-end">
+              <button class="btn btn-primary btn-sm" onclick="showToast(&#39;Pengaturan project tersimpan&#39;)">Save Changes</button>
+            </div>
+          </div>
+          <div class="detail-panel">
+            <h3 class="text-sm font-bold text-white">Automation &amp; Notifications</h3>
+            <div class="space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <div><div class="text-xs font-semibold text-neutral-200">Auto-run on Git Push</div><div class="text-[11px] text-neutral-400">Jalankan smoke suite otomatis saat commit baru</div></div>
+                <div class="toggle-switch on" onclick="this.classList.toggle(&#39;on&#39;)"></div>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <div><div class="text-xs font-semibold text-neutral-200">Auto-create Bug Ticket</div><div class="text-[11px] text-neutral-400">Buat draft bug otomatis ketika test case P0/P1 gagal</div></div>
+                <div class="toggle-switch on" onclick="this.classList.toggle(&#39;on&#39;)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bg-gremlin-950/20 border border-gremlin-900/50 rounded-xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <div class="text-sm font-bold text-gremlin-400">Danger Zone</div>
+            <div class="text-xs text-neutral-400 mt-0.5">Menghapus project akan menghapus seluruh riwayat REA, test cases, dan credentials terenkripsi.</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="btn btn-secondary btn-sm" onclick="showToast(&#39;Project diarsipkan&#39;)">Archive Project</button>
+            <button class="btn btn-danger-outline btn-sm" onclick="showToast(&#39;Konfirmasi penghapusan diperlukan&#39;)">Delete Project</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" style="display:none" class="fixed bottom-5 right-5 z-50 bg-surface-raised border border-surface-border-light text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    function switchProjectTab(tabId, btn) {
+      document.querySelectorAll('[id^="project-tab-"]').forEach(t => t.style.display = 'none');
+      const tab = document.getElementById('project-tab-' + tabId);
+      if (tab) tab.style.display = '';
+      if (btn) {
+        btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+    }
+    function updateTCStatus(selectEl) {
+      const val = selectEl.value;
+      const row = selectEl.closest('tr');
+      row.setAttribute('data-status', val);
+      selectEl.className = 'status-select status-' + val.toLowerCase();
+      recalcTCCounts();
+      showToast(`${row.querySelector('td').textContent.trim()} diubah ke ${val}`);
+    }
+    function recalcTCCounts() {
+      const rows = document.querySelectorAll('#pd-tc-tbody tr');
+      const counts = { Passed: 0, Failed: 0, Approved: 0, Draft: 0, Blocked: 0 };
+      rows.forEach(r => { const st = r.getAttribute('data-status'); if (counts[st] !== undefined) counts[st]++; });
+      document.getElementById('tc-count-passed').textContent = 'Passed: ' + counts.Passed;
+      document.getElementById('tc-count-failed').textContent = 'Failed: ' + counts.Failed;
+      document.getElementById('tc-count-approved').textContent = 'Approved: ' + counts.Approved;
+      document.getElementById('tc-count-draft').textContent = 'Draft: ' + counts.Draft;
+      document.getElementById('tc-count-blocked').textContent = 'Blocked: ' + counts.Blocked;
+    }
+    function approveAllDraftTCs() {
+      document.querySelectorAll('#pd-tc-tbody tr').forEach(row => {
+        if (row.getAttribute('data-status') === 'Draft') {
+          const sel = row.querySelector('select');
+          sel.value = 'Approved';
+          row.setAttribute('data-status', 'Approved');
+          sel.className = 'status-select status-approved';
+        }
+      });
+      recalcTCCounts();
+      showToast('Semua draft test case disetujui');
+    }
+    function filterProjectTCs() {
+      const q = document.getElementById('tc-search').value.toLowerCase();
+      const st = document.getElementById('tc-status-filter').value;
+      document.querySelectorAll('#pd-tc-tbody tr').forEach(row => {
+        const matchQ = !q || row.textContent.toLowerCase().includes(q);
+        const matchS = st === 'ALL' || row.getAttribute('data-status') === st;
+        row.style.display = (matchQ && matchS) ? '' : 'none';
+      });
+    }
+    function sendProjectChat(preset) {
+      const input = document.getElementById('pd-chat-input');
+      const msg = preset || input.value.trim();
+      if (!msg) return;
+      if (!preset) input.value = '';
+      const box = document.getElementById('pd-chat-messages');
+      const u = document.createElement('div'); u.className = 'flex justify-end';
+      u.innerHTML = `<div class="chat-bubble user">${msg}</div>`;
+      box.appendChild(u);
+      const a = document.createElement('div'); a.className = 'flex justify-start';
+      a.innerHTML = `<div class="chat-bubble assistant">Siap! Memproses instruksi: <strong>"${msg}"</strong>.</div>`;
+      box.appendChild(a);
+    }
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.style.display = 'flex';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 2600);
+    }
+  </script>
+
+
+</body></html>
+
+<!-- Gremlin — Traceability Matrix -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gremlin — Traceability Matrix</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gremlin: {
+              50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#f87171',
+              500:'#ef4444',600:'#dc2626',700:'#b91c1c',800:'#991b1b',900:'#7f1d1d',950:'#450a0a'
+            },
+            surface: {
+              DEFAULT:'#0d0d0d', dim:'#0a0a0a', card:'#131313', raised:'#1a1a1a',
+              hover:'#1f1f1f', border:'#242424', 'border-light':'#303030'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','sans-serif'],
+            mono: ['"JetBrains Mono"','Menlo','monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    body{background:#0d0d0d;color:#e5e5e5}
+    .sidebar-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#a3a3a3;cursor:pointer;transition:all .15s;border:1px solid transparent;user-select:none}
+    .sidebar-item:hover{background:#1a1a1a;color:#e5e5e5}
+    .sidebar-item.active{background:rgba(239,68,68,.1);color:#f87171;border-color:rgba(239,68,68,.2)}
+    .sidebar-item .badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .stat-card{background:#131313;border:1px solid #242424;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px}
+    .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap}
+    .chip-pass{background:rgba(34,197,94,.1);color:#4ade80}
+    .chip-fail{background:rgba(239,68,68,.1);color:#f87171}
+    .chip-info{background:rgba(96,165,250,.1);color:#60a5fa}
+    .chip-muted{background:rgba(163,163,163,.1);color:#a3a3a3}
+    .chip-purple{background:rgba(168,85,247,.1);color:#c084fc}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+    .btn-secondary{background:#1a1a1a;color:#e5e5e5;border:1px solid #303030}.btn-secondary:hover{background:#242424}
+    .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+    .progress-bar{height:6px;border-radius:3px;background:#1a1a1a;overflow:hidden}
+    .progress-bar .fill{height:100%;border-radius:3px}
+    .tbl{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+    .tbl th{padding:11px 14px;background:#0d0d0d;color:#a3a3a3;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #242424}
+    .tbl td{padding:12px 14px;border-bottom:1px solid #1a1a1a;vertical-align:middle}
+    .tbl tbody tr:hover{background:#181818}
+    .tbl tbody tr:last-child td{border-bottom:none}
+    .trace-link{color:#60a5fa;text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:11px}
+    .trace-link:hover{text-decoration:underline}
+    .sidebar-collapsed .sidebar-label,.sidebar-collapsed .sidebar-section-title{display:none}
+    .sidebar-collapsed aside{width:60px!important}
+    .sidebar-collapsed .sidebar-item{justify-content:center;padding:10px}
+    .sidebar-collapsed .sidebar-item .badge{display:none}
+    .sidebar-collapsed .sidebar-footer{flex-direction:column;gap:4px}
+    .sidebar-collapsed .sidebar-footer .user-info{display:none}
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div id="app" class="flex min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-[240px] shrink-0 min-h-[1024px] bg-surface-card border-r border-surface-border flex flex-col justify-between transition-all duration-200" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="px-4 py-4 flex items-center gap-3 border-b border-surface-border">
+          <div class="w-8 h-8 rounded-lg bg-gremlin-600 flex items-center justify-center text-white text-base shrink-0">👹</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-bold text-sm text-white tracking-tight">GREMLIN</span>
+            <span class="text-[10px] text-gremlin-400 font-mono uppercase">AI Full-Cycle QA Agent</span>
+          </div>
+          <button onclick="document.getElementById(&#39;app&#39;).classList.toggle(&#39;sidebar-collapsed&#39;)" class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1 rounded transition" title="Collapse">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path></svg>
+          </button>
+        </div>
+        <nav class="p-3 flex flex-col gap-0.5">
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2">AI Agent</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">AI Chatbox</span>
+            <span class="sidebar-label badge bg-gremlin-500/20 text-gremlin-400">NEW</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Overview</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+            <span class="sidebar-label">Dashboard</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"></path></svg>
+            <span class="sidebar-label">New Test</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Governance</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span class="sidebar-label">Scope &amp; Izin</span>
+            <span class="sidebar-label badge bg-emerald-500/15 text-emerald-400">✓</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+            <span class="sidebar-label">Discovery &amp; Map</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Testing</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
+            <span class="sidebar-label">Test Cases</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l1.88 1.88M14.12 3.88L16 2M9 7.13v-1a3 3 0 016 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6z"></path></svg>
+            <span class="sidebar-label">Bug Tracker</span>
+            <span class="sidebar-label badge bg-gremlin-500/15 text-gremlin-400">5</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span class="sidebar-label">Runs</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">Projects</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Intelligence</div>
+          <div class="sidebar-item active">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
+            <span class="sidebar-label">Traceability</span>
+            <span class="sidebar-label badge bg-purple-500/15 text-purple-400">NEW</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+            <span class="sidebar-label">Reports &amp; KPI</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            <span class="sidebar-label">Open API</span>
+          </div>
+        </nav>
+      </div>
+      <div class="sidebar-footer px-4 py-3 border-t border-surface-border flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-gremlin-900/60 border border-gremlin-800/50 flex items-center justify-center text-gremlin-400 text-xs font-bold shrink-0">RK</div>
+        <div class="user-info flex flex-col min-w-0">
+          <span class="text-xs font-semibold text-white truncate">Rina Kusuma</span>
+          <span class="text-[10px] text-neutral-400 truncate">QA Software Lead</span>
+        </div>
+        <button class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1" title="Logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT: TRACEABILITY MATRIX -->
+    <div class="flex-1 flex flex-col gap-6 p-6 max-w-[1400px] mx-auto w-full min-w-0">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold text-white">Requirement Traceability Matrix</h1>
+          <p class="text-sm text-neutral-400 mt-0.5">PRD → Requirement → Test Case → Automation Script → Execution → Bug</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select class="bg-surface-card border border-surface-border text-xs text-neutral-300 rounded-lg px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+            <option>GlitchMart E-Commerce</option>
+            <option>HealthTrack Mobile API</option>
+          </select>
+          <button class="btn btn-secondary btn-sm">📥 Export Matrix</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-5 gap-3">
+        <div class="stat-card !p-4 text-center">
+          <span class="text-[10px] font-semibold text-neutral-400 uppercase">Requirements</span>
+          <span class="text-2xl font-bold text-white">47</span>
+          <span class="text-[10px] text-neutral-400">From PRD + REA</span>
+        </div>
+        <div class="stat-card !p-4 text-center">
+          <span class="text-[10px] font-semibold text-neutral-400 uppercase">Covered by TC</span>
+          <span class="text-2xl font-bold text-emerald-400">44</span>
+          <div class="progress-bar mt-1"><div class="fill bg-emerald-500" style="width:93%"></div></div>
+          <span class="text-[10px] text-emerald-400">93.6%</span>
+        </div>
+        <div class="stat-card !p-4 text-center">
+          <span class="text-[10px] font-semibold text-neutral-400 uppercase">Automated</span>
+          <span class="text-2xl font-bold text-blue-400">42</span>
+          <div class="progress-bar mt-1"><div class="fill bg-blue-500" style="width:89%"></div></div>
+          <span class="text-[10px] text-blue-400">89.4%</span>
+        </div>
+        <div class="stat-card !p-4 text-center">
+          <span class="text-[10px] font-semibold text-neutral-400 uppercase">Executed</span>
+          <span class="text-2xl font-bold text-purple-400">38</span>
+          <div class="progress-bar mt-1"><div class="fill bg-purple-500" style="width:80%"></div></div>
+          <span class="text-[10px] text-purple-400">80.8%</span>
+        </div>
+        <div class="stat-card !p-4 text-center">
+          <span class="text-[10px] font-semibold text-neutral-400 uppercase">Bugs Found</span>
+          <span class="text-2xl font-bold text-gremlin-400">5</span>
+          <span class="text-[10px] text-neutral-400">3 open · 2 fixed</span>
+        </div>
+      </div>
+
+      <div class="bg-surface-card border border-surface-border rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="tbl" style="min-width:900px">
+            <thead>
+              <tr>
+                <th style="width:100px">Req ID</th>
+                <th>Requirement</th>
+                <th style="width:80px">Source</th>
+                <th style="width:200px">Test Cases</th>
+                <th style="width:140px">Script</th>
+                <th style="width:100px">Last Run</th>
+                <th style="width:100px">Bug</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="font-mono text-gremlin-400 font-semibold">REQ-001</td>
+                <td><div class="text-neutral-200">User can login with valid credentials</div><div class="text-[10px] text-neutral-400 mt-0.5">Module: Authentication</div></td>
+                <td><span class="chip chip-info" style="font-size:10px">PRD</span></td>
+                <td><div class="flex flex-wrap gap-1"><a href="#" class="trace-link">AUTH-POS-001</a><a href="#" class="trace-link">AUTH-NEG-001</a></div></td>
+                <td><span class="chip chip-pass" style="font-size:10px">3/3 Generated</span></td>
+                <td><span class="chip chip-pass" style="font-size:10px">3 Pass</span></td>
+                <td><span class="text-neutral-400">—</span></td>
+              </tr>
+              <tr>
+                <td class="font-mono text-gremlin-400 font-semibold">REQ-012</td>
+                <td><div class="text-neutral-200">Stackable coupons calculate discount correctly</div><div class="text-[10px] text-neutral-400 mt-0.5">Module: Coupon Engine</div></td>
+                <td><span class="chip chip-info" style="font-size:10px">PRD</span></td>
+                <td><div class="flex flex-wrap gap-1"><a href="#" class="trace-link">COUPON-POS-001</a><a href="#" class="trace-link">COUPON-POS-002</a></div></td>
+                <td><span class="chip chip-pass" style="font-size:10px">3/3 Generated</span></td>
+                <td><span class="chip chip-fail" style="font-size:10px">1 Fail</span></td>
+                <td><a href="#" class="trace-link text-gremlin-400">BUG-041</a></td>
+              </tr>
+              <tr>
+                <td class="font-mono text-gremlin-400 font-semibold">REQ-018</td>
+                <td><div class="text-neutral-200">Concurrent checkout handles stock correctly</div><div class="text-[10px] text-neutral-400 mt-0.5">Module: Checkout</div></td>
+                <td><span class="chip chip-purple" style="font-size:10px">REA</span></td>
+                <td><div class="flex flex-wrap gap-1"><a href="#" class="trace-link">CHECKOUT-EDGE-015</a></div></td>
+                <td><span class="chip chip-pass" style="font-size:10px">1/1 Generated</span></td>
+                <td><span class="chip chip-fail" style="font-size:10px">1 Fail</span></td>
+                <td><a href="#" class="trace-link text-gremlin-400">BUG-044</a></td>
+              </tr>
+              <tr>
+                <td class="font-mono text-gremlin-400 font-semibold">REQ-025</td>
+                <td><div class="text-neutral-200">Partial refund processes correctly with mixed payment</div><div class="text-[10px] text-neutral-400 mt-0.5">Module: Order &amp; Refund</div></td>
+                <td><span class="chip chip-info" style="font-size:10px">PRD</span></td>
+                <td><div class="flex flex-wrap gap-1"><a href="#" class="trace-link">ORDER-POS-003</a><a href="#" class="trace-link">ORDER-NEG-008</a></div></td>
+                <td><span class="chip chip-pass" style="font-size:10px">3/3 Generated</span></td>
+                <td><span class="chip chip-fail" style="font-size:10px">1 Fail</span></td>
+                <td><a href="#" class="trace-link text-gremlin-400">BUG-043</a></td>
+              </tr>
+              <tr>
+                <td class="font-mono text-amber-400 font-semibold">REQ-042</td>
+                <td><div class="text-neutral-200">Order history shows paginated list with filters</div><div class="text-[10px] text-neutral-400 mt-0.5">Module: Order Management</div></td>
+                <td><span class="chip chip-purple" style="font-size:10px">REA</span></td>
+                <td><span class="text-neutral-400 text-[11px] italic">No test cases yet</span></td>
+                <td><span class="chip chip-muted" style="font-size:10px">—</span></td>
+                <td><span class="chip chip-muted" style="font-size:10px">—</span></td>
+                <td><span class="text-neutral-400">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4 flex items-start gap-3">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" class="shrink-0 mt-0.5"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path></svg>
+        <div>
+          <div class="text-xs font-semibold text-amber-400">3 Requirements Without Test Coverage</div>
+          <div class="text-[11px] text-neutral-400 mt-1">REQ-042 (Order History Pagination), REQ-045 (Product Image Gallery), REQ-047 (Email Notification Templates) don&#39;t have linked test cases yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>
+
+<!-- Gremlin — Test Cases -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gremlin — Test Cases</title>
+  <script src="https://app-companion-430619.appspot.com/static/cdn/v1/tailwindcss-play.js" data-stitch-cdn-src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gremlin: {
+              50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#f87171',
+              500:'#ef4444',600:'#dc2626',700:'#b91c1c',800:'#991b1b',900:'#7f1d1d',950:'#450a0a'
+            },
+            surface: {
+              DEFAULT:'#0d0d0d', dim:'#0a0a0a', card:'#131313', raised:'#1a1a1a',
+              hover:'#1f1f1f', border:'#242424', 'border-light':'#303030'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','sans-serif'],
+            mono: ['"JetBrains Mono"','Menlo','monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    body{background:#0d0d0d;color:#e5e5e5}
+    .sidebar-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#a3a3a3;cursor:pointer;transition:all .15s;border:1px solid transparent;user-select:none}
+    .sidebar-item:hover{background:#1a1a1a;color:#e5e5e5}
+    .sidebar-item.active{background:rgba(239,68,68,.1);color:#f87171;border-color:rgba(239,68,68,.2)}
+    .sidebar-item .badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .stat-card{background:#131313;border:1px solid #242424;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px}
+    .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap}
+    .chip-pass{background:rgba(34,197,94,.1);color:#4ade80}
+    .chip-fail{background:rgba(239,68,68,.1);color:#f87171}
+    .chip-warn{background:rgba(234,179,8,.1);color:#facc15}
+    .chip-info{background:rgba(96,165,250,.1);color:#60a5fa}
+    .chip-muted{background:rgba(163,163,163,.1);color:#a3a3a3}
+    .chip-purple{background:rgba(168,85,247,.1);color:#c084fc}
+    .chip-gremlin{background:rgba(239,68,68,.1);color:#f87171}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+    .btn-primary{background:#dc2626;color:#fff}.btn-primary:hover{background:#ef4444}
+    .btn-secondary{background:#1a1a1a;color:#e5e5e5;border:1px solid #303030}.btn-secondary:hover{background:#242424}
+    .btn-ghost{background:transparent;color:#a3a3a3;border:1px solid transparent}.btn-ghost:hover{background:#1a1a1a;color:#e5e5e5}
+    .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+    .progress-bar{height:6px;border-radius:3px;background:#1a1a1a;overflow:hidden}
+    .progress-bar .fill{height:100%;border-radius:3px;transition:width .3s}
+    .tbl{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+    .tbl th{padding:11px 14px;background:#0d0d0d;color:#a3a3a3;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid #242424}
+    .tbl td{padding:12px 14px;border-bottom:1px solid #1a1a1a;vertical-align:middle}
+    .tbl tbody tr:hover{background:#181818}
+    .tbl tbody tr:last-child td{border-bottom:none}
+    .status-select{appearance:none;-webkit-appearance:none;padding:4px 24px 4px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid transparent;background-repeat:no-repeat;background-position:right 6px center;background-size:12px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");transition:all .15s}
+    .status-select:focus{outline:none;border-color:#ef4444}
+    .status-draft{background-color:rgba(234,179,8,.12);color:#facc15;border-color:rgba(234,179,8,.25)}
+    .status-approved{background-color:rgba(96,165,250,.12);color:#60a5fa;border-color:rgba(96,165,250,.25)}
+    .status-passed{background-color:rgba(34,197,94,.12);color:#4ade80;border-color:rgba(34,197,94,.25)}
+    .status-failed{background-color:rgba(239,68,68,.12);color:#f87171;border-color:rgba(239,68,68,.25)}
+    .status-blocked{background-color:rgba(163,163,163,.12);color:#a3a3a3;border-color:rgba(163,163,163,.25)}
+    .sidebar-collapsed .sidebar-label,.sidebar-collapsed .sidebar-section-title{display:none}
+    .sidebar-collapsed aside{width:60px!important}
+    .sidebar-collapsed .sidebar-item{justify-content:center;padding:10px}
+    .sidebar-collapsed .sidebar-item .badge{display:none}
+    .sidebar-collapsed .sidebar-footer{flex-direction:column;gap:4px}
+    .sidebar-collapsed .sidebar-footer .user-info{display:none}
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div id="app" class="flex min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-[240px] shrink-0 min-h-[1024px] bg-surface-card border-r border-surface-border flex flex-col justify-between transition-all duration-200" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="px-4 py-4 flex items-center gap-3 border-b border-surface-border">
+          <div class="w-8 h-8 rounded-lg bg-gremlin-600 flex items-center justify-center text-white text-base shrink-0">👹</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-bold text-sm text-white tracking-tight">GREMLIN</span>
+            <span class="text-[10px] text-gremlin-400 font-mono uppercase">AI Full-Cycle QA Agent</span>
+          </div>
+          <button onclick="document.getElementById(&#39;app&#39;).classList.toggle(&#39;sidebar-collapsed&#39;)" class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1 rounded transition" title="Collapse">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path></svg>
+          </button>
+        </div>
+        <nav class="p-3 flex flex-col gap-0.5">
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2">AI Agent</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">AI Chatbox</span>
+            <span class="sidebar-label badge bg-gremlin-500/20 text-gremlin-400">NEW</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Overview</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+            <span class="sidebar-label">Dashboard</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"></path></svg>
+            <span class="sidebar-label">New Test</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Governance</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span class="sidebar-label">Scope &amp; Izin</span>
+            <span class="sidebar-label badge bg-emerald-500/15 text-emerald-400">✓</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+            <span class="sidebar-label">Discovery &amp; Map</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Testing</div>
+          <div class="sidebar-item active">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
+            <span class="sidebar-label">Test Cases</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l1.88 1.88M14.12 3.88L16 2M9 7.13v-1a3 3 0 016 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6z"></path></svg>
+            <span class="sidebar-label">Bug Tracker</span>
+            <span class="sidebar-label badge bg-gremlin-500/15 text-gremlin-400">5</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span class="sidebar-label">Runs</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">Projects</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Intelligence</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
+            <span class="sidebar-label">Traceability</span>
+            <span class="sidebar-label badge bg-purple-500/15 text-purple-400">NEW</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+            <span class="sidebar-label">Reports &amp; KPI</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            <span class="sidebar-label">Open API</span>
+          </div>
+        </nav>
+      </div>
+      <div class="sidebar-footer px-4 py-3 border-t border-surface-border flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-gremlin-900/60 border border-gremlin-800/50 flex items-center justify-center text-gremlin-400 text-xs font-bold shrink-0">RK</div>
+        <div class="user-info flex flex-col min-w-0">
+          <span class="text-xs font-semibold text-white truncate">Rina Kusuma</span>
+          <span class="text-[10px] text-neutral-400 truncate">QA Software Lead</span>
+        </div>
+        <button class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1" title="Logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT: TEST CASES -->
+    <div class="flex-1 flex flex-col gap-6 p-6 max-w-6xl mx-auto w-full min-w-0">
+      <!-- Contextual Header -->
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-2 text-xs">
+            <button class="btn btn-ghost btn-sm !px-2">← Back to Project Detail</button>
+            <span class="text-neutral-400">/</span>
+            <span class="text-neutral-400 font-mono">GlitchMart E-Commerce</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gremlin-500/10 border border-gremlin-500/20 flex items-center justify-center text-lg">✅</div>
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h1 class="text-xl font-bold text-white">Test Cases</h1>
+                <span class="chip chip-info">GlitchMart E-Commerce</span>
+                <span class="chip chip-muted" id="header-total-badge">8 Shown</span>
+              </div>
+              <p class="text-xs text-neutral-400 mt-0.5">Kelola skenario test hasil Reverse Engineering Analysis &amp; ubah status langsung sebelum eksekusi Playwright</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="btn btn-secondary btn-sm" onclick="openNewTCModal()">+ New Test Case</button>
+          <button class="btn btn-secondary btn-sm" onclick="approveAllDraftTCs()">✅ Approve All Drafts</button>
+          <button class="btn btn-primary btn-sm" onclick="showToast(&#39;Menjalankan semua test case approved...&#39;)">▶ Run All Tests</button>
+        </div>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="grid grid-cols-4 gap-4">
+        <div class="stat-card !p-4">
+          <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">Total Test Cases</span>
+          <span class="text-2xl font-bold text-white tabular-nums" id="stat-total">8</span>
+          <span class="text-[11px] text-neutral-400">3 Positive · 3 Negative · 2 Edge</span>
+        </div>
+        <div class="stat-card !p-4">
+          <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">Passed</span>
+          <span class="text-2xl font-bold text-emerald-400 tabular-nums" id="stat-passed">3</span>
+          <div class="progress-bar"><div class="fill bg-emerald-500" id="stat-pass-bar" style="width:37.5%"></div></div>
+        </div>
+        <div class="stat-card !p-4">
+          <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">Failed / Blocked</span>
+          <span class="text-2xl font-bold text-gremlin-400 tabular-nums" id="stat-failed">2</span>
+          <span class="text-[11px] text-gremlin-400">2 Failed · 0 Blocked</span>
+        </div>
+        <div class="stat-card !p-4">
+          <span class="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">Pending Review</span>
+          <span class="text-2xl font-bold text-amber-400 tabular-nums" id="stat-draft">2</span>
+          <span class="text-[11px] text-neutral-400">1 Approved ready to run</span>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="flex flex-wrap items-center gap-3 bg-surface-card border border-surface-border rounded-xl p-4">
+        <input id="tc-search" type="text" placeholder="Search TC ID or title..." oninput="filterTCs()" class="flex-1 min-w-[220px] bg-surface-dim border border-surface-border rounded-lg px-3 py-1.5 text-xs text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="tc-module-filter" onchange="filterTCs()" class="bg-surface-dim border border-surface-border rounded-lg px-3 py-1.5 text-xs text-neutral-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+            <option value="ALL">All Modules</option>
+            <option value="AUTH">AUTH</option>
+            <option value="CHECKOUT">CHECKOUT</option>
+            <option value="COUPON">COUPON</option>
+            <option value="ORDER">ORDER</option>
+            <option value="PAYMENT">PAYMENT</option>
+          </select>
+          <select id="tc-status-filter" onchange="filterTCs()" class="bg-surface-dim border border-surface-border rounded-lg px-3 py-1.5 text-xs text-neutral-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+            <option value="ALL">All Status</option>
+            <option value="Draft">Draft</option>
+            <option value="Approved">Approved</option>
+            <option value="Passed">Passed</option>
+            <option value="Failed">Failed</option>
+            <option value="Blocked">Blocked</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Test Cases Table -->
+      <div class="bg-surface-card border border-surface-border rounded-xl overflow-hidden">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th style="width:155px">TC ID</th>
+              <th>Test Case Title</th>
+              <th style="width:105px">Module</th>
+              <th style="width:95px">Type</th>
+              <th style="width:75px">Priority</th>
+              <th style="width:140px">Status (Editable)</th>
+              <th style="width:110px">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tc-tbody">
+            <tr data-status="Passed" data-module="AUTH">
+              <td class="font-mono text-gremlin-400 font-semibold">AUTH-POS-001</td>
+              <td>
+                <div class="text-neutral-200 font-medium">Login with valid email &amp; password</div>
+                <div class="text-[11px] text-neutral-400">Redirects to dashboard and sets httpOnly session cookie</div>
+              </td>
+              <td><span class="chip chip-info" style="font-size:10px">AUTH</span></td>
+              <td><span class="text-emerald-400 text-[11px]">Positive</span></td>
+              <td><span class="chip chip-fail" style="font-size:10px">P0</span></td>
+              <td><select class="status-select status-passed" onchange="updateTCStatus(this)"><option>Draft</option><option>Approved</option><option selected>Passed</option><option>Failed</option><option>Blocked</option></select></td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running AUTH-POS-001...&#39;)">▶ Run</button>
+                </div>
+              </td>
+            </tr>
+            <tr data-status="Passed" data-module="AUTH">
+              <td class="font-mono text-gremlin-400 font-semibold">AUTH-NEG-004</td>
+              <td>
+                <div class="text-neutral-200 font-medium">Lock account after 5 failed login attempts</div>
+                <div class="text-[11px] text-neutral-400">Returns 429 Too Many Requests with 15m cooldown</div>
+              </td>
+              <td><span class="chip chip-info" style="font-size:10px">AUTH</span></td>
+              <td><span class="text-amber-400 text-[11px]">Negative</span></td>
+              <td><span class="chip chip-warn" style="font-size:10px">P1</span></td>
+              <td><select class="status-select status-passed" onchange="updateTCStatus(this)"><option>Draft</option><option>Approved</option><option selected>Passed</option><option>Failed</option><option>Blocked</option></select></td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running AUTH-NEG-004...&#39;)">▶ Run</button>
+                </div>
+              </td>
+            </tr>
+            <tr data-status="Failed" data-module="CHECKOUT">
+              <td class="font-mono text-gremlin-400 font-semibold">CHECKOUT-EDGE-015</td>
+              <td>
+                <div class="text-neutral-200 font-medium">Concurrent checkout on last stock item</div>
+                <div class="text-[11px] text-gremlin-400">BUG-044: Both requests returned 200 OK (race condition)</div>
+              </td>
+              <td><span class="chip chip-gremlin" style="font-size:10px">CHECKOUT</span></td>
+              <td><span class="text-purple-400 text-[11px]">Edge Case</span></td>
+              <td><span class="chip chip-fail" style="font-size:10px">P0</span></td>
+              <td><select class="status-select status-failed" onchange="updateTCStatus(this)"><option>Draft</option><option>Approved</option><option>Passed</option><option selected>Failed</option><option>Blocked</option></select></td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running CHECKOUT-EDGE-015...&#39;)">▶ Run</button>
+                </div>
+              </td>
+            </tr>
+            <tr data-status="Failed" data-module="COUPON">
+              <td class="font-mono text-gremlin-400 font-semibold">COUPON-EDGE-002</td>
+              <td>
+                <div class="text-neutral-200 font-medium">Apply stacked percentage + free-shipping vouchers</div>
+                <div class="text-[11px] text-gremlin-400">BUG-041: Discount engine returned 0 on stacked promo</div>
+              </td>
+              <td><span class="chip chip-muted" style="font-size:10px">COUPON</span></td>
+              <td><span class="text-purple-400 text-[11px]">Edge Case</span></td>
+              <td><span class="chip chip-warn" style="font-size:10px">P1</span></td>
+              <td><select class="status-select status-failed" onchange="updateTCStatus(this)"><option>Draft</option><option>Approved</option><option>Passed</option><option selected>Failed</option><option>Blocked</option></select></td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running COUPON-EDGE-002...&#39;)">▶ Run</button>
+                </div>
+              </td>
+            </tr>
+            <tr data-status="Draft" data-module="COUPON">
+              <td class="font-mono text-gremlin-400 font-semibold">COUPON-NEG-005</td>
+              <td>
+                <div class="text-neutral-200 font-medium">Reject expired coupon code with localized error</div>
+                <div class="text-[11px] text-neutral-400">Added via AI Chat · Pending QA review</div>
+              </td>
+              <td><span class="chip chip-muted" style="font-size:10px">COUPON</span></td>
+              <td><span class="text-amber-400 text-[11px]">Negative</span></td>
+              <td><span class="chip chip-warn" style="font-size:10px">P1</span></td>
+              <td><select class="status-select status-draft" onchange="updateTCStatus(this)"><option selected>Draft</option><option>Approved</option><option>Passed</option><option>Failed</option><option>Blocked</option></select></td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running COUPON-NEG-005...&#39;)">▶ Run</button>
+                </div>
+              </td>
+            </tr>
+            <tr data-status="Draft" data-module="PAYMENT">
+              <td class="font-mono text-gremlin-400 font-semibold">PAY-NEG-009</td>
+              <td>
+                <div class="text-neutral-200 font-medium">Handle Stripe webhook timeout gracefully without double charge</div>
+                <div class="text-[11px] text-neutral-400">Generated from PRD §4.3 · Idempotency key check</div>
+              </td>
+              <td><span class="chip chip-purple" style="font-size:10px">PAYMENT</span></td>
+              <td><span class="text-amber-400 text-[11px]">Negative</span></td>
+              <td><span class="chip chip-fail" style="font-size:10px">P0</span></td>
+              <td><select class="status-select status-draft" onchange="updateTCStatus(this)"><option selected>Draft</option><option>Approved</option><option>Passed</option><option>Failed</option><option>Blocked</option></select></td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running PAY-NEG-009...&#39;)">▶ Run</button>
+                </div>
+              </td>
+            </tr>
+            <tr data-status="Approved" data-module="ORDER">
+              <td class="font-mono text-gremlin-400 font-semibold">ORDER-POS-003</td>
+              <td>
+                <div class="text-neutral-200 font-medium">Partial refund on mixed wallet + card payment</div>
+                <div class="text-[11px] text-neutral-400">Playwright script generated &amp; ready for Run #15</div>
+              </td>
+              <td><span class="chip chip-pass" style="font-size:10px">ORDER</span></td>
+              <td><span class="text-emerald-400 text-[11px]">Positive</span></td>
+              <td><span class="chip chip-fail" style="font-size:10px">P0</span></td>
+              <td><select class="status-select status-approved" onchange="updateTCStatus(this)"><option>Draft</option><option selected>Approved</option><option>Passed</option><option>Failed</option><option>Blocked</option></select></td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running ORDER-POS-003...&#39;)">▶ Run</button>
+                </div>
+              </td>
+            </tr>
+            <tr data-status="Passed" data-module="PAYMENT">
+              <td class="font-mono text-gremlin-400 font-semibold">PAY-POS-001</td>
+              <td>
+                <div class="text-neutral-200 font-medium">Complete checkout with QRIS &amp; auto-confirm invoice</div>
+                <div class="text-[11px] text-neutral-400">Verified against staging payment sandbox</div>
+              </td>
+              <td><span class="chip chip-purple" style="font-size:10px">PAYMENT</span></td>
+              <td><span class="text-emerald-400 text-[11px]">Positive</span></td>
+              <td><span class="chip chip-fail" style="font-size:10px">P0</span></td>
+              <td><select class="status-select status-passed" onchange="updateTCStatus(this)"><option>Draft</option><option>Approved</option><option selected>Passed</option><option>Failed</option><option>Blocked</option></select></td>
+              <td>
+                <div class="flex items-center gap-1">
+                  <button class="btn btn-ghost btn-sm" onclick="showToast(&#39;Running PAY-POS-001...&#39;)">▶ Run</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW TEST CASE -->
+  <div id="modal-new-tc" style="display:none" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm items-center justify-center p-4" onclick="if(event.target===this)closeNewTCModal()">
+    <div class="bg-surface-card border border-surface-border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-surface-border flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-white">New Test Case</h2>
+          <p class="text-[11px] text-neutral-400 mt-0.5">Tambahkan skenario manual ke project GlitchMart E-Commerce</p>
+        </div>
+        <button onclick="closeNewTCModal()" class="text-neutral-400 hover:text-white text-lg leading-none p-1">✕</button>
+      </div>
+      <div class="p-6 flex flex-col gap-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] text-neutral-400 font-semibold block mb-1">TC ID *</label>
+            <input id="new-tc-id" type="text" placeholder="e.g. CHECKOUT-POS-018" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+          </div>
+          <div>
+            <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Module</label>
+            <select id="new-tc-module" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              <option>CHECKOUT</option><option>AUTH</option><option>COUPON</option><option>ORDER</option><option>PAYMENT</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Title *</label>
+          <input id="new-tc-title" type="text" placeholder="e.g. Verify shipping fee recalculates on address change" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Type</label>
+            <select id="new-tc-type" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              <option>Positive</option><option>Negative</option><option>Edge Case</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Priority</label>
+            <select id="new-tc-priority" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              <option>P0</option><option>P1</option><option>P2</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="px-6 py-4 border-t border-surface-border bg-surface-dim flex items-center justify-end gap-2">
+        <button onclick="closeNewTCModal()" class="btn btn-secondary btn-sm">Cancel</button>
+        <button onclick="createManualTC()" class="btn btn-primary btn-sm">Create Test Case</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" style="display:none" class="fixed bottom-5 right-5 z-50 bg-surface-raised border border-surface-border-light text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    function updateTCStatus(selectEl) {
+      const val = selectEl.value;
+      const row = selectEl.closest('tr');
+      row.setAttribute('data-status', val);
+      selectEl.className = 'status-select status-' + val.toLowerCase();
+      recalcTCCounts();
+      showToast(`${row.querySelector('td').textContent.trim()} diubah ke ${val}`);
+    }
+    function recalcTCCounts() {
+      const rows = document.querySelectorAll('#tc-tbody tr');
+      const counts = { Passed: 0, Failed: 0, Approved: 0, Draft: 0, Blocked: 0 };
+      rows.forEach(r => { const st = r.getAttribute('data-status'); if (counts[st] !== undefined) counts[st]++; });
+      const total = rows.length;
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-passed').textContent = counts.Passed;
+      document.getElementById('stat-failed').textContent = counts.Failed + counts.Blocked;
+      document.getElementById('stat-draft').textContent = counts.Draft;
+      document.getElementById('stat-pass-bar').style.width = total ? ((counts.Passed / total) * 100).toFixed(1) + '%' : '0%';
+      document.getElementById('header-total-badge').textContent = total + ' Shown';
+    }
+    function approveAllDraftTCs() {
+      document.querySelectorAll('#tc-tbody tr').forEach(row => {
+        if (row.getAttribute('data-status') === 'Draft') {
+          const sel = row.querySelector('select');
+          sel.value = 'Approved';
+          row.setAttribute('data-status', 'Approved');
+          sel.className = 'status-select status-approved';
+        }
+      });
+      recalcTCCounts();
+      showToast('Semua draft test case disetujui');
+    }
+    function filterTCs() {
+      const q = document.getElementById('tc-search').value.toLowerCase();
+      const mod = document.getElementById('tc-module-filter').value;
+      const st = document.getElementById('tc-status-filter').value;
+      document.querySelectorAll('#tc-tbody tr').forEach(row => {
+        const matchQ = !q || row.textContent.toLowerCase().includes(q);
+        const matchM = mod === 'ALL' || row.getAttribute('data-module') === mod;
+        const matchS = st === 'ALL' || row.getAttribute('data-status') === st;
+        row.style.display = (matchQ && matchM && matchS) ? '' : 'none';
+      });
+    }
+    function openNewTCModal() {
+      const m = document.getElementById('modal-new-tc');
+      m.style.display = 'flex';
+    }
+    function closeNewTCModal() {
+      document.getElementById('modal-new-tc').style.display = 'none';
+    }
+    function createManualTC() {
+      const id = document.getElementById('new-tc-id').value.trim() || 'CHECKOUT-POS-018';
+      const title = document.getElementById('new-tc-title').value.trim() || 'Verify shipping fee recalculates on address change';
+      const mod = document.getElementById('new-tc-module').value;
+      const type = document.getElementById('new-tc-type').value;
+      const prio = document.getElementById('new-tc-priority').value;
+      const tr = document.createElement('tr');
+      tr.setAttribute('data-status', 'Draft');
+      tr.setAttribute('data-module', mod);
+      tr.innerHTML = `<td class="font-mono text-gremlin-400 font-semibold">${id}</td><td><div class="text-neutral-200 font-medium">${title}</div><div class="text-[11px] text-neutral-400">Added manually · Pending QA review</div></td><td><span class="chip chip-info" style="font-size:10px">${mod}</span></td><td><span class="text-emerald-400 text-[11px]">${type}</span></td><td><span class="chip chip-warn" style="font-size:10px">${prio}</span></td><td><select class="status-select status-draft" onchange="updateTCStatus(this)"><option selected>Draft</option><option>Approved</option><option>Passed</option><option>Failed</option><option>Blocked</option></select></td><td><div class="flex items-center gap-1"><button class="btn btn-ghost btn-sm" onclick="showToast('Running ${id}...')">▶ Run</button></div></td>`;
+      document.getElementById('tc-tbody').prepend(tr);
+      recalcTCCounts();
+      closeNewTCModal();
+      showToast(`Test case ${id} ditambahkan`);
+    }
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.style.display = 'flex';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 2600);
+    }
+  </script>
+
+
+</body></html>
+
+<!-- Gremlin — Project Credentials -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gremlin — Project Credentials</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gremlin: {
+              50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#f87171',
+              500:'#ef4444',600:'#dc2626',700:'#b91c1c',800:'#991b1b',900:'#7f1d1d',950:'#450a0a'
+            },
+            surface: {
+              DEFAULT:'#0d0d0d', dim:'#0a0a0a', card:'#131313', raised:'#1a1a1a',
+              hover:'#1f1f1f', border:'#242424', 'border-light':'#303030'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','sans-serif'],
+            mono: ['"JetBrains Mono"','Menlo','monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    body{background:#0d0d0d;color:#e5e5e5}
+    .sidebar-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#a3a3a3;cursor:pointer;transition:all .15s;border:1px solid transparent;user-select:none}
+    .sidebar-item:hover{background:#1a1a1a;color:#e5e5e5}
+    .sidebar-item.active{background:rgba(239,68,68,.1);color:#f87171;border-color:rgba(239,68,68,.2)}
+    .sidebar-item .badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap}
+    .chip-pass{background:rgba(34,197,94,.1);color:#4ade80}
+    .chip-fail{background:rgba(239,68,68,.1);color:#f87171}
+    .chip-warn{background:rgba(234,179,8,.1);color:#facc15}
+    .chip-info{background:rgba(96,165,250,.1);color:#60a5fa}
+    .chip-muted{background:rgba(163,163,163,.1);color:#a3a3a3}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+    .btn-primary{background:#dc2626;color:#fff}.btn-primary:hover{background:#ef4444}
+    .btn-secondary{background:#1a1a1a;color:#e5e5e5;border:1px solid #303030}.btn-secondary:hover{background:#242424}
+    .btn-ghost{background:transparent;color:#a3a3a3;border:1px solid transparent}.btn-ghost:hover{background:#1a1a1a;color:#e5e5e5}
+    .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+    .tab-btn{padding:10px 16px;font-size:13px;font-weight:600;color:#a3a3a3;border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;background:none;border-top:none;border-left:none;border-right:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    .tab-btn:hover{color:#e5e5e5}
+    .tab-btn.active{color:#f87171;border-bottom-color:#ef4444}
+    .cred-card{background:#131313;border:1px solid #242424;border-radius:12px;padding:20px}
+    .sidebar-collapsed .sidebar-label,.sidebar-collapsed .sidebar-section-title{display:none}
+    .sidebar-collapsed aside{width:60px!important}
+    .sidebar-collapsed .sidebar-item{justify-content:center;padding:10px}
+    .sidebar-collapsed .sidebar-item .badge{display:none}
+    .sidebar-collapsed .sidebar-footer{flex-direction:column;gap:4px}
+    .sidebar-collapsed .sidebar-footer .user-info{display:none}
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div id="app" class="flex min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-[240px] shrink-0 min-h-[1024px] bg-surface-card border-r border-surface-border flex flex-col justify-between transition-all duration-200" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="px-4 py-4 flex items-center gap-3 border-b border-surface-border">
+          <div class="w-8 h-8 rounded-lg bg-gremlin-600 flex items-center justify-center text-white text-base shrink-0">👹</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-bold text-sm text-white tracking-tight">GREMLIN</span>
+            <span class="text-[10px] text-gremlin-400 font-mono uppercase">AI Full-Cycle QA Agent</span>
+          </div>
+          <button onclick="document.getElementById(&#39;app&#39;).classList.toggle(&#39;sidebar-collapsed&#39;)" class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1 rounded transition" title="Collapse">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path></svg>
+          </button>
+        </div>
+        <nav class="p-3 flex flex-col gap-0.5">
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2">AI Agent</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">AI Chatbox</span>
+            <span class="sidebar-label badge bg-gremlin-500/20 text-gremlin-400">NEW</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Overview</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+            <span class="sidebar-label">Dashboard</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"></path></svg>
+            <span class="sidebar-label">New Test</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Governance</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span class="sidebar-label">Scope &amp; Izin</span>
+            <span class="sidebar-label badge bg-emerald-500/15 text-emerald-400">✓</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+            <span class="sidebar-label">Discovery &amp; Map</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Testing</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
+            <span class="sidebar-label">Test Cases</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l1.88 1.88M14.12 3.88L16 2M9 7.13v-1a3 3 0 016 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6z"></path></svg>
+            <span class="sidebar-label">Bug Tracker</span>
+            <span class="sidebar-label badge bg-gremlin-500/15 text-gremlin-400">5</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span class="sidebar-label">Runs</span>
+          </div>
+          <div class="sidebar-item active">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">Projects</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Intelligence</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
+            <span class="sidebar-label">Traceability</span>
+            <span class="sidebar-label badge bg-purple-500/15 text-purple-400">NEW</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+            <span class="sidebar-label">Reports &amp; KPI</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            <span class="sidebar-label">Open API</span>
+          </div>
+        </nav>
+      </div>
+      <div class="sidebar-footer px-4 py-3 border-t border-surface-border flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-gremlin-900/60 border border-gremlin-800/50 flex items-center justify-center text-gremlin-400 text-xs font-bold shrink-0">RK</div>
+        <div class="user-info flex flex-col min-w-0">
+          <span class="text-xs font-semibold text-white truncate">Rina Kusuma</span>
+          <span class="text-[10px] text-neutral-400 truncate">QA Software Lead</span>
+        </div>
+        <button class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1" title="Logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT: PROJECT CREDENTIALS -->
+    <div class="flex-1 flex flex-col gap-6 p-6 max-w-6xl mx-auto w-full min-w-0">
+      <!-- Contextual Header -->
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-2 text-xs">
+            <button class="btn btn-ghost btn-sm !px-2">← Back to Projects</button>
+            <span class="text-neutral-400">/</span>
+            <span class="text-neutral-400 font-mono">github.com/acme/glitchmart</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-gremlin-500/10 border border-gremlin-500/20 flex items-center justify-center text-xl">🛒</div>
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h1 class="text-xl font-bold text-white">GlitchMart E-Commerce</h1>
+                <span class="chip chip-pass">Active</span>
+              </div>
+              <p class="text-xs text-neutral-400 mt-0.5">Full-cycle QA workspace · Next.js 14 + Prisma · Branch: develop</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="btn btn-secondary btn-sm" onclick="showToast(&#39;Semua koneksi diverifikasi&#39;)">🔄 Verify All Connections</button>
+          <button class="btn btn-primary btn-sm" onclick="showToast(&#39;Menambahkan credential baru...&#39;)">+ Add Secret</button>
+        </div>
+      </div>
+
+      <!-- Tabs Bar (Credentials Active) -->
+      <div class="flex gap-1 border-b border-surface-border overflow-x-auto">
+        <button class="tab-btn">📊 Overview</button>
+        <button class="tab-btn active">🔐 Credentials</button>
+        <button class="tab-btn">✅ Test Cases <span class="chip chip-muted" style="font-size:10px;padding:1px 6px">8</span></button>
+        <button class="tab-btn">⚙ Settings</button>
+      </div>
+
+      <!-- Security Notice -->
+      <div class="bg-surface-card border border-surface-border rounded-xl px-4 py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="chip chip-pass">AES-256-GCM Encrypted</span>
+          <span class="text-xs text-neutral-300">Seluruh token, password, dan API key disimpan terenkripsi dan hanya disuntikkan ke runner Playwright saat eksekusi.</span>
+        </div>
+        <span class="text-[11px] text-neutral-400 font-mono shrink-0">Last rotated: 2d ago</span>
+      </div>
+
+      <!-- Primary Environment & Repo Credentials -->
+      <div class="grid grid-cols-2 gap-4">
+        <div class="cred-card">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-sm font-semibold text-white">🖥 Staging Environment</span>
+            <span class="chip chip-pass" style="font-size:10px">● Connected</span>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Staging URL</label>
+              <input type="text" value="https://staging.glitchmart.co" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Admin Email</label>
+                <input type="text" value="admin@glitchmart.com" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              </div>
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Password</label>
+                <input id="staging-pw" type="password" value="••••••••••••" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-4 pt-3 border-t border-surface-border">
+            <button class="btn btn-secondary btn-sm flex-1 justify-center" onclick="showToast(&#39;Staging connection OK (200)&#39;)">Test Connection</button>
+            <button class="btn btn-primary btn-sm flex-1 justify-center" onclick="showToast(&#39;Staging credentials tersimpan&#39;)">Save</button>
+          </div>
+        </div>
+
+        <div class="cred-card">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-sm font-semibold text-white">🔗 Repository Access</span>
+            <span class="chip chip-pass" style="font-size:10px">● Verified</span>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Repository URL</label>
+              <input type="text" value="https://github.com/acme/glitchmart" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Provider</label>
+                <select class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+                  <option selected>GitHub</option><option>GitLab</option><option>Bitbucket</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Default Branch</label>
+                <input type="text" value="develop" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-4 pt-3 border-t border-surface-border">
+            <button class="btn btn-secondary btn-sm flex-1 justify-center" onclick="showToast(&#39;Repository access verified&#39;)">Verify Access</button>
+            <button class="btn btn-primary btn-sm flex-1 justify-center" onclick="showToast(&#39;Repository credentials tersimpan&#39;)">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test Accounts & API Secrets -->
+      <div class="grid grid-cols-2 gap-4">
+        <div class="cred-card">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-white">👥 QA Test Accounts</span>
+            <span class="chip chip-info" style="font-size:10px">3 Roles</span>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div class="bg-surface-dim border border-surface-border rounded-lg p-3 flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-neutral-200">qa.buyer@glitchmart.com</div>
+                <div class="text-[11px] text-neutral-400 mt-0.5">Role: Customer · Used in AUTH &amp; CHECKOUT</div>
+              </div>
+              <span class="chip chip-pass" style="font-size:10px">Active</span>
+            </div>
+            <div class="bg-surface-dim border border-surface-border rounded-lg p-3 flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-neutral-200">qa.merchant@glitchmart.com</div>
+                <div class="text-[11px] text-neutral-400 mt-0.5">Role: Seller · Used in ORDER &amp; REFUND</div>
+              </div>
+              <span class="chip chip-pass" style="font-size:10px">Active</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cred-card">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-semibold text-white">🔑 API Keys &amp; Webhooks</span>
+            <span class="chip chip-warn" style="font-size:10px">Sandbox Only</span>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div class="bg-surface-dim border border-surface-border rounded-lg p-3 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="font-mono text-neutral-200 font-semibold">STRIPE_TEST_SECRET</div>
+                <div class="text-[11px] text-neutral-400 font-mono truncate mt-0.5">sk_test_51N9x••••••••••••••••••94aB</div>
+              </div>
+              <button class="btn btn-ghost btn-sm shrink-0" onclick="showToast(&#39;Secret key disalin ke clipboard&#39;)">Copy</button>
+            </div>
+            <div class="bg-surface-dim border border-surface-border rounded-lg p-3 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="font-mono text-neutral-200 font-semibold">GITHUB_PAT_READONLY</div>
+                <div class="text-[11px] text-neutral-400 font-mono truncate mt-0.5">ghp_92Lm••••••••••••••••••71zQ</div>
+              </div>
+              <button class="btn btn-ghost btn-sm shrink-0" onclick="showToast(&#39;Token disalin ke clipboard&#39;)">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" style="display:none" class="fixed bottom-5 right-5 z-50 bg-surface-raised border border-surface-border-light text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.style.display = 'flex';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 2600);
+    }
+  </script>
+
+
+</body></html>
+
+<!-- Gremlin — Project Settings -->
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gremlin — Project Settings</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gremlin: {
+              50:'#fef2f2',100:'#fee2e2',200:'#fecaca',300:'#fca5a5',400:'#f87171',
+              500:'#ef4444',600:'#dc2626',700:'#b91c1c',800:'#991b1b',900:'#7f1d1d',950:'#450a0a'
+            },
+            surface: {
+              DEFAULT:'#0d0d0d', dim:'#0a0a0a', card:'#131313', raised:'#1a1a1a',
+              hover:'#1f1f1f', border:'#242424', 'border-light':'#303030'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','sans-serif'],
+            mono: ['"JetBrains Mono"','Menlo','monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    body{background:#0d0d0d;color:#e5e5e5}
+    .sidebar-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:500;color:#a3a3a3;cursor:pointer;transition:all .15s;border:1px solid transparent;user-select:none}
+    .sidebar-item:hover{background:#1a1a1a;color:#e5e5e5}
+    .sidebar-item.active{background:rgba(239,68,68,.1);color:#f87171;border-color:rgba(239,68,68,.2)}
+    .sidebar-item .badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+    .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap}
+    .chip-pass{background:rgba(34,197,94,.1);color:#4ade80}
+    .chip-muted{background:rgba(163,163,163,.1);color:#a3a3a3}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+    .btn-primary{background:#dc2626;color:#fff}.btn-primary:hover{background:#ef4444}
+    .btn-secondary{background:#1a1a1a;color:#e5e5e5;border:1px solid #303030}.btn-secondary:hover{background:#242424}
+    .btn-ghost{background:transparent;color:#a3a3a3;border:1px solid transparent}.btn-ghost:hover{background:#1a1a1a;color:#e5e5e5}
+    .btn-danger-outline{background:rgba(239,68,68,.08);color:#f87171;border:1px solid rgba(239,68,68,.25)}.btn-danger-outline:hover{background:rgba(239,68,68,.16)}
+    .btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+    .detail-panel{background:#131313;border:1px solid #242424;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+    .tab-btn{padding:10px 16px;font-size:13px;font-weight:600;color:#a3a3a3;border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;background:none;border-top:none;border-left:none;border-right:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    .tab-btn:hover{color:#e5e5e5}
+    .tab-btn.active{color:#f87171;border-bottom-color:#ef4444}
+    .toggle-switch{position:relative;width:36px;height:20px;background:#242424;border-radius:999px;cursor:pointer;transition:background .2s;border:1px solid #303030;flex-shrink:0}
+    .toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:#a3a3a3;border-radius:50%;transition:transform .2s,background .2s}
+    .toggle-switch.on{background:rgba(220,38,38,.25);border-color:rgba(239,68,68,.5)}
+    .toggle-switch.on::after{transform:translateX(16px);background:#ef4444}
+    .sidebar-collapsed .sidebar-label,.sidebar-collapsed .sidebar-section-title{display:none}
+    .sidebar-collapsed aside{width:60px!important}
+    .sidebar-collapsed .sidebar-item{justify-content:center;padding:10px}
+    .sidebar-collapsed .sidebar-item .badge{display:none}
+    .sidebar-collapsed .sidebar-footer{flex-direction:column;gap:4px}
+    .sidebar-collapsed .sidebar-footer .user-info{display:none}
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div id="app" class="flex min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="w-[240px] shrink-0 min-h-[1024px] bg-surface-card border-r border-surface-border flex flex-col justify-between transition-all duration-200" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="px-4 py-4 flex items-center gap-3 border-b border-surface-border">
+          <div class="w-8 h-8 rounded-lg bg-gremlin-600 flex items-center justify-center text-white text-base shrink-0">👹</div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-bold text-sm text-white tracking-tight">GREMLIN</span>
+            <span class="text-[10px] text-gremlin-400 font-mono uppercase">AI Full-Cycle QA Agent</span>
+          </div>
+          <button onclick="document.getElementById(&#39;app&#39;).classList.toggle(&#39;sidebar-collapsed&#39;)" class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1 rounded transition" title="Collapse">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"></path></svg>
+          </button>
+        </div>
+        <nav class="p-3 flex flex-col gap-0.5">
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2">AI Agent</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">AI Chatbox</span>
+            <span class="sidebar-label badge bg-gremlin-500/20 text-gremlin-400">NEW</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Overview</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+            <span class="sidebar-label">Dashboard</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5v14"></path></svg>
+            <span class="sidebar-label">New Test</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Governance</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span class="sidebar-label">Scope &amp; Izin</span>
+            <span class="sidebar-label badge bg-emerald-500/15 text-emerald-400">✓</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+            <span class="sidebar-label">Discovery &amp; Map</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Testing</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"></path></svg>
+            <span class="sidebar-label">Test Cases</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l1.88 1.88M14.12 3.88L16 2M9 7.13v-1a3 3 0 016 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6z"></path></svg>
+            <span class="sidebar-label">Bug Tracker</span>
+            <span class="sidebar-label badge bg-gremlin-500/15 text-gremlin-400">5</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            <span class="sidebar-label">Runs</span>
+          </div>
+          <div class="sidebar-item active">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path></svg>
+            <span class="sidebar-label">Projects</span>
+          </div>
+          <div class="sidebar-section-title text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-2 mt-2">Intelligence</div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
+            <span class="sidebar-label">Traceability</span>
+            <span class="sidebar-label badge bg-purple-500/15 text-purple-400">NEW</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+            <span class="sidebar-label">Reports &amp; KPI</span>
+          </div>
+          <div class="sidebar-item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            <span class="sidebar-label">Open API</span>
+          </div>
+        </nav>
+      </div>
+      <div class="sidebar-footer px-4 py-3 border-t border-surface-border flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-gremlin-900/60 border border-gremlin-800/50 flex items-center justify-center text-gremlin-400 text-xs font-bold shrink-0">RK</div>
+        <div class="user-info flex flex-col min-w-0">
+          <span class="text-xs font-semibold text-white truncate">Rina Kusuma</span>
+          <span class="text-[10px] text-neutral-400 truncate">QA Software Lead</span>
+        </div>
+        <button class="sidebar-label ml-auto text-neutral-400 hover:text-white p-1" title="Logout">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT: PROJECT SETTINGS -->
+    <div class="flex-1 flex flex-col gap-6 p-6 max-w-6xl mx-auto w-full min-w-0">
+      <!-- Contextual Header -->
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-2 text-xs">
+            <button class="btn btn-ghost btn-sm !px-2">← Back to Projects</button>
+            <span class="text-neutral-400">/</span>
+            <span class="text-neutral-400 font-mono">github.com/acme/glitchmart</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-gremlin-500/10 border border-gremlin-500/20 flex items-center justify-center text-xl">🛒</div>
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h1 class="text-xl font-bold text-white">GlitchMart E-Commerce</h1>
+                <span class="chip chip-pass">Active</span>
+              </div>
+              <p class="text-xs text-neutral-400 mt-0.5">Full-cycle QA workspace · Next.js 14 + Prisma · Branch: develop</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="btn btn-primary btn-sm" onclick="showToast(&#39;Semua pengaturan project tersimpan&#39;)">Save All Settings</button>
+        </div>
+      </div>
+
+      <!-- Tabs Bar (Settings Active) -->
+      <div class="flex gap-1 border-b border-surface-border overflow-x-auto">
+        <button class="tab-btn">📊 Overview</button>
+        <button class="tab-btn">🔐 Credentials</button>
+        <button class="tab-btn">✅ Test Cases <span class="chip chip-muted" style="font-size:10px;padding:1px 6px">8</span></button>
+        <button class="tab-btn active">⚙ Settings</button>
+      </div>
+
+      <!-- Settings Grid -->
+      <div class="grid grid-cols-2 gap-4">
+        <div class="detail-panel">
+          <h3 class="text-sm font-bold text-white">General Project Settings</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Project Name</label>
+              <input type="text" value="GlitchMart E-Commerce" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+            </div>
+            <div>
+              <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Description</label>
+              <textarea rows="3" class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">Full-cycle QA untuk e-commerce platform — checkout flow, payment gateway, shipping, user auth.</textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Default Runner Browser</label>
+                <select class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+                  <option selected>Chromium (Headless)</option><option>Firefox</option><option>WebKit</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-neutral-400 font-semibold block mb-1">Retry on Failure</label>
+                <select class="w-full bg-surface-dim border border-surface-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gremlin-500">
+                  <option>0x (Strict)</option><option selected>1x Retry</option><option>2x Retries</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-surface-border flex justify-end">
+            <button class="btn btn-primary btn-sm" onclick="showToast(&#39;General settings tersimpan&#39;)">Save Changes</button>
+          </div>
+        </div>
+
+        <div class="detail-panel">
+          <h3 class="text-sm font-bold text-white">Automation &amp; Notifications</h3>
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-neutral-200">Auto-run on Git Push</div>
+                <div class="text-[11px] text-neutral-400">Jalankan smoke suite otomatis saat ada commit baru ke develop</div>
+              </div>
+              <div class="toggle-switch on" onclick="this.classList.toggle(&#39;on&#39;)"></div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-neutral-200">Auto-create Bug Ticket</div>
+                <div class="text-[11px] text-neutral-400">Buat draft bug otomatis ketika test case P0/P1 gagal</div>
+              </div>
+              <div class="toggle-switch on" onclick="this.classList.toggle(&#39;on&#39;)"></div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-neutral-200">Auto-sync Traceability Matrix</div>
+                <div class="text-[11px] text-neutral-400">Perbarui coverage PRD setiap kali test case baru disetujui</div>
+              </div>
+              <div class="toggle-switch on" onclick="this.classList.toggle(&#39;on&#39;)"></div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-neutral-200">Slack #qa-alerts Notification</div>
+                <div class="text-[11px] text-neutral-400">Kirim ringkasan hasil eksekusi dan link video trace ke Slack</div>
+              </div>
+              <div class="toggle-switch" onclick="this.classList.toggle(&#39;on&#39;)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danger Zone -->
+      <div class="bg-gremlin-950/20 border border-gremlin-900/50 rounded-xl p-5 flex items-center justify-between gap-4">
+        <div>
+          <div class="text-sm font-bold text-gremlin-400">Danger Zone</div>
+          <div class="text-xs text-neutral-400 mt-0.5">Menghapus project akan menghapus seluruh riwayat REA, test cases, dan credentials terenkripsi secara permanen.</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button class="btn btn-secondary btn-sm" onclick="showToast(&#39;Project diarsipkan&#39;)">Archive Project</button>
+          <button class="btn btn-danger-outline btn-sm" onclick="showToast(&#39;Konfirmasi penghapusan diperlukan&#39;)">Delete Project</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" style="display:none" class="fixed bottom-5 right-5 z-50 bg-surface-raised border border-surface-border-light text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.style.display = 'flex';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 2600);
+    }
+  </script>
+
+
+</body></html>

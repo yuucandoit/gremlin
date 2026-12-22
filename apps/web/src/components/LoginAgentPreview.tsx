@@ -85,10 +85,10 @@ export function LoginAgentPreview() {
   const barString = `${'█'.repeat(filledBlocks)}${'░'.repeat(16 - filledBlocks)}`;
 
   return (
-    <div className="relative hidden md:flex flex-col justify-between p-8 lg:p-12 bg-zinc-950 border-r border-border overflow-hidden select-none">
+    <div className="relative hidden md:flex flex-col justify-between p-8 lg:p-12 bg-neutral-950 border-r border-border overflow-hidden select-none">
       {/* Subtle architectural hairline grid */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        className="pointer-events-none absolute inset-0 opacity-[0.04]"
         style={{
           backgroundImage:
             'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)',
@@ -96,19 +96,28 @@ export function LoginAgentPreview() {
         }}
       />
 
-      {/* Soft top-left ambient light */}
+      {/* Soft top-left ambient red glow */}
       <div
-        className="pointer-events-none absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full opacity-20 blur-3xl"
+        className="pointer-events-none absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full opacity-15 blur-3xl"
         style={{
-          background: 'radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(239,68,68,0.3) 0%, transparent 70%)',
+        }}
+      />
+
+      {/* Bottom-right subtle glow */}
+      <div
+        className="pointer-events-none absolute -bottom-24 -right-24 w-[300px] h-[300px] rounded-full opacity-10 blur-3xl"
+        style={{
+          background: 'radial-gradient(circle, rgba(239,68,68,0.25) 0%, transparent 70%)',
         }}
       />
 
       {/* Top Brand */}
       <div className="relative z-10 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
+          <span className="text-lg">👹</span>
           <span className="font-semibold tracking-tight text-foreground text-base">GREMLIN</span>
-          <Badge variant="outline" className="font-mono text-[10px] uppercase text-muted-foreground">
+          <Badge variant="outline" className="font-mono text-[10px] uppercase text-gremlin-400 border-gremlin-500/30">
             QA Studio
           </Badge>
         </div>
@@ -118,13 +127,13 @@ export function LoginAgentPreview() {
       {/* Center Editorial Typography + Minimal CLI Beam Terminal */}
       <div className="relative z-10 my-auto space-y-8 max-w-lg">
         <div className="space-y-3">
-          <p className="text-xs font-mono uppercase tracking-[0.2em] text-muted-foreground">
+          <p className="text-xs font-mono uppercase tracking-[0.2em] text-gremlin-500/70">
             Autonomous QA Engineering
           </p>
           <h2 className="text-4xl font-semibold tracking-tight text-foreground leading-[1.12]">
             Ship faster.
             <br />
-            <span className="text-muted-foreground">Let Gremlin break it first.</span>
+            <span className="text-muted-foreground">Let Gremlin <span className="text-gremlin-500">break</span> it first.</span>
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed pt-1">
             Tulis satu prompt untuk menghasilkan skenario E2E, chaos testing, bukti video, dan
@@ -133,18 +142,18 @@ export function LoginAgentPreview() {
         </div>
 
         {/* Minimal CLI Terminal with Animated Top Beam */}
-        <div className="relative rounded-xl border border-border bg-zinc-900/70 backdrop-blur-sm shadow-2xl overflow-hidden">
-          {/* Thin animated light beam along top edge */}
+        <div className="relative rounded-xl border border-neutral-800 bg-neutral-900/70 backdrop-blur-sm shadow-2xl overflow-hidden">
+          {/* Thin animated red light beam along top edge */}
           <div className="pointer-events-none absolute top-0 left-0 right-0 h-[1px] overflow-hidden">
-            <div className="w-1/3 h-full bg-gradient-to-r from-transparent via-zinc-200/80 to-transparent animate-gremlin-beam" />
+            <div className="w-1/3 h-full bg-gradient-to-r from-transparent via-gremlin-500/80 to-transparent animate-gremlin-beam" />
           </div>
 
           {/* Terminal Chrome */}
-          <div className="px-4 py-2.5 border-b border-border/80 flex items-center justify-between">
+          <div className="px-4 py-2.5 border-b border-neutral-800 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-              <span className="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+              <span className="w-2.5 h-2.5 rounded-full bg-gremlin-500/60" />
+              <span className="w-2.5 h-2.5 rounded-full bg-neutral-700" />
+              <span className="w-2.5 h-2.5 rounded-full bg-neutral-700" />
             </div>
             <span className="text-[11px] font-mono text-muted-foreground">gremlin-cli</span>
             <span className="text-[10px] font-mono text-muted-foreground">
@@ -153,14 +162,14 @@ export function LoginAgentPreview() {
           </div>
 
           {/* Terminal Body */}
-          <div className="p-4 font-mono text-xs space-y-2.5 min-h-[196px] bg-zinc-950/60">
+          <div className="p-4 font-mono text-xs space-y-2.5 min-h-[196px] bg-neutral-950/60">
             {/* Typed Command */}
-            <div className="flex items-start gap-2 text-zinc-100 leading-relaxed">
-              <span className="text-emerald-400 shrink-0">$</span>
+            <div className="flex items-start gap-2 text-neutral-100 leading-relaxed">
+              <span className="text-gremlin-500 shrink-0">$</span>
               <span className="break-all">
                 {demo.command.slice(0, typedLen)}
                 {typedLen < demo.command.length && (
-                  <span className="inline-block w-1.5 h-3.5 ml-0.5 bg-zinc-200 align-middle animate-pulse" />
+                  <span className="inline-block w-1.5 h-3.5 ml-0.5 bg-gremlin-400 align-middle animate-pulse" />
                 )}
               </span>
             </div>
@@ -168,7 +177,7 @@ export function LoginAgentPreview() {
             {/* Progress Bar */}
             {typedLen >= demo.command.length && (
               <div className="flex items-center gap-2.5 text-[11px] text-muted-foreground pt-0.5">
-                <span className="text-zinc-300 tracking-tighter">{barString}</span>
+                <span className="text-gremlin-400/70 tracking-tighter">{barString}</span>
                 <span>{progress === 100 ? 'completed' : 'running...'}</span>
               </div>
             )}
@@ -182,9 +191,9 @@ export function LoginAgentPreview() {
                     line.tone === 'ok'
                       ? 'text-emerald-400'
                       : line.tone === 'err'
-                      ? 'text-rose-400'
+                      ? 'text-gremlin-400'
                       : line.tone === 'accent'
-                      ? 'text-zinc-100'
+                      ? 'text-neutral-100'
                       : 'text-muted-foreground'
                   }
                 >
@@ -200,9 +209,9 @@ export function LoginAgentPreview() {
       <div className="relative z-10 flex items-center justify-between text-xs text-muted-foreground">
         <div className="flex items-center gap-4 font-mono text-[11px]">
           <span>One-Prompt QA</span>
-          <span className="text-zinc-700">•</span>
+          <span className="text-neutral-700">•</span>
           <span>Self-Healing</span>
-          <span className="text-zinc-700">•</span>
+          <span className="text-neutral-700">•</span>
           <span>Video Evidence</span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -213,7 +222,7 @@ export function LoginAgentPreview() {
               onClick={() => setDemoIdx(idx)}
               aria-label={`CLI demo ${idx + 1}`}
               className={`h-1 rounded-full transition-all cursor-pointer ${
-                idx === demoIdx ? 'w-5 bg-zinc-200' : 'w-1.5 bg-zinc-700 hover:bg-zinc-500'
+                idx === demoIdx ? 'w-5 bg-gremlin-500' : 'w-1.5 bg-neutral-700 hover:bg-neutral-500'
               }`}
             />
           ))}
@@ -222,4 +231,3 @@ export function LoginAgentPreview() {
     </div>
   );
 }
-

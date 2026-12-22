@@ -26,14 +26,14 @@ export function ScreenshotViewer({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
       <div className="relative max-w-5xl w-full bg-card border border-border rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-slate-900/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-neutral-900/60">
           <div>
             <h3 className="font-semibold text-lg text-white">Step {stepNumber} Screenshot</h3>
-            {thought && <p className="text-sm text-slate-400 truncate max-w-xl">{thought}</p>}
+            {thought && <p className="text-sm text-neutral-400 truncate max-w-xl">{thought}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition"
+            className="p-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white transition"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -45,12 +45,12 @@ export function ScreenshotViewer({
           <img
             src={url}
             alt={`Step ${stepNumber} screenshot`}
-            className="rounded-lg shadow-md max-w-full max-h-[70vh] object-contain border border-slate-800"
+            className="rounded-lg shadow-md max-w-full max-h-[70vh] object-contain border border-neutral-800"
           />
         </div>
 
         {/* Footer info */}
-        <div className="px-6 py-3 border-t border-border bg-slate-900/60 flex items-center justify-between text-xs text-slate-400">
+        <div className="px-6 py-3 border-t border-border bg-neutral-900/60 flex items-center justify-between text-xs text-neutral-400">
           <span>Path: {screenshotPath}</span>
           <a
             href={url}

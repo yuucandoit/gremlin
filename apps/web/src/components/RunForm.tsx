@@ -254,7 +254,7 @@ export function RunForm() {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="target-url" className="flex items-center gap-1.5">
-            <Bot className="w-4 h-4 text-emerald-400" /> Target Web App URL
+            <Bot className="w-4 h-4 text-gremlin-400" /> Target Web App URL
           </Label>
           <button
             type="button"
@@ -347,7 +347,7 @@ export function RunForm() {
             {/* Live Credential Recognition Feedback */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               {livePromptUser || detectedCreds ? (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px]">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gremlin-500/10 border border-gremlin-500/30 text-gremlin-300 text-[11px]">
                   <KeyRound className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     Kredensial terdeteksi (<strong>{livePromptUser || detectedCreds?.username}</strong>) — AI otomatis login di awal tanpa popup.
@@ -412,7 +412,7 @@ export function RunForm() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-xs font-semibold text-foreground flex items-center gap-2">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                      <Sparkles className="w-3.5 h-3.5 text-gremlin-400" />
                       {planSummary}
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -487,7 +487,7 @@ export function RunForm() {
                           </ol>
                         )}
                         {task.expect.length > 0 && (
-                          <div className="text-[10px] text-emerald-400/90 font-mono">
+                          <div className="text-[10px] text-gremlin-400/90 font-mono">
                             ✓ {task.expect.join(' • ')}
                           </div>
                         )}
@@ -504,7 +504,7 @@ export function RunForm() {
         <TabsContent value="quick" className="pt-2">
           <Card className="bg-background/50">
             <CardContent className="p-4 flex items-start gap-3">
-              <div className="p-2 rounded-md bg-secondary text-emerald-400">
+              <div className="p-2 rounded-md bg-secondary text-gremlin-400">
                 <Zap className="w-4 h-4" />
               </div>
               <div className="space-y-1">

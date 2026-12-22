@@ -149,7 +149,7 @@ export function ScenarioPlanManager({
     switch (scenario.status) {
       case 'passed':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gremlin-500/10 text-gremlin-400 border border-gremlin-500/20">
             <CheckCircle2 className="w-3.5 h-3.5" /> Lulus
           </span>
         );
@@ -161,7 +161,7 @@ export function ScenarioPlanManager({
         );
       case 'running':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/30 animate-pulse">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gremlin-500/10 text-gremlin-400 border border-gremlin-500/30 animate-pulse">
             <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Menguji
           </span>
         );
@@ -173,19 +173,19 @@ export function ScenarioPlanManager({
         );
       case 'inconclusive':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-300 border border-sky-500/20" title="Kriteria belum dapat dibuktikan sepenuhnya">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gremlin-500/10 text-gremlin-300 border border-gremlin-500/20" title="Kriteria belum dapat dibuktikan sepenuhnya">
             <HelpCircle className="w-3.5 h-3.5" /> Belum Terverifikasi
           </span>
         );
       case 'skipped':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-800 text-neutral-400 border border-neutral-700">
             Dilewati
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800/80 text-slate-300 border border-slate-700">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-neutral-800/80 text-neutral-300 border border-neutral-700">
             Menunggu
           </span>
         );
@@ -216,7 +216,7 @@ export function ScenarioPlanManager({
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-xs text-neutral-400 leading-relaxed">
             {isPlanningMode
               ? 'AI telah memformulasikan rencana awal. Anda dapat mencentang, mengedit, menambah skenario manual, atau langsung mulai eksekusi.'
               : 'Eksekusi pengujian mengikat skenario secara berurutan dengan verifikasi kriteria expect & deteksi anomali.'}
@@ -228,7 +228,7 @@ export function ScenarioPlanManager({
           <button
             onClick={handleApprove}
             disabled={approving || enabledCount === 0}
-            className="px-5 py-2.5 bg-gradient-to-r from-gremlin-500 to-emerald-500 hover:from-gremlin-400 hover:to-emerald-400 text-slate-950 font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-gremlin-500/20 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 bg-gradient-to-r from-gremlin-600 to-gremlin-500 hover:from-gremlin-500 hover:to-gremlin-400 text-neutral-950 font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-gremlin-500/15 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {approving ? (
               <>
@@ -246,9 +246,9 @@ export function ScenarioPlanManager({
 
       {/* Coverage Bar & Summary Stats */}
       {coverage && coverage.total > 0 && (
-        <div className="bg-slate-900/90 rounded-xl p-4 border border-border space-y-3">
+        <div className="bg-neutral-900/90 rounded-xl p-4 border border-border space-y-3">
           <div className="flex items-center justify-between text-xs font-semibold">
-            <div className="flex items-center gap-2 text-slate-200">
+            <div className="flex items-center gap-2 text-neutral-200">
               <Shield className="w-4 h-4 text-gremlin-400" />
               <span>Cakupan Pengujian (Test Coverage)</span>
             </div>
@@ -258,11 +258,11 @@ export function ScenarioPlanManager({
           </div>
 
           {/* Progress Multi-bar */}
-          <div className="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden flex border border-slate-800">
+          <div className="w-full bg-neutral-950 h-2.5 rounded-full overflow-hidden flex border border-neutral-800">
             {coverage.passed > 0 && (
               <div
                 style={{ width: `${(coverage.passed / coverage.total) * 100}%` }}
-                className="bg-emerald-500 h-full transition-all duration-500"
+                className="bg-gremlin-500 h-full transition-all duration-500"
                 title={`${coverage.passed} Lulus`}
               />
             )}
@@ -283,7 +283,7 @@ export function ScenarioPlanManager({
             {coverage.inconclusive !== undefined && coverage.inconclusive > 0 && (
               <div
                 style={{ width: `${(coverage.inconclusive / coverage.total) * 100}%` }}
-                className="bg-sky-500 h-full transition-all duration-500"
+                className="bg-gremlin-500 h-full transition-all duration-500"
                 title={`${coverage.inconclusive} Belum Terverifikasi`}
               />
             )}
@@ -291,7 +291,7 @@ export function ScenarioPlanManager({
 
           {/* Counter pills */}
           <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono font-medium">
-            <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span className="px-2 py-0.5 rounded bg-gremlin-500/10 text-gremlin-400 border border-gremlin-500/20">
               ✓ {coverage.passed} Lulus
             </span>
             <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
@@ -303,14 +303,14 @@ export function ScenarioPlanManager({
               </span>
             )}
             {coverage.inconclusive !== undefined && coverage.inconclusive > 0 && (
-              <span className="px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/20">
+              <span className="px-2 py-0.5 rounded bg-gremlin-500/10 text-gremlin-300 border border-gremlin-500/20">
                 ? {coverage.inconclusive} Belum Terverifikasi
               </span>
             )}
-            <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+            <span className="px-2 py-0.5 rounded bg-neutral-800 text-neutral-400 border border-neutral-700">
               ⏳ {coverage.pending} Menunggu
             </span>
-            <span className="ml-auto text-slate-400">
+            <span className="ml-auto text-neutral-400">
               Total {coverage.enabled} aktif dari {coverage.total} skenario
             </span>
           </div>
@@ -325,14 +325,14 @@ export function ScenarioPlanManager({
             value={promptInput}
             onChange={(e) => setPromptInput(e.target.value)}
             placeholder="Tambah skenario dengan kalimat biasa, misal: 'coba bayar dengan keranjang kosong'..."
-            className="w-full bg-slate-900 border border-slate-800 focus:border-gremlin-500 rounded-xl px-4 py-2.5 text-xs text-slate-200 placeholder-slate-500 outline-none transition"
+            className="w-full bg-neutral-900 border border-neutral-800 focus:border-gremlin-500 rounded-xl px-4 py-2.5 text-xs text-neutral-200 placeholder-neutral-500 outline-none transition"
           />
           <Sparkles className="w-4 h-4 text-gremlin-400 absolute right-3 top-3 pointer-events-none opacity-60" />
         </div>
         <button
           type="submit"
           disabled={submittingPrompt || !promptInput.trim()}
-          className="px-4 py-2.5 bg-slate-900 border border-slate-800 hover:border-gremlin-500 hover:text-gremlin-400 text-slate-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
+          className="px-4 py-2.5 bg-neutral-900 border border-neutral-800 hover:border-gremlin-500 hover:text-gremlin-400 text-neutral-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>{submittingPrompt ? 'Memproses...' : 'Tambah'}</span>
@@ -352,10 +352,10 @@ export function ScenarioPlanManager({
               key={scenario.id}
               className={`rounded-xl border transition-all ${
                 scenario.status === 'running'
-                  ? 'bg-sky-950/20 border-sky-500/40 ring-1 ring-sky-500/20'
+                  ? 'bg-gremlin-950/20 border-gremlin-500/40 ring-1 ring-gremlin-500/20'
                   : scenario.enabled
-                  ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
-                  : 'bg-slate-950/40 border-slate-900 opacity-60'
+                  ? 'bg-neutral-900/60 border-neutral-800 hover:border-neutral-700'
+                  : 'bg-neutral-950/40 border-neutral-900 opacity-60'
               }`}
             >
               {/* Row Header */}
@@ -366,12 +366,12 @@ export function ScenarioPlanManager({
                     type="checkbox"
                     checked={scenario.enabled}
                     onChange={() => handleToggleEnabled(scenario)}
-                    className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-gremlin-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                    className="w-4 h-4 rounded border-neutral-700 bg-neutral-950 text-gremlin-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
                     title={scenario.enabled ? 'Nonaktifkan skenario' : 'Aktifkan skenario'}
                   />
 
                   {/* Index badge */}
-                  <span className="font-mono text-xs text-slate-500 font-bold">
+                  <span className="font-mono text-xs text-neutral-500 font-bold">
                     #{index + 1}
                   </span>
 
@@ -407,7 +407,7 @@ export function ScenarioPlanManager({
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                    <p className="text-[11px] text-neutral-400 truncate mt-0.5">
                       {scenario.goal}
                     </p>
                   </div>
@@ -423,7 +423,7 @@ export function ScenarioPlanManager({
                       <button
                         onClick={() => handleMove(index, 'up')}
                         disabled={index === 0}
-                        className="p-1 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                        className="p-1 text-neutral-400 hover:text-white disabled:opacity-30 cursor-pointer"
                         title="Geser ke atas"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
@@ -431,7 +431,7 @@ export function ScenarioPlanManager({
                       <button
                         onClick={() => handleMove(index, 'down')}
                         disabled={index === scenarios.length - 1}
-                        className="p-1 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                        className="p-1 text-neutral-400 hover:text-white disabled:opacity-30 cursor-pointer"
                         title="Geser ke bawah"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
@@ -442,7 +442,7 @@ export function ScenarioPlanManager({
                   {/* Expand button */}
                   <button
                     onClick={() => setExpandedId(isExpanded ? null : scenario.id)}
-                    className="p-1.5 text-slate-400 hover:text-white transition rounded-lg hover:bg-slate-800"
+                    className="p-1.5 text-neutral-400 hover:text-white transition rounded-lg hover:bg-neutral-800"
                     title="Lihat detail kriteria"
                   >
                     {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -452,17 +452,17 @@ export function ScenarioPlanManager({
 
               {/* Expanded Card Details */}
               {isExpanded && (
-                <div className="px-4 pb-4 pt-2 border-t border-slate-800/80 space-y-3 bg-slate-950/40">
+                <div className="px-4 pb-4 pt-2 border-t border-neutral-800/80 space-y-3 bg-neutral-950/40">
                   {/* Verdict notice if evaluated */}
                   {scenario.verdict && (
                     <div
                       className={`p-3 rounded-lg border text-xs font-mono leading-relaxed ${
                         scenario.status === 'passed'
-                          ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-300'
+                          ? 'bg-gremlin-950/20 border-gremlin-500/30 text-gremlin-300'
                           : scenario.status === 'failed'
                           ? 'bg-rose-950/20 border-rose-500/30 text-rose-300'
                           : scenario.status === 'inconclusive'
-                          ? 'bg-sky-950/20 border-sky-500/30 text-sky-300'
+                          ? 'bg-gremlin-950/20 border-gremlin-500/30 text-gremlin-300'
                           : 'bg-amber-950/20 border-amber-500/30 text-amber-300'
                       }`}
                     >
@@ -476,38 +476,38 @@ export function ScenarioPlanManager({
                   {/* Structured Expect Criteria Checklist */}
                   {scenario.checks && scenario.checks.length > 0 && (
                     <div className="space-y-1.5 pt-1">
-                      <div className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+                      <div className="text-[11px] font-semibold text-neutral-300 flex items-center gap-1.5">
                         <Check className="w-3.5 h-3.5 text-gremlin-400" /> Kriteria Evaluasi Expect:
                       </div>
-                      <div className="space-y-1.5 bg-slate-900/90 p-3 rounded-lg border border-slate-800">
+                      <div className="space-y-1.5 bg-neutral-900/90 p-3 rounded-lg border border-neutral-800">
                         {scenario.checks.map((chk, cIdx) => (
                           <div key={cIdx} className="flex items-start gap-2 text-xs">
                             {chk.result === 'met' ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-gremlin-400 shrink-0 mt-0.5" />
                             ) : chk.result === 'violated' ? (
                               <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
                             ) : (
-                              <HelpCircle className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
+                              <HelpCircle className="w-3.5 h-3.5 text-gremlin-400 shrink-0 mt-0.5" />
                             )}
                             <div className="flex-1 min-w-0">
                               <span
                                 className={
                                   chk.result === 'met'
-                                    ? 'text-slate-200'
+                                    ? 'text-neutral-200'
                                     : chk.result === 'violated'
                                     ? 'text-rose-300 font-medium'
-                                    : 'text-slate-400'
+                                    : 'text-neutral-400'
                                 }
                               >
                                 {chk.criterion}
                               </span>
                               {chk.kind && (
-                                <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-[9px] font-mono text-slate-400">
+                                <span className="ml-1.5 px-1.5 py-0.5 rounded bg-neutral-950 border border-neutral-700 text-[9px] font-mono text-neutral-400">
                                   {chk.kind}
                                 </span>
                               )}
                               {chk.evidence && (
-                                <p className="text-[10px] text-slate-500 font-mono mt-0.5">{chk.evidence}</p>
+                                <p className="text-[10px] text-neutral-500 font-mono mt-0.5">{chk.evidence}</p>
                               )}
                             </div>
                           </div>
@@ -524,25 +524,25 @@ export function ScenarioPlanManager({
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         placeholder="Judul skenario"
-                        className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white"
+                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-white"
                       />
                       <textarea
                         value={editGoal}
                         onChange={(e) => setEditGoal(e.target.value)}
                         placeholder="Tujuan spesifik skenario"
                         rows={2}
-                        className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200"
+                        className="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-1.5 text-xs text-neutral-200"
                       />
                       <div className="flex justify-end gap-2">
                         <button
                           onClick={() => setEditingId(null)}
-                          className="px-3 py-1 text-xs text-slate-400 hover:text-white"
+                          className="px-3 py-1 text-xs text-neutral-400 hover:text-white"
                         >
                           Batal
                         </button>
                         <button
                           onClick={() => handleSaveEdit(scenario)}
-                          className="px-3 py-1 bg-gremlin-500 text-slate-950 font-bold text-xs rounded-lg hover:bg-gremlin-400"
+                          className="px-3 py-1 bg-gremlin-500 text-white font-bold text-xs rounded-lg hover:bg-gremlin-400"
                         >
                           Simpan
                         </button>
@@ -552,10 +552,10 @@ export function ScenarioPlanManager({
                     <>
                       {/* Expected Criteria List */}
                       <div>
-                        <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5 flex items-center gap-1.5">
+                        <div className="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold mb-1.5 flex items-center gap-1.5">
                           <span>🎯</span> Kriteria Lulus (Expected Pass Criteria):
                         </div>
-                        <ul className="space-y-1 font-mono text-xs text-slate-300">
+                        <ul className="space-y-1 font-mono text-xs text-neutral-300">
                           {scenario.expect.map((exp, expIdx) => (
                             <li key={expIdx} className="flex items-start gap-2">
                               <span className="text-gremlin-400">•</span>
@@ -567,15 +567,15 @@ export function ScenarioPlanManager({
 
                       {/* Minimal reproduction */}
                       {minimalRepros[scenario.id] && (
-                        <div className="p-2.5 rounded-lg bg-emerald-950/20 border border-emerald-500/20 text-[11px] text-emerald-300 font-mono">
+                        <div className="p-2.5 rounded-lg bg-gremlin-950/20 border border-gremlin-500/20 text-[11px] text-gremlin-300 font-mono">
                           Minimal repro: {minimalRepros[scenario.id].originalStepCount} →{' '}
                           {minimalRepros[scenario.id].minimalStepCount} langkah ·{' '}
-                          <span className="text-emerald-400">data/runs/{runId}/minimal-repro.spec.ts</span>
+                          <span className="text-gremlin-400">data/runs/{runId}/minimal-repro.spec.ts</span>
                         </div>
                       )}
 
                       {/* Card Footer Actions */}
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-xs text-slate-500">
+                      <div className="flex items-center justify-between pt-2 border-t border-neutral-800/60 text-xs text-neutral-500">
                         <span className="font-mono text-[10px]">
                           Maksimal: {scenario.maxSteps} Langkah · Sumber: {scenario.source.toUpperCase()}
                         </span>
@@ -585,7 +585,7 @@ export function ScenarioPlanManager({
                             <button
                               onClick={() => handleMinimize(scenario)}
                               disabled={minimizingId === scenario.id}
-                              className="hover:text-emerald-400 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              className="hover:text-gremlin-400 flex items-center gap-1 cursor-pointer disabled:opacity-50"
                               title="Delta-debug langkah untuk menghasilkan minimal reproduction"
                             >
                               <Scissors className="w-3.5 h-3.5" />
@@ -598,7 +598,7 @@ export function ScenarioPlanManager({
                               setEditTitle(scenario.title);
                               setEditGoal(scenario.goal);
                             }}
-                            className="hover:text-sky-400 flex items-center gap-1 cursor-pointer"
+                            className="hover:text-gremlin-400 flex items-center gap-1 cursor-pointer"
                           >
                             <Edit2 className="w-3.5 h-3.5" /> Edit
                           </button>
@@ -619,7 +619,7 @@ export function ScenarioPlanManager({
         })}
 
         {scenarios.length === 0 && (
-          <div className="text-center py-8 text-slate-500 text-xs border border-dashed border-slate-800 rounded-xl">
+          <div className="text-center py-8 text-neutral-500 text-xs border border-dashed border-neutral-800 rounded-xl">
             Belum ada skenario pengujian. Reconnaissance sedang menganalisis atau Anda dapat menambahkan skenario manual di atas.
           </div>
         )}

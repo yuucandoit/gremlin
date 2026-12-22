@@ -187,7 +187,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
       {/* Manual Auth Modal (only when explicitly requested by user; never auto-pops "Form Login Terdeteksi") */}
       {showAuthModal && (
         <AuthPromptModal
@@ -209,11 +209,11 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
         <div className="flex items-center gap-3">
           <Link
             href="/runs"
-            className="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 transition"
+            className="text-xs font-semibold text-neutral-400 hover:text-white flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-neutral-800/80 transition"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to History
           </Link>
-          <span className="text-slate-600">/</span>
+          <span className="text-neutral-600">/</span>
           <div className="flex items-center gap-2">
             <span className="text-lg"></span>
             <span className="font-bold text-sm text-white font-mono">
@@ -227,7 +227,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                     : currentRun.status === 'running'
                       ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30 animate-pulse'
                       : currentRun.status === 'completed'
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                         : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                 }`}
               >
@@ -235,7 +235,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
               </span>
             )}
             {currentRun && (
-              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-mono">
+              <span className="text-[11px] px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700 font-mono">
                 Persona: {currentRun.personaId}
               </span>
             )}
@@ -245,7 +245,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
               </span>
             )}
             {currentRun?.viewport && (
-              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-mono flex items-center gap-1">
+              <span className="text-[11px] px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700 font-mono flex items-center gap-1">
                 <span>{currentRun.viewport === 'mobile' ? '📱' : '🖥️'}</span>
                 <span>{currentRun.viewport === 'mobile' ? 'Mobile (390×844)' : 'Desktop (1280×800)'}</span>
               </span>
@@ -259,8 +259,8 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
         <div className="flex items-center gap-3">
           {isRunning && (
             <>
-              <span className="flex items-center gap-1.5 text-xs font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-900/60 px-3 py-1 rounded-full">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span className="flex items-center gap-1.5 text-xs font-mono text-gremlin-400 bg-gremlin-950/60 border border-gremlin-900/60 px-3 py-1 rounded-full">
+                <span className="w-2 h-2 rounded-full bg-gremlin-500 animate-ping" />
                 LIVE TELEMETRY ACTIVE
               </span>
               <button
@@ -285,7 +285,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 hover:border-rose-900 hover:text-rose-400 text-slate-400 transition font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="text-xs px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 hover:border-rose-900 hover:text-rose-400 text-neutral-400 transition font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             title="Delete this run and its artifacts"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -377,10 +377,10 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                   <div
                     className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shrink-0 ${
                       stage.status === 'done'
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                        ? 'bg-gremlin-500/15 text-gremlin-400 border border-gremlin-500/30'
                         : stage.status === 'active'
                         ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 animate-pulse ring-2 ring-amber-500/20'
-                        : 'bg-slate-800 text-slate-500 border border-slate-700'
+                        : 'bg-neutral-800 text-neutral-500 border border-neutral-700'
                     }`}
                   >
                     {stage.status === 'done' ? '✓' : idx + 1}
@@ -392,8 +392,8 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                           stage.status === 'active'
                             ? 'text-amber-300'
                             : stage.status === 'done'
-                            ? 'text-slate-200'
-                            : 'text-slate-500'
+                            ? 'text-neutral-200'
+                            : 'text-neutral-500'
                         }`}
                       >
                         {stage.label}
@@ -402,16 +402,16 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                         className={`text-[9px] font-mono px-1.5 py-0.2 rounded border shrink-0 ${
                           stage.id === 'phase2' && stage.status === 'active'
                             ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
-                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                            : 'bg-neutral-800 text-neutral-400 border-neutral-700'
                         }`}
                       >
                         {stage.badge}
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-400 truncate">{stage.desc}</div>
+                    <div className="text-[10px] text-neutral-400 truncate">{stage.desc}</div>
                   </div>
                   {idx < arr.length - 1 && (
-                    <div className="hidden xl:block text-slate-700 ml-auto mr-1">›</div>
+                    <div className="hidden xl:block text-neutral-700 ml-auto mr-1">›</div>
                   )}
                 </div>
               ))}
@@ -419,7 +419,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
 
             {/* Live Agent Status & Phase Detail Banner */}
             {(cp || liveState.discoveredMenus.length > 0) && (
-              <div className="bg-slate-900/70 border border-slate-800 rounded-xl px-4 py-3 flex flex-col gap-2">
+              <div className="bg-neutral-900/70 border border-neutral-800 rounded-xl px-4 py-3 flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {cp?.recording ? (
@@ -431,9 +431,9 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                       <span
                         className={`inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md border shrink-0 ${
                           phaseNum === 1
-                            ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                            ? 'bg-gremlin-500/10 text-gremlin-300 border-gremlin-500/30'
                             : phaseNum === 3
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            ? 'bg-gremlin-500/10 text-gremlin-300 border-gremlin-500/30'
                             : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
                         }`}
                       >
@@ -441,13 +441,13 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                         {phaseNum === 1 ? 'FASE 1 • NO REC' : phaseNum === 3 ? 'FASE 3 • REPORT' : 'FASE 2'}
                       </span>
                     )}
-                    <span className="text-xs font-semibold text-slate-100 truncate">
+                    <span className="text-xs font-semibold text-neutral-100 truncate">
                       {cp?.title || 'Analisis Menu Aplikasi'}
                     </span>
                   </div>
 
                   {cp?.testMode && (
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700 shrink-0">
                       {cp.testMode === 'mixed'
                         ? 'Mode: 1x Negative + 1x Positive'
                         : cp.testMode === 'negative'
@@ -458,16 +458,16 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 </div>
 
                 {cp?.detail && (
-                  <p className="text-xs text-slate-400 leading-relaxed">{cp.detail}</p>
+                  <p className="text-xs text-neutral-400 leading-relaxed">{cp.detail}</p>
                 )}
 
                 {liveState.discoveredMenus.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[10px] font-mono text-slate-500 uppercase mr-1">Fitur Terdeteksi:</span>
+                    <span className="text-[10px] font-mono text-neutral-500 uppercase mr-1">Fitur Terdeteksi:</span>
                     {liveState.discoveredMenus.slice(0, 10).map((menu) => (
                       <span
                         key={menu}
-                        className="text-[11px] px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-200 border border-slate-700/80"
+                        className="text-[11px] px-2 py-0.5 rounded-md bg-neutral-800/90 text-neutral-200 border border-neutral-700/80"
                       >
                         {menu}
                       </span>
@@ -482,7 +482,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
 
       {/* 🎯 HERO RESULT CARD: Executive QA Bug Summary & 1-Click CI/CD Playwright Spec */}
       {currentRun?.status === 'completed' && (
-        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border-2 border-gremlin-500/40 rounded-2xl p-6 shadow-2xl space-y-5">
+        <div className="bg-gradient-to-br from-neutral-900 via-neutral-900 to-neutral-950 border-2 border-gremlin-500/30 rounded-2xl p-6 shadow-2xl space-y-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/80">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
@@ -490,7 +490,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   Audit Otonom Selesai
                 </span>
-                <span className="text-xs text-slate-400 font-mono">
+                <span className="text-xs text-neutral-400 font-mono">
                   {steps.length} langkah dievaluasi
                 </span>
               </div>
@@ -498,27 +498,27 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 {findings.length > 0 ? (
                   <>
                     <span className="text-rose-400">🚨 Ditemukan {findings.length} Bug / Defect</span>
-                    <span className="text-sm font-normal text-slate-400">pada target web</span>
+                    <span className="text-sm font-normal text-neutral-400">pada target web</span>
                   </>
                 ) : (
                   <>
-                    <span className="text-emerald-400">✅ Web Bersih & Stabil</span>
-                    <span className="text-sm font-normal text-slate-400">— Tidak ada crash kritis terdeteksi</span>
+                    <span className="text-gremlin-300">✅ Web Bersih &amp; Stabil</span>
+                    <span className="text-sm font-normal text-neutral-400">— Tidak ada crash kritis terdeteksi</span>
                   </>
                 )}
               </h2>
               {regression && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] font-mono">
-                  <span className="px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/20">
+                  <span className="px-2 py-0.5 rounded bg-gremlin-500/10 text-gremlin-300 border border-gremlin-500/20">
                     NEW {regression.summary.new}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                  <span className="px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700">
                     KNOWN {regression.summary.known}
                   </span>
-                  <span className={`px-2 py-0.5 rounded border ${regression.summary.regressed > 0 ? 'bg-rose-500/10 text-rose-300 border-rose-500/30' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                  <span className={`px-2 py-0.5 rounded border ${regression.summary.regressed > 0 ? 'bg-rose-500/10 text-rose-300 border-rose-500/30' : 'bg-neutral-800 text-neutral-400 border-neutral-700'}`}>
                     REGRESSED {regression.summary.regressed}
                   </span>
-                  <span className={`px-2 py-0.5 rounded border ${regression.summary.fixed > 0 ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>
+                  <span className={`px-2 py-0.5 rounded border ${regression.summary.fixed > 0 ? 'bg-gremlin-500/10 text-gremlin-300 border-gremlin-500/30' : 'bg-neutral-800 text-neutral-400 border-neutral-700'}`}>
                     FIXED {regression.summary.fixed}
                   </span>
                 </div>
@@ -530,7 +530,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
               <a
                 href={`${API_BASE}/runs/${runId}/report.xls`}
                 download={`gremlin-report-${runId.slice(0, 8)}.xls`}
-                className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition"
+                className="px-3.5 py-2 rounded-lg bg-gremlin-600 hover:bg-gremlin-500 text-white font-semibold text-xs flex items-center gap-1.5 transition"
                 title="Unduh laporan Excel 4 sheet (.xls)"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -563,7 +563,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 className="px-3.5 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-secondary-foreground font-medium text-xs border border-border flex items-center gap-1.5 transition"
                 title="Unduh laporan HTML interaktif"
               >
-                <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                <FileText className="w-3.5 h-3.5 text-gremlin-400" />
                 <span>Unduh Laporan &amp; List Test (.html)</span>
               </a>
 
@@ -582,7 +582,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 disabled={!specCode}
                 className="px-3 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-secondary-foreground font-medium text-xs border border-border flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
               >
-                {copiedSpec ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedSpec ? <Check className="w-3.5 h-3.5 text-gremlin-400" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedSpec ? 'Tersalin!' : 'Salin Playwright'}</span>
               </button>
 
@@ -592,7 +592,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 className="px-3 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-secondary-foreground font-medium text-xs border border-border flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                 title="Download file regression.spec.ts"
               >
-                <Download className="w-3.5 h-3.5 text-sky-400" />
+                <Download className="w-3.5 h-3.5 text-gremlin-400" />
                 <span>.spec.ts</span>
               </button>
             </div>
@@ -601,7 +601,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
           {/* Quick Defect Preview Cards */}
           {findings.length > 0 ? (
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+              <div className="text-xs font-semibold text-neutral-300 uppercase tracking-wider">
                 Daftar Bug yang Perlu Ditindaklanjuti:
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -609,7 +609,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                   <div
                     key={f.id || idx}
                     onClick={() => setActiveTab('findings')}
-                    className="p-3.5 rounded-xl bg-slate-950/70 border border-border hover:border-rose-500/40 cursor-pointer transition flex flex-col justify-between"
+                    className="p-3.5 rounded-xl bg-neutral-950/70 border border-border hover:border-rose-500/40 cursor-pointer transition flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1">
@@ -624,10 +624,10 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                         >
                           {f.severity}
                         </span>
-                        <span className="text-[10px] text-slate-500 font-mono">Step #{f.stepNumber}</span>
+                        <span className="text-[10px] text-neutral-500 font-mono">Step #{f.stepNumber}</span>
                       </div>
-                      <div className="font-bold text-xs text-slate-200 line-clamp-1">{f.title}</div>
-                      <p className="text-[11px] text-slate-400 line-clamp-2 mt-1">{f.description}</p>
+                      <div className="font-bold text-xs text-neutral-200 line-clamp-1">{f.title}</div>
+                      <p className="text-[11px] text-neutral-400 line-clamp-2 mt-1">{f.description}</p>
                     </div>
                     <div className="text-[10px] text-rose-400 font-medium mt-2 flex items-center gap-1">
                       <span>Lihat detail & fix ›</span>
@@ -637,13 +637,13 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
               </div>
             </div>
           ) : (
-            <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/20 text-xs text-emerald-300">
+            <div className="p-4 rounded-xl bg-gremlin-950/30 border border-gremlin-500/20 text-xs text-gremlin-300">
               💡 Tidak ditemukan uncaught JavaScript error, dead click, atau respons HTTP 500 selama sesi penjelajahan {steps.length} langkah ini.
             </div>
           )}
 
           {/* Collapsible Toggle for Live Browser Stream to save vertical space */}
-          <div className="pt-2 flex items-center justify-between text-xs text-slate-400 border-t border-border/50">
+          <div className="pt-2 flex items-center justify-between text-xs text-neutral-400 border-t border-border/50">
             <span>Rekaman layar browser sesi ini dapat dilihat di bawah.</span>
             <button
               type="button"
@@ -717,11 +717,11 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
               <div className="space-y-1">
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <ShieldAlert className="w-5 h-5 text-gremlin-400" />
+                  <ShieldAlert className="w-5 h-5 text-gremlin-500" />
                   Exploratory Session Telemetry & Findings
                 </h2>
                 {currentRun && (
-                  <p className="text-xs font-mono text-sky-400 truncate max-w-md">
+                  <p className="text-xs font-mono text-gremlin-400 truncate max-w-md">
                     Target: <span className="underline">{currentRun.url}</span>
                   </p>
                 )}
@@ -729,29 +729,29 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
 
               {/* Metrics Counters */}
               <div className="flex items-center gap-3">
-                <div className="px-3.5 py-2 bg-slate-900/80 rounded-xl border border-slate-800 text-center">
-                  <div className="text-[10px] uppercase font-semibold text-slate-400">Steps</div>
+                <div className="px-3.5 py-2 bg-neutral-900/80 rounded-xl border border-neutral-800 text-center">
+                  <div className="text-[10px] uppercase font-semibold text-neutral-400">Steps</div>
                   <div className="text-base font-bold font-mono text-white">
                     {steps.length} / {currentRun?.maxSteps || 20}
                   </div>
                 </div>
 
-                <div className="px-3.5 py-2 bg-slate-900/80 rounded-xl border border-slate-800 text-center">
-                  <div className="text-[10px] uppercase font-semibold text-slate-400">Signals</div>
+                <div className="px-3.5 py-2 bg-neutral-900/80 rounded-xl border border-neutral-800 text-center">
+                  <div className="text-[10px] uppercase font-semibold text-neutral-400">Signals</div>
                   <div
                     className={`text-base font-bold font-mono ${
-                      signals.length > 0 ? 'text-amber-400' : 'text-slate-300'
+                      signals.length > 0 ? 'text-amber-400' : 'text-neutral-300'
                     }`}
                   >
                     {signals.length}
                   </div>
                 </div>
 
-                <div className="px-3.5 py-2 bg-slate-900/80 rounded-xl border border-slate-800 text-center">
-                  <div className="text-[10px] uppercase font-semibold text-slate-400">Bugs</div>
+                <div className="px-3.5 py-2 bg-neutral-900/80 rounded-xl border border-neutral-800 text-center">
+                  <div className="text-[10px] uppercase font-semibold text-neutral-400">Bugs</div>
                   <div
                     className={`text-base font-bold font-mono ${
-                      findings.length > 0 ? 'text-rose-400' : 'text-slate-300'
+                      findings.length > 0 ? 'text-rose-400' : 'text-neutral-300'
                     }`}
                   >
                     {findings.length}
@@ -775,8 +775,8 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 onClick={() => setActiveTab('findings')}
                 className={`px-4 py-2.5 text-xs font-semibold rounded-t-lg transition flex items-center gap-2 border-b-2 ${
                   activeTab === 'findings'
-                    ? 'border-rose-400 text-rose-400 bg-slate-900/80'
-                    : 'border-transparent text-slate-400 hover:text-white'
+                    ? 'border-rose-400 text-rose-400 bg-neutral-900/80'
+                    : 'border-transparent text-neutral-400 hover:text-white'
                 }`}
               >
                 <ShieldAlert className="w-4 h-4" /> Bug Findings ({findings.length})
@@ -786,8 +786,8 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 onClick={() => setActiveTab('signals')}
                 className={`px-4 py-2.5 text-xs font-semibold rounded-t-lg transition flex items-center gap-2 border-b-2 ${
                   activeTab === 'signals'
-                    ? 'border-amber-400 text-amber-400 bg-slate-900/80'
-                    : 'border-transparent text-slate-400 hover:text-white'
+                    ? 'border-amber-400 text-amber-400 bg-neutral-900/80'
+                    : 'border-transparent text-neutral-400 hover:text-white'
                 }`}
               >
                 <Radio className="w-4 h-4" /> Telemetry Signals ({signals.length})
@@ -797,8 +797,8 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 onClick={() => setActiveTab('spec')}
                 className={`px-4 py-2.5 text-xs font-semibold rounded-t-lg transition flex items-center gap-2 border-b-2 ${
                   activeTab === 'spec'
-                    ? 'border-sky-400 text-sky-400 bg-slate-900/80'
-                    : 'border-transparent text-slate-400 hover:text-white'
+                    ? 'border-gremlin-500 text-gremlin-400 bg-neutral-900/80'
+                    : 'border-transparent text-neutral-400 hover:text-white'
                 }`}
               >
                 <Code2 className="w-4 h-4" /> Playwright Regression Spec
@@ -809,12 +809,12 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
             {activeTab === 'findings' && (
               <div className="space-y-4 pt-1">
                 {findings.length === 0 ? (
-                  <div className="p-10 text-center bg-slate-900/40 border border-border rounded-xl">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2 opacity-80" />
-                    <h4 className="font-semibold text-slate-200 text-sm">
+                  <div className="p-10 text-center bg-neutral-900/40 border border-border rounded-xl">
+                    <CheckCircle2 className="w-8 h-8 text-gremlin-400 mx-auto mb-2 opacity-80" />
+                    <h4 className="font-semibold text-neutral-200 text-sm">
                       No Defect Findings Detected Yet
                     </h4>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-neutral-400 mt-1">
                       {isRunning
                         ? 'Gremlin agent is still exploring... Bugs will be synthesized once anomalies are detected.'
                         : 'No critical crashes, dead clicks, or server errors detected in this session.'}
@@ -838,14 +838,14 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
             {activeTab === 'signals' && (
               <div className="space-y-3 pt-1">
                 {signals.length === 0 ? (
-                  <div className="p-8 text-center text-slate-500 bg-slate-900/40 rounded-xl border border-border text-xs">
+                  <div className="p-8 text-center text-neutral-500 bg-neutral-900/40 rounded-xl border border-border text-xs">
                     No runtime telemetry errors captured.
                   </div>
                 ) : (
                   signals.map((sig: any) => (
                     <div
                       key={sig.id}
-                      className="bg-slate-900/80 border border-border rounded-xl p-4 flex items-start gap-3 shadow-sm"
+                      className="bg-neutral-900/80 border border-border rounded-xl p-4 flex items-start gap-3 shadow-sm"
                     >
                       <div
                         className={`p-2 rounded-lg ${
@@ -860,18 +860,18 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold font-mono text-slate-300 uppercase">
+                          <span className="text-xs font-bold font-mono text-neutral-300 uppercase">
                             {sig.type}
                           </span>
-                          <span className="text-[10px] text-slate-500 font-mono" suppressHydrationWarning>
+                          <span className="text-[10px] text-neutral-500 font-mono" suppressHydrationWarning>
                             Step #{sig.stepNumber} • {new Date(sig.timestamp).toLocaleTimeString()}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-200 font-mono mt-1 break-words">
+                        <p className="text-xs text-neutral-200 font-mono mt-1 break-words">
                           {sig.message}
                         </p>
                         {sig.data && (
-                          <pre className="mt-2 text-[11px] bg-slate-950 p-2.5 rounded border border-slate-800 text-slate-400 overflow-x-auto">
+                          <pre className="mt-2 text-[11px] bg-neutral-950 p-2.5 rounded border border-neutral-800 text-neutral-400 overflow-x-auto">
                             {JSON.stringify(sig.data, null, 2)}
                           </pre>
                         )}
@@ -885,12 +885,12 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
             {/* Tab 3: Playwright Regression Spec */}
             {activeTab === 'spec' && (
               <div className="space-y-4 pt-1">
-                <div className="flex items-center justify-between bg-slate-900/80 border border-border p-3.5 rounded-xl">
+                <div className="flex items-center justify-between bg-neutral-900/80 border border-border p-3.5 rounded-xl">
                   <div>
-                    <h4 className="text-xs font-semibold text-slate-200 flex items-center gap-2">
+                    <h4 className="text-xs font-semibold text-neutral-200 flex items-center gap-2">
                       <Terminal className="w-4 h-4 text-gremlin-400" /> Executable Playwright Test
                     </h4>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <p className="text-[11px] text-neutral-400 mt-0.5">
                       Auto-saved at <code className="text-gremlin-400">data/runs/{runId}/regression.spec.ts</code>
                     </p>
                   </div>
@@ -898,7 +898,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                     <button
                       onClick={handleVerifySpec}
                       disabled={!specCode || verifyingSpec}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg bg-gremlin-500/10 border border-gremlin-500/30 hover:bg-gremlin-500/20 text-gremlin-300 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
                       title="Jalankan spec 2x dan verifikasi apakah failure-nya stabil dan sesuai bug"
                     >
                       <ShieldCheck className={`w-3.5 h-3.5 ${verifyingSpec ? 'animate-pulse' : ''}`} />
@@ -907,11 +907,11 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                     <button
                       onClick={copySpec}
                       disabled={!specCode}
-                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
                     >
                       {copiedSpec ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied!
+                          <Check className="w-3.5 h-3.5 text-gremlin-400" /> Copied!
                         </>
                       ) : (
                         <>
@@ -929,12 +929,12 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 )}
 
                 {verificationResult && (
-                  <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
+                  <div className="p-4 rounded-xl bg-neutral-900/80 border border-neutral-800 space-y-3">
                     <div className="flex flex-wrap items-center gap-3 text-xs">
                       <span className="font-semibold text-white flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-emerald-400" /> Spec Verification
+                        <ShieldCheck className="w-4 h-4 text-gremlin-400" /> Spec Verification
                       </span>
-                      <span className="font-mono text-slate-400">{verificationResult.evidence}</span>
+                      <span className="font-mono text-neutral-400">{verificationResult.evidence}</span>
                     </div>
                     <div className="space-y-1.5">
                       {(verificationResult.tests || []).map((test: any, index: number) => (
@@ -942,15 +942,15 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                           {test.outcome === 'verified-failure' ? (
                             <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
                           ) : test.outcome === 'verified-pass' ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-gremlin-400 shrink-0 mt-0.5" />
                           ) : (
                             <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
                           )}
                           <div className="min-w-0">
-                            <span className="text-slate-200">{test.title}</span>
-                            <span className="ml-2 font-mono text-[10px] text-slate-500">{test.outcome}</span>
+                            <span className="text-neutral-200">{test.title}</span>
+                            <span className="ml-2 font-mono text-[10px] text-neutral-500">{test.outcome}</span>
                             {test.firstError && (
-                              <p className="text-[10px] text-slate-500 font-mono truncate">{test.firstError}</p>
+                              <p className="text-[10px] text-neutral-500 font-mono truncate">{test.firstError}</p>
                             )}
                           </div>
                         </div>
@@ -960,11 +960,11 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 )}
 
                 {specCode ? (
-                  <pre className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs font-mono overflow-x-auto leading-relaxed max-h-96">
+                  <pre className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 text-neutral-300 text-xs font-mono overflow-x-auto leading-relaxed max-h-96">
                     <code>{specCode}</code>
                   </pre>
                 ) : (
-                  <div className="p-10 text-center bg-slate-900/40 border border-border rounded-xl text-slate-400 text-xs">
+                  <div className="p-10 text-center bg-neutral-900/40 border border-border rounded-xl text-neutral-400 text-xs">
                     Regression spec will be generated automatically once the exploration session concludes.
                   </div>
                 )}
@@ -982,7 +982,7 @@ export default function RunDetailPage({ params }: { params: Promise<{ id: string
                 <ListTree className="w-4 h-4 text-gremlin-400" />
                 <h3 className="font-bold text-sm text-white">Execution Steps & Audit</h3>
               </div>
-              <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+              <span className="text-xs font-mono px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700">
                 {steps.length} {steps.length === 1 ? 'Step' : 'Steps'}
               </span>
             </div>

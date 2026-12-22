@@ -3,28 +3,97 @@
 @tailwind utilities;
 
 @layer base {
+  /* ═══ Dark Theme (default) ═══ */
   :root,
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 5.5%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 5.5%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
+    --background: 0 0% 5%;
+    --foreground: 0 0% 95%;
+    --card: 0 0% 7.5%;
+    --card-foreground: 0 0% 95%;
+    --popover: 0 0% 7.5%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 12%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 55%;
+    --accent: 0 50% 16%;
+    --accent-foreground: 0 0% 95%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 14%;
+    --input: 0 0% 14%;
+    --ring: 0 72% 51%;
     --radius: 0.625rem;
+
+    /* Surface tokens (dark) */
+    --surface: #0d0d0d;
+    --surface-dim: #0a0a0a;
+    --surface-card: #131313;
+    --surface-raised: #1a1a1a;
+    --surface-hover: #1f1f1f;
+    --surface-border: #242424;
+    --surface-border-light: #303030;
+
+    /* Text tokens (dark) */
+    --text-primary: #f5f5f5;
+    --text-secondary: #a3a3a3;
+    --text-muted: #737373;
+    --text-dimmed: #525252;
+
+    /* Ring chart inner */
+    --ring-chart-bg: #131313;
+
+    /* Scrollbar */
+    --scrollbar-track: #0d0d0d;
+    --scrollbar-thumb: #242424;
+  }
+
+  /* ═══ Light Theme ═══ */
+  .light {
+    --background: 0 0% 98%;
+    --foreground: 0 0% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10%;
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 95%;
+    --secondary-foreground: 0 0% 10%;
+    --muted: 0 0% 95%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 0 50% 95%;
+    --accent-foreground: 0 0% 10%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 0 72% 51%;
+    --radius: 0.625rem;
+
+    /* Surface tokens (light) */
+    --surface: #fafafa;
+    --surface-dim: #f5f5f5;
+    --surface-card: #ffffff;
+    --surface-raised: #f5f5f5;
+    --surface-hover: #eeeeee;
+    --surface-border: #e5e5e5;
+    --surface-border-light: #d4d4d4;
+
+    /* Text tokens (light) */
+    --text-primary: #171717;
+    --text-secondary: #525252;
+    --text-muted: #737373;
+    --text-dimmed: #a3a3a3;
+
+    /* Ring chart inner */
+    --ring-chart-bg: #ffffff;
+
+    /* Scrollbar */
+    --scrollbar-track: #fafafa;
+    --scrollbar-thumb: #d4d4d4;
   }
 
   * {
@@ -32,24 +101,24 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground;
+    @apply bg-background text-foreground antialiased selection:bg-primary/30 selection:text-primary-foreground;
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
     overflow-x: hidden;
   }
 }
 
-/* Subtle shadcn-style scrollbars */
+/* Subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: hsl(var(--background));
+  background: var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
 }
 
@@ -76,4 +145,597 @@
 
 .animate-gremlin-beam {
   animation: gremlin-beam 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ═══════════ Sidebar Redesign ═══════════ */
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+  user-select: none;
+  text-decoration: none;
+}
+
+.sidebar-item:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.sidebar-item.active {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.sidebar-item .badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Sidebar collapse */
+.sidebar-collapsed .sidebar-label {
+  display: none;
+}
+
+.sidebar-collapsed .sidebar-section-title {
+  display: none;
+}
+
+.sidebar-collapsed aside {
+  width: 60px !important;
+}
+
+.sidebar-collapsed .sidebar-item {
+  justify-content: center;
+  padding: 10px;
+}
+
+.sidebar-collapsed .sidebar-item .badge {
+  display: none;
+}
+
+.sidebar-collapsed .sidebar-footer {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-collapsed .sidebar-footer .user-info {
+  display: none;
+}
+
+/* ═══════════ Table Styles ═══════════ */
+.tbl {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.tbl thead th {
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--surface-border);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.tbl tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--surface-raised);
+  vertical-align: top;
+}
+
+.tbl tbody tr {
+  transition: background 0.1s;
+}
+
+.tbl tbody tr:hover {
+  background: var(--surface-raised);
+}
+
+.tbl tbody tr.selected {
+  background: rgba(239, 68, 68, 0.06);
+}
+
+/* ═══════════ Chips ═══════════ */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip-pass { background: rgba(34, 197, 94, 0.1); color: #4ade80; }
+.chip-fail { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+.chip-warn { background: rgba(234, 179, 8, 0.1); color: #facc15; }
+.chip-info { background: rgba(96, 165, 250, 0.1); color: #60a5fa; }
+.chip-muted { background: rgba(163, 163, 163, 0.1); color: #a3a3a3; }
+.chip-critical { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+.chip-major { background: rgba(251, 146, 60, 0.12); color: #fb923c; }
+.chip-minor { background: rgba(234, 179, 8, 0.1); color: #facc15; }
+.chip-trivial { background: rgba(163, 163, 163, 0.1); color: #a3a3a3; }
+
+/* ═══════════ Gate Pills ═══════════ */
+.gate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid;
+}
+
+.gate-pass { background: rgba(34, 197, 94, 0.08); color: #4ade80; border-color: rgba(34, 197, 94, 0.2); }
+.gate-warn { background: rgba(234, 179, 8, 0.08); color: #facc15; border-color: rgba(234, 179, 8, 0.2); }
+.gate-fail { background: rgba(239, 68, 68, 0.08); color: #f87171; border-color: rgba(239, 68, 68, 0.2); }
+.gate-pending { background: rgba(163, 163, 163, 0.08); color: #a3a3a3; border-color: rgba(163, 163, 163, 0.2); }
+
+/* ═══════════ Stat Cards ═══════════ */
+.stat-card {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s;
+}
+
+.stat-card:hover {
+  border-color: var(--surface-border-light);
+}
+
+/* ═══════════ Detail Panel ═══════════ */
+.detail-panel {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detail-row {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.detail-row .dlabel {
+  color: var(--text-muted);
+  min-width: 120px;
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+.detail-row .dval {
+  color: var(--text-secondary);
+  flex: 1;
+  word-break: break-word;
+}
+
+/* ═══════════ Tab Buttons ═══════════ */
+.tab-btn {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+
+.tab-btn:hover {
+  color: var(--text-secondary);
+}
+
+.tab-btn.active {
+  color: #f87171;
+  border-bottom-color: #ef4444;
+}
+
+/* ═══════════ Progress Bars ═══════════ */
+.progress-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.progress-bar .fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+/* ═══════════ Ring Chart ═══════════ */
+.ring-chart {
+  background: conic-gradient(var(--ring-color) calc(var(--ring-pct) * 3.6deg), var(--surface-raised) 0);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring-chart::after {
+  content: '';
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--ring-chart-bg);
+}
+
+.ring-value {
+  position: absolute;
+  z-index: 1;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+/* ═══════════ Light Mode Overrides ═══════════ */
+/*
+ * Maps all dark-first Tailwind text/bg utilities to light-safe values.
+ * text-neutral-100..950 scale is INVERTED in light mode so higher numbers
+ * stay "less prominent" visually, matching intent.
+ */
+
+/* Primary text — text-white → dark foreground */
+.light .text-white {
+  color: var(--text-primary) !important;
+}
+
+/* Neutral text scale — mapped to readable light-mode equivalents */
+.light .text-neutral-100 {
+  color: #171717 !important; /* near-black (was near-white) */
+}
+
+.light .text-neutral-200 {
+  color: #262626 !important; /* very dark gray */
+}
+
+.light .text-neutral-300 {
+  color: var(--text-secondary) !important; /* #525252 */
+}
+
+.light .text-neutral-400 {
+  color: var(--text-muted) !important; /* #737373 */
+}
+
+.light .text-neutral-500 {
+  color: var(--text-dimmed) !important; /* #a3a3a3 */
+}
+
+.light .text-neutral-600 {
+  color: #d4d4d4 !important; /* lighter — decorative/dim */
+}
+
+.light .text-neutral-700 {
+  color: #e5e5e5 !important; /* very light — dividers/faint text */
+}
+
+.light .text-neutral-950 {
+  color: #fafafa !important; /* inverted — was near-black in dark */
+}
+
+/* hover:text-white in light → dark foreground */
+.light .hover\:text-white:hover {
+  color: var(--text-primary) !important;
+}
+
+/* hover:text-neutral-300 in light → readable secondary */
+.light .hover\:text-neutral-300:hover {
+  color: var(--text-secondary) !important;
+}
+
+/* Light mode surfaces (redundant with Tailwind config vars but ensures overrides) */
+.light .bg-surface-card {
+  background: var(--surface-card) !important;
+}
+
+.light .border-surface-border {
+  border-color: var(--surface-border) !important;
+}
+
+.light .bg-surface-dim {
+  background: var(--surface-dim) !important;
+}
+
+.light .bg-background {
+  background: hsl(var(--background)) !important;
+}
+
+/* Light mode login page */
+.light .bg-gremlin-950\/30 {
+  background: rgba(254, 226, 226, 0.3) !important;
+}
+
+/* Inputs: select/option text needs to be dark in light mode */
+.light select,
+.light select option {
+  color: var(--text-primary);
+  background: var(--surface-card);
+}
+
+.light input::placeholder {
+  color: var(--text-dimmed) !important;
+}
+
+/* Table row selected highlight */
+.light .tbl tbody tr.selected {
+  background: rgba(239, 68, 68, 0.04);
+}
+
+/* Keep chip colors readable with higher contrast in light mode */
+.light .chip-pass    { background: rgba(34, 197, 94, 0.12); color: #16a34a; }
+.light .chip-fail    { background: rgba(239, 68, 68, 0.12); color: #dc2626; }
+.light .chip-warn    { background: rgba(234, 179, 8, 0.12); color: #ca8a04; }
+.light .chip-info    { background: rgba(96, 165, 250, 0.12); color: #2563eb; }
+.light .chip-muted   { background: rgba(163, 163, 163, 0.12); color: #737373; }
+.light .chip-critical { background: rgba(239, 68, 68, 0.12); color: #dc2626; }
+.light .chip-major   { background: rgba(251, 146, 60, 0.12); color: #ea580c; }
+.light .chip-minor   { background: rgba(234, 179, 8, 0.12); color: #ca8a04; }
+.light .chip-trivial { background: rgba(163, 163, 163, 0.12); color: #737373; }
+
+/* Gate pills light */
+.light .gate-pass    { background: rgba(34, 197, 94, 0.08); color: #16a34a; border-color: rgba(34, 197, 94, 0.3); }
+.light .gate-warn    { background: rgba(234, 179, 8, 0.08); color: #ca8a04; border-color: rgba(234, 179, 8, 0.3); }
+.light .gate-fail    { background: rgba(239, 68, 68, 0.08); color: #dc2626; border-color: rgba(239, 68, 68, 0.3); }
+.light .gate-pending { background: rgba(163, 163, 163, 0.08); color: #737373; border-color: rgba(163, 163, 163, 0.3); }
+
+/* Tab active stays vibrant red in both themes */
+.light .tab-btn.active {
+  color: #dc2626;
+  border-bottom-color: #dc2626;
+}
+
+/* Sidebar active item in light mode — slightly warmer red */
+.light .sidebar-item.active {
+  background: rgba(220, 38, 38, 0.08);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.15);
+}
+
+/* Gremlin brand text stays vibrant */
+.light .text-gremlin-400 {
+  color: #dc2626 !important;
+}
+
+/* bg-black overlay keeps dark even in light mode */
+.light .bg-black\/60 {
+  background: rgba(0, 0, 0, 0.6) !important;
+}
+
+/* ═══ Hardcoded neutral background overrides for pages using bg-neutral-* ═══ */
+/* bg-neutral-800..950 → light surfaces */
+.light .bg-neutral-800 {
+  background: var(--surface-raised) !important;
+}
+.light .bg-neutral-900 {
+  background: var(--surface-dim) !important;
+}
+.light .bg-neutral-900\/40 {
+  background: rgba(245, 245, 245, 0.5) !important;
+}
+.light .bg-neutral-900\/50 {
+  background: rgba(245, 245, 245, 0.6) !important;
+}
+.light .bg-neutral-900\/70 {
+  background: rgba(245, 245, 245, 0.8) !important;
+}
+.light .bg-neutral-900\/80 {
+  background: var(--surface-dim) !important;
+}
+.light .bg-neutral-950 {
+  background: var(--surface-card) !important;
+}
+.light .bg-neutral-950\/70 {
+  background: rgba(255, 255, 255, 0.8) !important;
+}
+.light .bg-neutral-800\/80 {
+  background: rgba(245, 245, 245, 0.9) !important;
+}
+.light .bg-neutral-800\/90 {
+  background: var(--surface-raised) !important;
+}
+
+/* border-neutral-700..800 → light borders */
+.light .border-neutral-700 {
+  border-color: var(--surface-border) !important;
+}
+.light .border-neutral-700\/80 {
+  border-color: var(--surface-border) !important;
+}
+.light .border-neutral-800 {
+  border-color: var(--surface-border) !important;
+}
+
+/* hover states for neutral backgrounds */
+.light .hover\:bg-neutral-700:hover {
+  background: var(--surface-hover) !important;
+}
+.light .hover\:bg-neutral-800\/80:hover {
+  background: var(--surface-hover) !important;
+}
+.light .hover\:bg-neutral-900\/50:hover {
+  background: rgba(238, 238, 238, 0.6) !important;
+}
+.light .hover\:bg-neutral-900\/60:hover {
+  background: rgba(238, 238, 238, 0.7) !important;
+}
+
+/* text-neutral scale extra overrides for runs pages */
+.light .text-neutral-500 {
+  color: var(--text-dimmed) !important;
+}
+
+/* Gremlin brand overrides for light mode */
+.light .bg-gremlin-950\/30 {
+  background: rgba(254, 226, 226, 0.3) !important;
+}
+.light .bg-gremlin-950\/40 {
+  background: rgba(254, 226, 226, 0.4) !important;
+}
+.light .bg-gremlin-900\/60 {
+  background: rgba(254, 226, 226, 0.5) !important;
+}
+.light .hover\:bg-gremlin-900\/60:hover {
+  background: rgba(254, 226, 226, 0.6) !important;
+}
+.light .text-gremlin-300 {
+  color: #dc2626 !important;
+}
+.light .hover\:text-gremlin-400:hover {
+  color: #dc2626 !important;
+}
+
+/* Rose/amber color adjustments for light mode buttons */
+.light .hover\:border-rose-900:hover {
+  border-color: rgba(239, 68, 68, 0.3) !important;
+}
+.light .hover\:text-rose-400:hover {
+  color: #dc2626 !important;
+}
+.light .text-rose-400 {
+  color: #dc2626 !important;
+}
+.light .text-rose-300 {
+  color: #ef4444 !important;
+}
+.light .text-amber-400 {
+  color: #d97706 !important;
+}
+.light .border-rose-400 {
+  border-color: #dc2626 !important;
+}
+.light .border-amber-400 {
+  border-color: #d97706 !important;
+}
+
+/* Code blocks stay dark even in light mode (better readability) */
+.light pre[class] {
+  background: #1e1e1e !important;
+  color: #d4d4d4 !important;
+  border-color: #333 !important;
+}
+
+/* Login page card border */
+.light .border-neutral-800.card,
+.light .Card.border-neutral-800 {
+  border-color: var(--surface-border) !important;
+}
+
+/* ═══════════ Print Styles ═══════════ */
+@media print {
+  /* Hide non-content elements */
+  aside,
+  header,
+  .sidebar-item,
+  .sidebar-footer,
+  nav,
+  button,
+  [aria-label="Open menu"],
+  [aria-label="Toggle theme"],
+  [aria-label="Close menu"] {
+    display: none !important;
+  }
+
+  /* Full width for main content */
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  /* Remove fixed/flex layout */
+  body,
+  .flex.min-h-screen {
+    display: block !important;
+  }
+
+  /* Force light background for printing */
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  /* Cards should have borders for print */
+  .stat-card,
+  .detail-panel {
+    border: 1px solid #d4d4d4 !important;
+    break-inside: avoid;
+  }
+
+  /* Tables */
+  .tbl thead th {
+    background: #f5f5f5 !important;
+    color: #333 !important;
+  }
+
+  .tbl tbody td {
+    color: #333 !important;
+  }
+
+  /* Links show URL */
+  a[href]::after {
+    content: " (" attr(href) ")";
+    font-size: 10px;
+    color: #666;
+  }
+
+  /* Sidebar link don't need URL */
+  .sidebar-item::after,
+  nav a::after {
+    content: none !important;
+  }
+
+  /* Chips and pills should have enough contrast */
+  .chip, .gate-pill {
+    border: 1px solid #ccc !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Progress bars visible */
+  .progress-bar, .progress-bar .fill {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }

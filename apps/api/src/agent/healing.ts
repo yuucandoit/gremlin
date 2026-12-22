@@ -82,7 +82,8 @@ export async function resolveLocatorWithHealing(
     const loc = page.locator(candidate.selector).first();
     try {
       await loc.waitFor({ state: 'visible', timeout: Math.min(timeoutMs, 1500) });
-      if (testObj && options.persistHeal !== false) {
+      // SOP AC-10.3: default suggestion-only — only persist when explicitly opted in
+      if (testObj && options.persistHeal === true) {
         testObjectsRepo.recordHeal(testObj.id, candidate.selector, candidate.strategy);
         console.log(
           `[SelfHeal] Object '${testObj.name}' healed: '${primary}' -> '${candidate.selector}' (${candidate.strategy})`

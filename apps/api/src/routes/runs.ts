@@ -16,6 +16,7 @@ import { manualSessionManager } from '../manual/session';
 import { parseScenarioFromPrompt } from '../agent/recon';
 import { extractCredentialsFromText, redactCredentialsFromText } from '../agent/auth';
 import { regressionLedger } from '../report/ledger';
+import { requireAuth } from '../middleware/requireAuth';
 
 export const runsRoutes = new Elysia({ prefix: '/runs' })
   // List all runs
@@ -24,7 +25,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   })
 
   // Delete all runs from history
-  .delete('/', () => {
+  .delete('/', ({ headers, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const count = runsRepo.clearAll();
     storage.clearAllRunsDir();
     return { success: true, count, message: `Cleared ${count} run(s) from history.` };
@@ -33,7 +35,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   // Create a new run
   .post(
     '/',
-    async ({ body, set }) => {
+    async ({ headers, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const { url, personaId, maxSteps, timeoutMs, viewport, autoApprove } = body as CreateRunRequest;
 
       if (!url) {
@@ -176,7 +179,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   })
 
   // Delete a specific run and its artifacts
-  .delete('/:id', ({ params: { id }, set }) => {
+  .delete('/:id', ({ headers, params: { id }, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const run = runsRepo.getById(id);
     if (!run) {
       set.status = 404;
@@ -198,7 +202,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   })
 
   // Cancel an active run
-  .post('/:id/cancel', ({ params: { id }, set }) => {
+  .post('/:id/cancel', ({ headers, params: { id }, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const run = runsRepo.getById(id);
     if (!run) {
       set.status = 404;
@@ -213,7 +218,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   })
 
   // Pause active run (Gremlin Playground Mode)
-  .post('/:id/pause', ({ params: { id }, set }) => {
+  .post('/:id/pause', ({ headers, params: { id }, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const success = sessionManager.pause(id);
     if (!success) {
       set.status = 400;
@@ -223,7 +229,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   })
 
   // Resume paused run
-  .post('/:id/resume', ({ params: { id }, set }) => {
+  .post('/:id/resume', ({ headers, params: { id }, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const success = sessionManager.resume(id);
     if (!success) {
       set.status = 400;
@@ -233,7 +240,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   })
 
   // Approve planning phase to trigger scenario execution
-  .post('/:id/approve', ({ params: { id }, set }) => {
+  .post('/:id/approve', ({ headers, params: { id }, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const success = sessionManager.approve(id);
     if (!success) {
       set.status = 400;
@@ -245,7 +253,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   // Auto-fill and submit login credentials
   .post(
     '/:id/auth-login',
-    async ({ params: { id }, body, set }) => {
+    async ({ headers, params: { id }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const { emailOrUsername, password, submitSelector } = body as {
         emailOrUsername: string;
         password: string;
@@ -278,7 +287,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   )
 
   // Dismiss auth prompt to continue testing unauthenticated
-  .post('/:id/auth-dismiss', ({ params: { id } }) => {
+  .post('/:id/auth-dismiss', ({ headers, params: { id }, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     sessionManager.dismissAuth(id);
     return { success: true, message: 'Auth prompt dismissed' };
   })
@@ -309,7 +319,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   // Add custom scenario (via prompt or structured payload)
   .post(
     '/:id/scenarios',
-    async ({ params: { id }, body, set }) => {
+    async ({ headers, params: { id }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const run = runsRepo.getById(id);
       if (!run) {
         set.status = 404;
@@ -373,7 +384,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   // Update scenario (edit, enable/disable)
   .put(
     '/:id/scenarios/:scenarioId',
-    ({ params: { id, scenarioId }, body, set }) => {
+    ({ headers, params: { id, scenarioId }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const updated = scenariosRepo.update(scenarioId, body as any);
       if (!updated) {
         set.status = 404;
@@ -407,7 +419,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   )
 
   // Delete scenario
-  .delete('/:id/scenarios/:scenarioId', ({ params: { id, scenarioId }, set }) => {
+  .delete('/:id/scenarios/:scenarioId', ({ headers, params: { id, scenarioId }, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const deleted = scenariosRepo.delete(scenarioId);
     if (!deleted) {
       set.status = 404;
@@ -427,7 +440,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   // Reorder scenarios
   .post(
     '/:id/scenarios/reorder',
-    ({ params: { id }, body }) => {
+    ({ headers, params: { id }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const { scenarioIds } = body as { scenarioIds: string[] };
       const updated = scenariosRepo.reorder(id, scenarioIds);
       return { success: true, scenarios: updated };
@@ -442,7 +456,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   // Manual interactive input in Playground
   .post(
     '/:id/input',
-    async ({ params: { id }, body, set }) => {
+    async ({ headers, params: { id }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       try {
         const step = await sessionManager.sendInput(id, body as any);
         return { success: true, step };
@@ -474,7 +489,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   // Inspect element under coordinate
   .post(
     '/:id/inspect',
-    async ({ params: { id }, body, set }) => {
+    async ({ headers, params: { id }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const { x, y } = body as { x: number; y: number };
       const result = await sessionManager.inspectAt(id, x, y);
       if (!result) {
@@ -494,7 +510,8 @@ export const runsRoutes = new Elysia({ prefix: '/runs' })
   // Submit steering guidance prompt
   .post(
     '/:id/instruct',
-    ({ params: { id }, body }) => {
+    ({ headers, params: { id }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const { instruction, targetSelector } = body as { instruction: string; targetSelector?: string };
       sessionManager.setGuidance(id, instruction, targetSelector);
       return { success: true, message: 'Steering instruction received by Gremlin AI' };

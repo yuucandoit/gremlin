@@ -10,10 +10,12 @@ import {
 } from '../db/repo/projects';
 import { executeTestCaseDataDriven } from '../lib/dataRunner';
 import { compileTestCaseToPlaywright, parsePlaywrightCodeToSteps } from '../report/codeSync';
+import { requireAuth } from '../middleware/requireAuth';
 
 export const projectsRoutes = new Elysia({ prefix: '/projects' })
   // --- One-Prompt AI Task Generator ---
-  .post('/one-prompt/generate', async ({ body, set }) => {
+  .post('/one-prompt/generate', async ({ headers, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const { url, prompt, testType } = body as any;
     if (!url || !prompt) {
       set.status = 400;
@@ -26,7 +28,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     });
   })
 
-  .post('/one-prompt/save', ({ body, set }) => {
+  .post('/one-prompt/save', ({ headers, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const { projectId, projectName, url, testType, tasks } = body as any;
     if (!url || !Array.isArray(tasks) || tasks.length === 0) {
       set.status = 400;
@@ -72,7 +75,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
   // --- Projects ---
   .get('/', () => projectsRepo.list())
 
-  .post('/', ({ body, set }) => {
+  .post('/', ({ headers, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const { name, baseUrl, description } = body as any;
     if (!name || !baseUrl) {
       set.status = 400;
@@ -98,7 +102,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     };
   })
 
-  .put('/:id', ({ params, body, set }) => {
+  .put('/:id', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const updated = projectsRepo.update(params.id, body as any);
     if (!updated) {
       set.status = 404;
@@ -107,14 +112,16 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     return updated;
   })
 
-  .delete('/:id', ({ params }) => {
+  .delete('/:id', ({ headers, params, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     return { deleted: projectsRepo.delete(params.id) };
   })
 
   // --- Environment Profiles ---
   .get('/:id/profiles', ({ params }) => envProfilesRepo.listByProject(params.id))
 
-  .post('/:id/profiles', ({ params, body, set }) => {
+  .post('/:id/profiles', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const { name, baseUrl, variables, isDefault } = body as any;
     if (!name || !baseUrl) {
       set.status = 400;
@@ -129,7 +136,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     });
   })
 
-  .put('/:id/profiles/:profileId', ({ params, body, set }) => {
+  .put('/:id/profiles/:profileId', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const updated = envProfilesRepo.update(params.profileId, body as any);
     if (!updated) {
       set.status = 404;
@@ -138,14 +146,16 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     return updated;
   })
 
-  .delete('/:id/profiles/:profileId', ({ params }) => {
+  .delete('/:id/profiles/:profileId', ({ headers, params, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     return { deleted: envProfilesRepo.delete(params.profileId) };
   })
 
   // --- Object Repository ---
   .get('/:id/objects', ({ params }) => testObjectsRepo.listByProject(params.id))
 
-  .post('/:id/objects', ({ params, body, set }) => {
+  .post('/:id/objects', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const { name, pageRoute, primarySelector, fallbackSelectors, attributes } = body as any;
     if (!name || !primarySelector) {
       set.status = 400;
@@ -161,7 +171,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     });
   })
 
-  .put('/:id/objects/:objectId', ({ params, body, set }) => {
+  .put('/:id/objects/:objectId', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const updated = testObjectsRepo.update(params.objectId, body as any);
     if (!updated) {
       set.status = 404;
@@ -170,14 +181,16 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     return updated;
   })
 
-  .delete('/:id/objects/:objectId', ({ params }) => {
+  .delete('/:id/objects/:objectId', ({ headers, params, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     return { deleted: testObjectsRepo.delete(params.objectId) };
   })
 
   // --- Datasets (CSV / JSON) ---
   .get('/:id/datasets', ({ params }) => datasetsRepo.listByProject(params.id))
 
-  .post('/:id/datasets', ({ params, body, set }) => {
+  .post('/:id/datasets', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const { name, format, rows, rawContent } = body as any;
     if (!name || !format) {
       set.status = 400;
@@ -197,14 +210,16 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     }
   })
 
-  .delete('/:id/datasets/:datasetId', ({ params }) => {
+  .delete('/:id/datasets/:datasetId', ({ headers, params, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     return { deleted: datasetsRepo.delete(params.datasetId) };
   })
 
   // --- Test Cases (Dual-Mode Editor) ---
   .get('/:id/test-cases', ({ params }) => testCasesRepo.listByProject(params.id))
 
-  .post('/:id/test-cases', ({ params, body, set }) => {
+  .post('/:id/test-cases', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const project = projectsRepo.getById(params.id);
     if (!project) {
       set.status = 404;
@@ -231,7 +246,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     });
   })
 
-  .put('/:id/test-cases/:caseId', ({ params, body, set }) => {
+  .put('/:id/test-cases/:caseId', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const project = projectsRepo.getById(params.id);
     if (!project) {
       set.status = 404;
@@ -265,7 +281,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
   })
 
   // Sync Playwright Code -> Step Table safely (reports unparsed custom lines)
-  .post('/:id/test-cases/:caseId/sync-from-code', ({ params, body, set }) => {
+  .post('/:id/test-cases/:caseId/sync-from-code', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const existing = testCasesRepo.getById(params.caseId);
     if (!existing) {
       set.status = 404;
@@ -296,12 +313,14 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     };
   })
 
-  .delete('/:id/test-cases/:caseId', ({ params }) => {
+  .delete('/:id/test-cases/:caseId', ({ headers, params, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     return { deleted: testCasesRepo.delete(params.caseId) };
   })
 
   // Compile Step Table -> Playwright Code on demand
-  .post('/:id/test-cases/:caseId/compile', ({ params, set }) => {
+  .post('/:id/test-cases/:caseId/compile', ({ headers, params, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const project = projectsRepo.getById(params.id);
     const testCase = testCasesRepo.getById(params.caseId);
     if (!project || !testCase) {
@@ -315,7 +334,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
   })
 
   // Execute Test Case (Data-Driven + Self-Healing)
-  .post('/:id/test-cases/:caseId/execute', async ({ params, body, set }) => {
+  .post('/:id/test-cases/:caseId/execute', async ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     try {
       const { envProfileId } = (body as any) || {};
       const report = await executeTestCaseDataDriven(params.caseId, { envProfileId });
@@ -329,7 +349,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
   // --- Test Suites ---
   .get('/:id/suites', ({ params }) => testSuitesRepo.listByProject(params.id))
 
-  .post('/:id/suites', ({ params, body, set }) => {
+  .post('/:id/suites', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const { name, envProfileId, browserMatrix, testCaseIds } = body as any;
     if (!name) {
       set.status = 400;
@@ -344,7 +365,8 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     });
   })
 
-  .put('/:id/suites/:suiteId', ({ params, body, set }) => {
+  .put('/:id/suites/:suiteId', ({ headers, params, body, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const updated = testSuitesRepo.update(params.suiteId, body as any);
     if (!updated) {
       set.status = 404;
@@ -353,6 +375,7 @@ export const projectsRoutes = new Elysia({ prefix: '/projects' })
     return updated;
   })
 
-  .delete('/:id/suites/:suiteId', ({ params }) => {
+  .delete('/:id/suites/:suiteId', ({ headers, params, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     return { deleted: testSuitesRepo.delete(params.suiteId) };
   });

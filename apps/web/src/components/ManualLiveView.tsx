@@ -143,28 +143,28 @@ export function ManualLiveView({
 
   return (
     <div
-      className={`flex flex-col overflow-hidden rounded-2xl border border-border bg-slate-950 shadow-2xl ${
+      className={`flex flex-col overflow-hidden rounded-2xl border border-border bg-neutral-950 shadow-2xl ${
         isFullscreen ? 'fixed inset-4 z-50 shadow-[0_0_60px_rgba(0,0,0,0.9)]' : 'w-full'
       }`}
     >
       {/* Browser chrome */}
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-slate-900/90 px-4 py-2.5 select-none">
+      <div className="flex items-center justify-between gap-3 border-b border-border bg-neutral-900/90 px-4 py-2.5 select-none">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
             <span className="inline-block h-3 w-3 rounded-full border border-rose-600 bg-rose-500/80" />
             <span className="inline-block h-3 w-3 rounded-full border border-amber-600 bg-amber-500/80" />
-            <span className="inline-block h-3 w-3 rounded-full border border-emerald-600 bg-emerald-500/80" />
+            <span className="inline-block h-3 w-3 rounded-full border border-gremlin-600 bg-gremlin-500/80" />
           </div>
-          <span className="hidden text-xs font-semibold text-slate-200 sm:inline">
+          <span className="hidden text-xs font-semibold text-neutral-200 sm:inline">
             {viewport === 'mobile' ? 'Mobile Chromium' : 'Chromium'} · Manual Session
           </span>
         </div>
 
-        <div className="mx-auto flex max-w-lg flex-1 items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-1 font-mono text-xs text-slate-300">
+        <div className="mx-auto flex max-w-lg flex-1 items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-950/80 px-3 py-1 font-mono text-xs text-neutral-300">
           {displayUrl.startsWith('https') ? (
-            <Lock className="h-3 w-3 flex-shrink-0 text-emerald-400" />
+            <Lock className="h-3 w-3 flex-shrink-0 text-gremlin-400" />
           ) : (
-            <Globe className="h-3 w-3 flex-shrink-0 text-sky-400" />
+            <Globe className="h-3 w-3 flex-shrink-0 text-gremlin-400" />
           )}
           <span className="truncate text-[11px]">{displayUrl}</span>
         </div>
@@ -173,15 +173,15 @@ export function ManualLiveView({
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold font-mono ${
               isReady
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                ? 'border-gremlin-500/40 bg-gremlin-500/10 text-gremlin-300'
                 : status === 'queued'
                   ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                  : 'border-slate-700 bg-slate-800 text-slate-400'
+                  : 'border-neutral-700 bg-neutral-800 text-neutral-400'
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                isReady ? 'animate-pulse bg-emerald-400' : status === 'queued' ? 'bg-amber-400' : 'bg-slate-500'
+                isReady ? 'animate-pulse bg-gremlin-400' : status === 'queued' ? 'bg-amber-400' : 'bg-neutral-500'
               }`}
             />
             {status === 'queued' ? 'BOOTING' : status.toUpperCase()}
@@ -194,7 +194,7 @@ export function ManualLiveView({
               setStreamKey(Date.now());
             }}
             title="Refresh stream"
-            className="rounded p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="rounded p-1 text-neutral-400 transition hover:bg-neutral-800 hover:text-white"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -202,7 +202,7 @@ export function ManualLiveView({
             type="button"
             onClick={() => setIsFullscreen((prev) => !prev)}
             title={isFullscreen ? 'Keluar fullscreen' : 'Fullscreen'}
-            className="rounded p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="rounded p-1 text-neutral-400 transition hover:bg-neutral-800 hover:text-white"
           >
             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
@@ -210,15 +210,15 @@ export function ManualLiveView({
       </div>
 
       {/* Active toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/70 px-3 py-2 text-xs">
-        <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 p-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 bg-neutral-900/70 px-3 py-2 text-xs">
+        <div className="flex items-center gap-1.5 rounded-lg border border-neutral-800 bg-neutral-950 p-1">
           <button
             type="button"
             onClick={() => setActiveTool('click')}
             className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition ${
               activeTool === 'click'
-                ? 'bg-emerald-500 text-slate-950'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-gremlin-500 text-neutral-950'
+                : 'text-neutral-400 hover:text-white'
             }`}
           >
             <MousePointerClick className="h-3.5 w-3.5" />
@@ -229,8 +229,8 @@ export function ManualLiveView({
             onClick={() => setActiveTool('inspect')}
             className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition ${
               activeTool === 'inspect'
-                ? 'bg-cyan-500 text-slate-950'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-cyan-500 text-neutral-950'
+                : 'text-neutral-400 hover:text-white'
             }`}
           >
             <Crosshair className="h-3.5 w-3.5" />
@@ -238,7 +238,7 @@ export function ManualLiveView({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] text-slate-400">
+        <div className="flex items-center gap-2 text-[11px] text-neutral-400">
           <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
           {isReady
             ? activeTool === 'click'
@@ -274,28 +274,28 @@ export function ManualLiveView({
 
         {localRipple && (
           <div
-            className="pointer-events-none absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2 border-emerald-400 bg-emerald-400/30"
+            className="pointer-events-none absolute h-10 w-10 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2 border-gremlin-400 bg-gremlin-400/30"
             style={{ left: localRipple.x, top: localRipple.y }}
           />
         )}
 
         {!isReady && status === 'queued' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/70 text-center backdrop-blur-sm">
-            <div className="h-9 w-9 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent" />
-            <p className="text-sm font-semibold text-slate-200">Menyiapkan Chromium untuk sesi manual...</p>
-            <p className="text-xs text-slate-400">Layar live akan aktif dalam beberapa detik.</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-neutral-950/70 text-center backdrop-blur-sm">
+            <div className="h-9 w-9 animate-spin rounded-full border-2 border-gremlin-400 border-t-transparent" />
+            <p className="text-sm font-semibold text-neutral-200">Menyiapkan Chromium untuk sesi manual...</p>
+            <p className="text-xs text-neutral-400">Layar live akan aktif dalam beberapa detik.</p>
           </div>
         )}
 
         {isReady && pending && (
-          <div className="absolute right-3 top-3 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-slate-950/90 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 backdrop-blur">
-            <div className="h-3 w-3 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent" />
+          <div className="absolute right-3 top-3 flex items-center gap-2 rounded-lg border border-gremlin-500/40 bg-neutral-950/90 px-3 py-1.5 text-[11px] font-semibold text-gremlin-300 backdrop-blur">
+            <div className="h-3 w-3 animate-spin rounded-full border-2 border-gremlin-400 border-t-transparent" />
             Mengeksekusi aksi live...
           </div>
         )}
 
         {actionNotice && (
-          <div className="pointer-events-none absolute bottom-3 left-3 right-3 rounded-xl border border-slate-700/80 bg-slate-950/90 px-4 py-2 text-xs text-slate-200 backdrop-blur">
+          <div className="pointer-events-none absolute bottom-3 left-3 right-3 rounded-xl border border-neutral-700/80 bg-neutral-950/90 px-4 py-2 text-xs text-neutral-200 backdrop-blur">
             {actionNotice}
           </div>
         )}
@@ -310,11 +310,11 @@ export function ManualLiveView({
               <code className="truncate font-mono text-sm font-bold text-cyan-300">
                 {inspectedElement.selector}
               </code>
-              <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              <span className="rounded bg-neutral-800 px-1.5 py-0.5 font-mono text-[10px] text-neutral-400">
                 &lt;{inspectedElement.tagName}&gt;
               </span>
             </div>
-            <p className="truncate text-[11px] text-slate-400">
+            <p className="truncate text-[11px] text-neutral-400">
               {inspectedElement.text ? `"${inspectedElement.text}"` : 'Tanpa teks'}
             </p>
           </div>
@@ -334,7 +334,7 @@ export function ManualLiveView({
             <button
               type="button"
               onClick={() => setInspectedElement(null)}
-              className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-400 transition hover:text-white"
+              className="rounded-lg border border-neutral-700 px-2.5 py-1.5 text-xs text-neutral-400 transition hover:text-white"
             >
               Tutup
             </button>

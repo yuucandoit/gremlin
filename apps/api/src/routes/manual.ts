@@ -2,12 +2,14 @@ import type { ManualActionRequest } from '@gremlin/shared';
 import { Elysia, t } from 'elysia';
 import { manualSessionManager } from '../manual/session';
 import { runsRepo } from '../db/repo/runs';
+import { requireAuth } from '../middleware/requireAuth';
 
 export const manualRoutes = new Elysia({ prefix: '/manual' })
   // Start a brand-new manual browser session.
   .post(
     '/',
-    ({ body, set }) => {
+    ({ headers, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const url = body.url?.trim();
       if (!url) {
         set.status = 400;
@@ -48,7 +50,8 @@ export const manualRoutes = new Elysia({ prefix: '/manual' })
   // Execute one manual action against the live Chromium page.
   .post(
     '/:id/actions',
-    async ({ params: { id }, body, set }) => {
+    async ({ headers, params: { id }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const run = runsRepo.getById(id);
       if (!run) {
         set.status = 404;
@@ -96,7 +99,8 @@ export const manualRoutes = new Elysia({ prefix: '/manual' })
   )
 
   // Close the browser, synthesize findings, and generate the Playwright spec.
-  .post('/:id/finish', async ({ params: { id }, set }) => {
+  .post('/:id/finish', async ({ headers, params: { id }, set }) => {
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     const run = runsRepo.getById(id);
     if (!run) {
       set.status = 404;

@@ -16,12 +16,20 @@ import type {
 } from '@gremlin/shared';
 import { API_BASE } from './api';
 
+/** Get auth headers for write operations. */
+function authHeaders(): Record<string, string> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('gremlin_auth_token') : null;
+  return token
+    ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+    : { 'Content-Type': 'application/json' };
+}
+
 export async function generateOnePromptPlan(
   payload: OnePromptGenerateRequest
 ): Promise<OnePromptGenerateResponse> {
   const res = await fetch(`${API_BASE}/projects/one-prompt/generate`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -39,7 +47,7 @@ export async function saveOnePromptToProject(payload: {
 }): Promise<{ project: Project; suite: TestSuite; testCases: TestCase[] }> {
   const res = await fetch(`${API_BASE}/projects/one-prompt/save`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -72,7 +80,7 @@ export async function createProject(payload: {
 }): Promise<Project> {
   const res = await fetch(`${API_BASE}/projects`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('Failed to create project');
@@ -80,7 +88,7 @@ export async function createProject(payload: {
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  await fetch(`${API_BASE}/projects/${id}`, { method: 'DELETE' });
+  await fetch(`${API_BASE}/projects/${id}`, { method: 'DELETE', headers: authHeaders() });
 }
 
 export async function getProjectDetail(id: string): Promise<ProjectDetailBundle> {
@@ -95,7 +103,7 @@ export async function createEnvProfile(
 ): Promise<EnvProfile> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/profiles`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('Failed to create profile');
@@ -103,7 +111,7 @@ export async function createEnvProfile(
 }
 
 export async function deleteEnvProfile(projectId: string, profileId: string): Promise<void> {
-  await fetch(`${API_BASE}/projects/${projectId}/profiles/${profileId}`, { method: 'DELETE' });
+  await fetch(`${API_BASE}/projects/${projectId}/profiles/${profileId}`, { method: 'DELETE', headers: authHeaders() });
 }
 
 export async function createTestObject(
@@ -117,7 +125,7 @@ export async function createTestObject(
 ): Promise<TestObject> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/objects`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('Failed to create test object');
@@ -125,7 +133,7 @@ export async function createTestObject(
 }
 
 export async function deleteTestObject(projectId: string, objectId: string): Promise<void> {
-  await fetch(`${API_BASE}/projects/${projectId}/objects/${objectId}`, { method: 'DELETE' });
+  await fetch(`${API_BASE}/projects/${projectId}/objects/${objectId}`, { method: 'DELETE', headers: authHeaders() });
 }
 
 export async function createDataset(
@@ -134,7 +142,7 @@ export async function createDataset(
 ): Promise<Dataset> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/datasets`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -145,7 +153,7 @@ export async function createDataset(
 }
 
 export async function deleteDataset(projectId: string, datasetId: string): Promise<void> {
-  await fetch(`${API_BASE}/projects/${projectId}/datasets/${datasetId}`, { method: 'DELETE' });
+  await fetch(`${API_BASE}/projects/${projectId}/datasets/${datasetId}`, { method: 'DELETE', headers: authHeaders() });
 }
 
 export async function createTestCase(
@@ -154,7 +162,7 @@ export async function createTestCase(
 ): Promise<TestCase> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/test-cases`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('Failed to create test case');
@@ -174,7 +182,7 @@ export async function updateTestCase(
 ): Promise<TestCase> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/test-cases/${caseId}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(patch),
   });
   if (!res.ok) throw new Error('Failed to update test case');
@@ -182,7 +190,7 @@ export async function updateTestCase(
 }
 
 export async function deleteTestCase(projectId: string, caseId: string): Promise<void> {
-  await fetch(`${API_BASE}/projects/${projectId}/test-cases/${caseId}`, { method: 'DELETE' });
+  await fetch(`${API_BASE}/projects/${projectId}/test-cases/${caseId}`, { method: 'DELETE', headers: authHeaders() });
 }
 
 export async function executeTestCase(
@@ -192,7 +200,7 @@ export async function executeTestCase(
 ): Promise<TestCaseExecutionReport> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/test-cases/${caseId}/execute`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify({ envProfileId }),
   });
   if (!res.ok) {
@@ -208,7 +216,7 @@ export async function createTestSuite(
 ): Promise<TestSuite> {
   const res = await fetch(`${API_BASE}/projects/${projectId}/suites`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('Failed to create test suite');
@@ -216,5 +224,5 @@ export async function createTestSuite(
 }
 
 export async function deleteTestSuite(projectId: string, suiteId: string): Promise<void> {
-  await fetch(`${API_BASE}/projects/${projectId}/suites/${suiteId}`, { method: 'DELETE' });
+  await fetch(`${API_BASE}/projects/${projectId}/suites/${suiteId}`, { method: 'DELETE', headers: authHeaders() });
 }

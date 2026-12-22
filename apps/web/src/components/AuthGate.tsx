@@ -1,12 +1,10 @@
 'use client';
 
-import { ExternalLink, FolderKanban, History, KeyRound, LogOut, PlusCircle, User } from 'lucide-react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { type AuthUser, getCurrentUser, logoutGremlin } from '../lib/authApi';
-import { Badge } from './ui/badge';
-import { Button } from './ui/button';
+import { Sidebar } from './Sidebar';
+import { ThemeToggle } from './ThemeToggle';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -28,7 +26,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       if (!current && !isLoginRoute) {
         router.replace('/login');
       } else if (current && isLoginRoute) {
-        router.replace('/');
+        router.replace('/dashboard');
       }
     };
 
@@ -46,7 +44,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground text-sm">
         <div className="flex items-center gap-2.5">
-          <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <div className="w-4 h-4 border-2 border-gremlin-500 border-t-transparent rounded-full animate-spin" />
           <span>Memeriksa sesi Gremlin...</span>
         </div>
       </div>
@@ -59,74 +57,43 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     router.replace('/login');
   };
 
+  // Page title mapping
+  const getPageTitle = () => {
+    if (pathname === '/') return 'New Test';
+    if (pathname === '/dashboard') return 'Dashboard';
+    if (pathname === '/scope') return 'Scope & Authorization';
+    if (pathname === '/discovery') return 'Discovery & Map';
+    if (pathname === '/test-cases') return 'Test Cases';
+    if (pathname === '/bugs') return 'Bug Tracker';
+    if (pathname.startsWith('/runs')) return 'Runs';
+    if (pathname.startsWith('/projects')) return 'Projects';
+    if (pathname === '/reports') return 'Reports & KPI';
+    if (pathname === '/api-keys') return 'Open API';
+    return 'Gremlin';
+  };
+
   return (
-    <>
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/75">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="text-xl"></span>
-            <span className="font-bold text-base tracking-tight text-foreground">GREMLIN</span>
-            <Badge variant="secondary" className="font-mono text-[10px] uppercase">
-              QA Studio
-            </Badge>
-          </Link>
+    <div className="flex min-h-screen">
+      <Sidebar user={user} onLogout={handleLogout} />
 
-          <nav className="flex items-center gap-1">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-            >
-              <PlusCircle className="w-3.5 h-3.5" /> New Test
-            </Link>
-            <Link
-              href="/projects"
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-            >
-              <FolderKanban className="w-3.5 h-3.5" /> Projects
-            </Link>
-            <Link
-              href="/runs"
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-            >
-              <History className="w-3.5 h-3.5" /> Runs
-            </Link>
-            <Link
-              href="/api-keys"
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-            >
-              <KeyRound className="w-3.5 h-3.5" /> Open API
-            </Link>
-            <a
-              href="http://localhost:3002"
-              target="_blank"
-              rel="noreferrer"
-              className="ml-1 hidden sm:inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-            >
-              <span>Demo App</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Bar */}
+        <header className="h-14 shrink-0 bg-surface-card border-b border-surface-border px-4 md:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0 pl-10 md:pl-0">
+            <span className="font-semibold text-sm text-white">{getPageTitle()}</span>
+            <span className="text-neutral-700">|</span>
+            <span className="text-xs text-neutral-500 font-mono">Gremlin QA Studio</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <span className="chip chip-pass text-[10px]">● Online</span>
+          </div>
+        </header>
 
-            <div className="ml-2 pl-2 border-l border-border flex items-center gap-2">
-              <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <User className="w-3.5 h-3.5" />
-                {user.email}
-              </span>
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={handleLogout}>
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Logout</span>
-              </Button>
-            </div>
-          </nav>
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {children}
-      </main>
-
-      <footer className="border-t border-border py-5 text-center text-xs text-muted-foreground">
-        <p>Gremlin QA Studio • Bun 1.4, Elysia, Playwright &amp; shadcn/ui</p>
-      </footer>
-    </>
+        <main className="flex-1 overflow-y-auto">
+          {children}
+        </main>
+      </div>
+    </div>
   );
 }

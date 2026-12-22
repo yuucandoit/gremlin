@@ -292,3 +292,146 @@ CREATE TABLE IF NOT EXISTS heal_audit_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_heal_audit_project ON heal_audit_logs(project_id, created_at DESC);
+
+-- ============================================================
+-- Scope & Authorization (SOP §5)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS scopes (
+  id TEXT PRIMARY KEY,
+  project_name TEXT NOT NULL,
+  version TEXT,
+  environment TEXT NOT NULL DEFAULT 'staging',
+  tester TEXT,
+  approver TEXT,
+  start_date TEXT,
+  end_date TEXT,
+  scope_description TEXT,
+  included_modules TEXT,
+  excluded_modules TEXT,
+  forbidden_actions TEXT,
+  access_level TEXT NOT NULL DEFAULT 'read-write',
+  test_types_json TEXT NOT NULL DEFAULT '["Functional E2E"]',
+  status TEXT NOT NULL DEFAULT 'draft',
+  created_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_scopes_status ON scopes(status);
+
+-- ============================================================
+-- Test Cases 21-field (SOP §8.1)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS scope_test_cases (
+  id TEXT PRIMARY KEY,
+  scope_id TEXT,
+  scenario TEXT NOT NULL,
+  module TEXT,
+  feature TEXT,
+  ref_requirement TEXT,
+  scope_type TEXT DEFAULT 'Software',
+  related_test_cases TEXT,
+  relation_type TEXT DEFAULT 'Pair',
+  test_type TEXT DEFAULT 'Positive',
+  priority TEXT DEFAULT 'Medium',
+  precondition TEXT,
+  steps TEXT,
+  test_data TEXT,
+  expected_result TEXT,
+  actual_result TEXT,
+  status TEXT NOT NULL DEFAULT 'Not Run',
+  approval TEXT NOT NULL DEFAULT 'Draft',
+  tester TEXT,
+  execution_date TEXT,
+  evidence TEXT,
+  related_bug_id TEXT,
+  automation_status TEXT DEFAULT 'Manual',
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (scope_id) REFERENCES scopes(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_scope_test_cases_scope ON scope_test_cases(scope_id);
+CREATE INDEX IF NOT EXISTS idx_scope_test_cases_status ON scope_test_cases(status);
+CREATE INDEX IF NOT EXISTS idx_scope_test_cases_approval ON scope_test_cases(approval);
+
+-- ============================================================
+-- Bug Tracker 25-field (SOP §8.2)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS scope_bugs (
+  id TEXT PRIMARY KEY,
+  scope_id TEXT,
+  title TEXT NOT NULL,
+  module TEXT,
+  bug_type TEXT NOT NULL DEFAULT 'Functional',
+  severity TEXT NOT NULL DEFAULT 'Minor',
+  priority TEXT NOT NULL DEFAULT 'P3',
+  status TEXT NOT NULL DEFAULT 'Open',
+  environment TEXT,
+  browser TEXT,
+  reported_by TEXT,
+  reported_date TEXT,
+  assigned_to TEXT,
+  steps_to_reproduce TEXT,
+  expected_behavior TEXT,
+  actual_behavior TEXT,
+  evidence TEXT,
+  related_test_case TEXT,
+  root_cause TEXT,
+  fix_description TEXT,
+  fixed_date TEXT,
+  retest_result TEXT,
+  retest_date TEXT,
+  retest_by TEXT,
+  aging_days INTEGER NOT NULL DEFAULT 0,
+  build_version_found TEXT,
+  build_version_fix TEXT,
+  triage_category TEXT,
+  tags_json TEXT NOT NULL DEFAULT '[]',
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (scope_id) REFERENCES scopes(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_scope_bugs_scope ON scope_bugs(scope_id);
+CREATE INDEX IF NOT EXISTS idx_scope_bugs_status ON scope_bugs(status);
+CREATE INDEX IF NOT EXISTS idx_scope_bugs_severity ON scope_bugs(severity);
+
+-- ============================================================
+-- Discovery & App Map (SOP §6–§7)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS discovery_pages (
+  id TEXT PRIMARY KEY,
+  scope_id TEXT,
+  path TEXT NOT NULL,
+  label TEXT,
+  elements INTEGER NOT NULL DEFAULT 0,
+  forms INTEGER NOT NULL DEFAULT 0,
+  links INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending',
+  confidence TEXT NOT NULL DEFAULT 'high',
+  source TEXT NOT NULL DEFAULT 'observation',
+  app_version TEXT,
+  role_used TEXT,
+  access_method TEXT,
+  locators_json TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (scope_id) REFERENCES scopes(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_discovery_pages_scope ON discovery_pages(scope_id);
+
+CREATE TABLE IF NOT EXISTS discovery_changes (
+  id TEXT PRIMARY KEY,
+  scope_id TEXT,
+  path TEXT NOT NULL,
+  change_type TEXT NOT NULL DEFAULT 'modified',
+  detail TEXT,
+  detected_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (scope_id) REFERENCES scopes(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_discovery_changes_scope ON discovery_changes(scope_id);

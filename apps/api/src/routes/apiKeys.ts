@@ -1,28 +1,11 @@
 import { Elysia } from 'elysia';
 import { apiKeysRepo, DEFAULT_API_KEY_SCOPES } from '../db/repo/apiKeys';
-import { authSessionsRepo } from '../db/repo/users';
-
-function getSessionUser(headers: Record<string, string | undefined>) {
-  const authHeader = headers['authorization'] || headers['Authorization'];
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.slice(7).trim();
-    return authSessionsRepo.validate(token);
-  }
-  const cookieHeader = headers['cookie'] || headers['Cookie'];
-  if (cookieHeader) {
-    const match = cookieHeader.match(/(?:^|;\s*)gremlin_token=([^;]+)/);
-    if (match?.[1]) return authSessionsRepo.validate(decodeURIComponent(match[1]));
-  }
-  return null;
-}
+import { requireAuth } from '../middleware/requireAuth';
 
 export const apiKeysRoutes = new Elysia({ prefix: '/api-keys' })
   .get('/', ({ headers, set }) => {
-    const user = getSessionUser(headers);
-    if (!user) {
-      set.status = 401;
-      return { error: 'Unauthorized: login ke Gremlin Dashboard diperlukan.' };
-    }
+    const user = requireAuth(headers as any, set);
+    if (!user) return { error: 'Unauthorized' };
     return {
       keys: apiKeysRepo.list(),
       availableScopes: DEFAULT_API_KEY_SCOPES,
@@ -30,11 +13,8 @@ export const apiKeysRoutes = new Elysia({ prefix: '/api-keys' })
   })
 
   .post('/', ({ headers, body, set }) => {
-    const user = getSessionUser(headers);
-    if (!user) {
-      set.status = 401;
-      return { error: 'Unauthorized: login ke Gremlin Dashboard diperlukan.' };
-    }
+    const user = requireAuth(headers as any, set);
+    if (!user) return { error: 'Unauthorized' };
 
     const { name, scopes } = (body as any) || {};
     if (!name || !String(name).trim()) {
@@ -56,19 +36,11 @@ export const apiKeysRoutes = new Elysia({ prefix: '/api-keys' })
   })
 
   .post('/:id/revoke', ({ headers, params, set }) => {
-    const user = getSessionUser(headers);
-    if (!user) {
-      set.status = 401;
-      return { error: 'Unauthorized' };
-    }
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     return { revoked: apiKeysRepo.revoke(params.id) };
   })
 
   .delete('/:id', ({ headers, params, set }) => {
-    const user = getSessionUser(headers);
-    if (!user) {
-      set.status = 401;
-      return { error: 'Unauthorized' };
-    }
+    if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
     return { deleted: apiKeysRepo.delete(params.id) };
   });

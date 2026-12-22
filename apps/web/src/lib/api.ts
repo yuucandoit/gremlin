@@ -12,10 +12,24 @@ import type {
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
+/** Get auth headers for write operations (POST/PUT/DELETE). */
+function authHeaders(): Record<string, string> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('gremlin_auth_token') : null;
+  return token
+    ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+    : { 'Content-Type': 'application/json' };
+}
+
+/** Get auth headers for read operations (GET). */
+function readHeaders(): Record<string, string> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('gremlin_auth_token') : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export async function createRun(payload: CreateRunRequest): Promise<Run> {
   const res = await fetch(`${API_BASE}/runs`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
 
@@ -33,7 +47,7 @@ export async function createManualSession(payload: {
 }): Promise<Run> {
   const res = await fetch(`${API_BASE}/manual`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
 
@@ -51,7 +65,7 @@ export async function performManualAction(
 ): Promise<ManualActionResult> {
   const res = await fetch(`${API_BASE}/manual/${runId}/actions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(action),
   });
 
@@ -64,7 +78,7 @@ export async function performManualAction(
 }
 
 export async function finishManualSession(runId: string): Promise<ManualSessionSummary> {
-  const res = await fetch(`${API_BASE}/manual/${runId}/finish`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/manual/${runId}/finish`, { method: 'POST', headers: authHeaders() });
   if (!res.ok) {
     const error = await res.json().catch(() => ({ error: 'Failed to finish manual session' }));
     throw new Error(error.error || 'Failed to finish manual session');
@@ -96,27 +110,27 @@ export async function getRunReport(id: string): Promise<RunReport> {
 }
 
 export async function cancelRun(id: string): Promise<void> {
-  await fetch(`${API_BASE}/runs/${id}/cancel`, { method: 'POST' });
+  await fetch(`${API_BASE}/runs/${id}/cancel`, { method: 'POST', headers: authHeaders() });
 }
 
 export async function deleteRun(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/runs/${id}`, { method: 'DELETE' });
+  const res = await fetch(`${API_BASE}/runs/${id}`, { method: 'DELETE', headers: authHeaders() });
   if (!res.ok) throw new Error('Failed to delete run');
 }
 
 export async function clearAllRuns(): Promise<{ count: number }> {
-  const res = await fetch(`${API_BASE}/runs`, { method: 'DELETE' });
+  const res = await fetch(`${API_BASE}/runs`, { method: 'DELETE', headers: authHeaders() });
   if (!res.ok) throw new Error('Failed to clear runs history');
   return res.json();
 }
 
 export async function pauseRun(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/runs/${id}/pause`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/runs/${id}/pause`, { method: 'POST', headers: authHeaders() });
   if (!res.ok) throw new Error('Failed to pause run');
 }
 
 export async function resumeRun(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/runs/${id}/resume`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/runs/${id}/resume`, { method: 'POST', headers: authHeaders() });
   if (!res.ok) throw new Error('Failed to resume run');
 }
 
@@ -126,7 +140,7 @@ export async function sendPlaygroundInput(
 ): Promise<any> {
   const res = await fetch(`${API_BASE}/runs/${id}/input`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(input),
   });
   if (!res.ok) {
@@ -143,7 +157,7 @@ export async function inspectPlaygroundElement(
 ): Promise<import('@gremlin/shared').InspectElementResult | null> {
   const res = await fetch(`${API_BASE}/runs/${id}/inspect`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify({ x, y }),
   });
   if (!res.ok) return null;
@@ -157,7 +171,7 @@ export async function submitPlaygroundGuidance(
 ): Promise<void> {
   const res = await fetch(`${API_BASE}/runs/${id}/instruct`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify({ instruction, targetSelector }),
   });
   if (!res.ok) throw new Error('Failed to submit guidance instruction');
@@ -174,14 +188,14 @@ export async function getScenarios(runId: string): Promise<{ scenarios: Scenario
 }
 
 export async function approvePlan(runId: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/runs/${runId}/approve`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/runs/${runId}/approve`, { method: 'POST', headers: authHeaders() });
   if (!res.ok) throw new Error('Failed to approve test plan');
 }
 
 export async function createScenario(runId: string, payload: any): Promise<Scenario> {
   const res = await fetch(`${API_BASE}/runs/${runId}/scenarios`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('Failed to create scenario');
@@ -191,7 +205,7 @@ export async function createScenario(runId: string, payload: any): Promise<Scena
 export async function updateScenario(runId: string, scenarioId: string, partial: any): Promise<Scenario> {
   const res = await fetch(`${API_BASE}/runs/${runId}/scenarios/${scenarioId}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(partial),
   });
   if (!res.ok) throw new Error('Failed to update scenario');
@@ -201,6 +215,7 @@ export async function updateScenario(runId: string, scenarioId: string, partial:
 export async function deleteScenario(runId: string, scenarioId: string): Promise<void> {
   const res = await fetch(`${API_BASE}/runs/${runId}/scenarios/${scenarioId}`, {
     method: 'DELETE',
+    headers: authHeaders(),
   });
   if (!res.ok) throw new Error('Failed to delete scenario');
 }
@@ -208,7 +223,7 @@ export async function deleteScenario(runId: string, scenarioId: string): Promise
 export async function reorderScenarios(runId: string, scenarioIds: string[]): Promise<Scenario[]> {
   const res = await fetch(`${API_BASE}/runs/${runId}/scenarios/reorder`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify({ scenarioIds }),
   });
   if (!res.ok) throw new Error('Failed to reorder scenarios');
@@ -222,7 +237,7 @@ export async function submitAuthLogin(
 ): Promise<{ success: boolean; message: string; redirectedUrl?: string }> {
   const res = await fetch(`${API_BASE}/runs/${runId}/auth-login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({ error: 'Gagal mengirim form login' }));
@@ -233,7 +248,7 @@ export async function submitAuthLogin(
 }
 
 export async function dismissAuthPrompt(runId: string): Promise<void> {
-  await fetch(`${API_BASE}/runs/${runId}/auth-dismiss`, { method: 'POST' });
+  await fetch(`${API_BASE}/runs/${runId}/auth-dismiss`, { method: 'POST', headers: authHeaders() });
 }
 
 export async function getAuthStatus(
@@ -251,7 +266,7 @@ export async function verifyRunSpec(
 ): Promise<any> {
   const res = await fetch(`${API_BASE}/runs/${runId}/verify`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify(options),
   });
   if (!res.ok) {
@@ -268,7 +283,7 @@ export async function minimizeRunScenario(
 ): Promise<any> {
   const res = await fetch(`${API_BASE}/runs/${runId}/minimize`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify({ scenarioId, ...options }),
   });
   if (!res.ok) {

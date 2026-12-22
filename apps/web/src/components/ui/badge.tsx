@@ -10,7 +10,7 @@ const badgeVariants: Record<NonNullable<BadgeProps['variant']>, string> = {
   secondary: 'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
   destructive: 'border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80',
   outline: 'text-foreground border-border',
-  success: 'border-emerald-500/30 bg-emerald-500/15 text-emerald-400',
+  success: 'border-gremlin-500/30 bg-gremlin-500/10 text-gremlin-400',
   warning: 'border-amber-500/30 bg-amber-500/15 text-amber-300',
 };
 

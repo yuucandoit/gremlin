@@ -143,11 +143,11 @@ export function ManualActionPanel({
             <Sparkles className="h-4 w-4 text-gremlin-400" />
             Manual Action Composer
           </h3>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-neutral-400">
             Susun satu step, lalu eksekusi langsung di Chromium. Setiap aksi otomatis dicatat sebagai langkah manual.
           </p>
         </div>
-        <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-[10px] text-slate-400">
+        <span className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-1 font-mono text-[10px] text-neutral-400">
           HUMAN INPUT
         </span>
       </div>
@@ -168,8 +168,8 @@ export function ManualActionPanel({
               }}
               className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[10px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                 isActive
-                  ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300'
-                  : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-white'
+                  ? 'border-gremlin-400 bg-gremlin-500/10 text-gremlin-300'
+                  : 'border-neutral-800 bg-neutral-900/60 text-neutral-400 hover:border-neutral-700 hover:text-white'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -182,9 +182,9 @@ export function ManualActionPanel({
       <form onSubmit={handleExecute} className="space-y-4">
         {supportsSelector && (
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between text-xs font-medium text-slate-300">
+            <label className="flex items-center justify-between text-xs font-medium text-neutral-300">
               <span>Target Selector</span>
-              <span className="text-[10px] font-normal text-slate-500">
+              <span className="text-[10px] font-normal text-neutral-500">
                 {actionType === 'click' || actionType === 'double_click'
                   ? 'Opsional — bisa langsung klik layar'
                   : 'Opsional — kosongkan untuk elemen yang sedang fokus'}
@@ -195,20 +195,20 @@ export function ManualActionPanel({
               value={selector}
               onChange={(event) => setSelector(event.target.value)}
               placeholder="#checkout-btn, input[name='email'], [data-testid='submit']"
-              className="w-full rounded-lg border border-border bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-400"
+              className="w-full rounded-lg border border-border bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-100 outline-none transition placeholder:text-neutral-600 focus:border-gremlin-400"
             />
           </div>
         )}
 
         {needsSelector && (
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-300">Target Selector</label>
+            <label className="text-xs font-medium text-neutral-300">Target Selector</label>
             <input
               type="text"
               value={selector}
               onChange={(event) => setSelector(event.target.value)}
               placeholder="#product-select, select[name='qty']"
-              className="w-full rounded-lg border border-border bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400"
+              className="w-full rounded-lg border border-border bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-100 outline-none transition placeholder:text-neutral-600 focus:border-cyan-400"
             />
           </div>
         )}
@@ -216,16 +216,16 @@ export function ManualActionPanel({
         {actionType === 'type' && (
           <div className="space-y-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Teks yang akan diinput</label>
+              <label className="text-xs font-medium text-neutral-300">Teks yang akan diinput</label>
               <textarea
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 rows={2}
                 placeholder="Contoh: admin@glitchmart.com"
-                className="w-full resize-y rounded-lg border border-border bg-slate-900 px-3 py-2 text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-amber-400"
+                className="w-full resize-y rounded-lg border border-border bg-neutral-900 px-3 py-2 text-xs text-neutral-100 outline-none transition placeholder:text-neutral-600 focus:border-amber-400"
               />
             </div>
-            <label className="flex items-center gap-2 text-xs text-slate-400">
+            <label className="flex items-center gap-2 text-xs text-neutral-400">
               <input
                 type="checkbox"
                 checked={clearFirst}
@@ -239,13 +239,13 @@ export function ManualActionPanel({
 
         {actionType === 'press_key' && (
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-300">Tombol Keyboard</label>
+            <label className="text-xs font-medium text-neutral-300">Tombol Keyboard</label>
             <input
               type="text"
               value={key}
               onChange={(event) => setKey(event.target.value)}
               placeholder="Enter, Tab, Escape, ArrowDown"
-              className="w-full rounded-lg border border-border bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-sky-400"
+              className="w-full rounded-lg border border-border bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-100 outline-none transition placeholder:text-neutral-600 focus:border-gremlin-500"
             />
             <div className="flex flex-wrap gap-1.5 pt-1">
               {['Enter', 'Tab', 'Escape', 'ArrowDown', 'ArrowUp', 'Backspace'].map((preset) => (
@@ -253,7 +253,7 @@ export function ManualActionPanel({
                   key={preset}
                   type="button"
                   onClick={() => setKey(preset)}
-                  className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-400 transition hover:border-sky-500/50 hover:text-sky-300"
+                  className="rounded border border-neutral-700 bg-neutral-900 px-2 py-0.5 font-mono text-[10px] text-neutral-400 transition hover:border-gremlin-500/50 hover:text-gremlin-300"
                 >
                   {preset}
                 </button>
@@ -264,20 +264,20 @@ export function ManualActionPanel({
 
         {actionType === 'select' && (
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-300">Nilai Opsi</label>
+            <label className="text-xs font-medium text-neutral-300">Nilai Opsi</label>
             <input
               type="text"
               value={value}
               onChange={(event) => setValue(event.target.value)}
               placeholder="value atau label opsi"
-              className="w-full rounded-lg border border-border bg-slate-900 px-3 py-2 text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400"
+              className="w-full rounded-lg border border-border bg-neutral-900 px-3 py-2 text-xs text-neutral-100 outline-none transition placeholder:text-neutral-600 focus:border-cyan-400"
             />
           </div>
         )}
 
         {actionType === 'scroll' && (
           <div className="space-y-2">
-            <label className="flex justify-between text-xs font-medium text-slate-300">
+            <label className="flex justify-between text-xs font-medium text-neutral-300">
               <span>Delta Scroll Y</span>
               <span className="font-mono text-indigo-300">{deltaY}px</span>
             </label>
@@ -285,30 +285,30 @@ export function ManualActionPanel({
               type="number"
               value={deltaY}
               onChange={(event) => setDeltaY(Number(event.target.value))}
-              className="w-full rounded-lg border border-border bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-indigo-400"
+              className="w-full rounded-lg border border-border bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-100 outline-none focus:border-indigo-400"
             />
-            <p className="text-[10px] text-slate-500">Positif = scroll ke bawah, negatif = scroll ke atas.</p>
+            <p className="text-[10px] text-neutral-500">Positif = scroll ke bawah, negatif = scroll ke atas.</p>
           </div>
         )}
 
         {actionType === 'navigate' && (
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-slate-300">URL Tujuan</label>
+            <label className="text-xs font-medium text-neutral-300">URL Tujuan</label>
             <input
               type="url"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
               placeholder="http://localhost:3002/cart"
-              className="w-full rounded-lg border border-border bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-400"
+              className="w-full rounded-lg border border-border bg-neutral-900 px-3 py-2 font-mono text-xs text-neutral-100 outline-none transition placeholder:text-neutral-600 focus:border-gremlin-400"
             />
           </div>
         )}
 
         {actionType === 'wait' && (
           <div className="space-y-2">
-            <label className="flex justify-between text-xs font-medium text-slate-300">
+            <label className="flex justify-between text-xs font-medium text-neutral-300">
               <span>Durasi Tunggu</span>
-              <span className="font-mono text-slate-300">{ms}ms</span>
+              <span className="font-mono text-neutral-300">{ms}ms</span>
             </label>
             <input
               type="range"
@@ -317,14 +317,14 @@ export function ManualActionPanel({
               step={100}
               value={ms}
               onChange={(event) => setMs(Number(event.target.value))}
-              className="w-full cursor-pointer accent-slate-400"
+              className="w-full cursor-pointer accent-neutral-400"
             />
           </div>
         )}
 
         {(actionType === 'click' || actionType === 'double_click') && (
-          <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-2.5 text-[11px] text-slate-400">
-            <Target className="mr-1 inline h-3.5 w-3.5 text-emerald-400" />
+          <div className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-2.5 text-[11px] text-neutral-400">
+            <Target className="mr-1 inline h-3.5 w-3.5 text-gremlin-400" />
             Kosongkan selector untuk mode klik koordinat: klik langsung pada layar Chromium di atas.
           </div>
         )}
@@ -337,11 +337,11 @@ export function ManualActionPanel({
         )}
 
         {result?.success && (
-          <div className="flex items-start gap-2 rounded-lg border border-emerald-900/70 bg-emerald-950/40 px-3 py-2 text-xs text-emerald-300">
+          <div className="flex items-start gap-2 rounded-lg border border-gremlin-900/70 bg-gremlin-950/40 px-3 py-2 text-xs text-gremlin-300">
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
             <div>
               <div className="font-semibold">Step #{result.step.stepNumber} berhasil dieksekusi live.</div>
-              <div className="mt-0.5 text-[11px] text-emerald-400/80">{result.step.thought}</div>
+              <div className="mt-0.5 text-[11px] text-gremlin-400/80">{result.step.thought}</div>
             </div>
           </div>
         )}
@@ -349,16 +349,16 @@ export function ManualActionPanel({
         <button
           type="submit"
           disabled={disabled || pending}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gremlin-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-gremlin-500/20 transition hover:bg-gremlin-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gremlin-500 px-4 py-3 text-sm font-bold text-neutral-950 shadow-lg shadow-gremlin-500/15 transition hover:bg-gremlin-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending ? (
             <>
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-950 border-t-transparent" />
               Mengeksekusi di Chromium...
             </>
           ) : (
             <>
-              <Play className="h-4 w-4 fill-slate-950" />
+              <Play className="h-4 w-4 fill-white" />
               Eksekusi Aksi Live
             </>
           )}

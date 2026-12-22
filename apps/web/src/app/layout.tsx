@@ -1,5 +1,6 @@
 import './globals.css';
 import { AuthGate } from '../components/AuthGate';
+import { themeInitScript } from '../components/ThemeToggle';
 
 export const metadata = {
   title: 'Gremlin — Autonomous AI QA & Chaos Testing Platform',
@@ -9,8 +10,12 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen flex flex-col bg-background text-foreground">
+    <html lang="id" className="dark" suppressHydrationWarning>
+      <head>
+        {/* Prevent flash of wrong theme */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-screen bg-background text-foreground">
         <AuthGate>{children}</AuthGate>
       </body>
     </html>

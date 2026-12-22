@@ -20,6 +20,8 @@ import { reportRoutes } from './routes/report';
 import { runsRoutes } from './routes/runs';
 import { verifyRoutes } from './routes/verify';
 import { ledgerRoutes } from './routes/ledger';
+import { scopeRoutes } from './routes/scopeRoutes';
+import { testRoutes } from './routes/testUtils';
 
 // 1. Initialize SQLite tables & default admin user
 runMigrations();
@@ -73,6 +75,8 @@ const app = new Elysia()
   .use(eventsRoutes)
   .use(reportRoutes)
   .use(ledgerRoutes)
+  .use(scopeRoutes)
+  .use(testRoutes)
   .listen(port);
 
 console.log(` Gremlin API running on http://localhost:${port}`);

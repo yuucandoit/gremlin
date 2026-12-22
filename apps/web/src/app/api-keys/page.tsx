@@ -190,7 +190,7 @@ resp = requests.post(
 print(resp.json())`;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6 p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
@@ -216,9 +216,9 @@ print(resp.json())`;
 
       {/* Newly Created API Key Reveal Banner */}
       {newlyCreatedKey && (
-        <Card className="border-emerald-500/50 bg-emerald-950/20">
+        <Card className="border-gremlin-500/40 bg-gremlin-950/20">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm text-emerald-400 flex items-center gap-2">
+            <CardTitle className="text-sm text-gremlin-400 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4" /> API Key Berhasil Dibuat — Salin Sekarang!
             </CardTitle>
             <CardDescription>
@@ -226,7 +226,7 @@ print(resp.json())`;
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-2">
-            <code className="flex-1 min-w-0 px-3 py-2 rounded-md bg-background border border-border font-mono text-xs text-emerald-300 break-all">
+            <code className="flex-1 min-w-0 px-3 py-2 rounded-md bg-background border border-border font-mono text-xs text-gremlin-300 break-all">
               {newlyCreatedKey}
             </code>
             <Button size="sm" onClick={() => handleCopyKey(newlyCreatedKey)}>
@@ -392,12 +392,12 @@ print(resp.json())`;
             </TabsList>
 
             <TabsContent value="curl">
-              <pre className="p-4 rounded-lg bg-background border border-border text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">
+              <pre className="p-4 rounded-lg bg-background border border-border text-xs font-mono text-gremlin-300 overflow-x-auto leading-relaxed">
                 <code>{curlSnippet}</code>
               </pre>
             </TabsContent>
             <TabsContent value="bot">
-              <pre className="p-4 rounded-lg bg-background border border-border text-xs font-mono text-sky-300 overflow-x-auto leading-relaxed">
+              <pre className="p-4 rounded-lg bg-background border border-border text-xs font-mono text-gremlin-300 overflow-x-auto leading-relaxed">
                 <code>{botSnippet}</code>
               </pre>
             </TabsContent>

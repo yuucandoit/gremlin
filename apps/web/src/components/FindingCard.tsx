@@ -58,45 +58,45 @@ export function FindingCard({ finding, lifecycle }: FindingCardProps) {
               >
                 {finding.severity}
               </span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium border border-slate-700">
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-neutral-800 text-neutral-300 font-medium border border-neutral-700">
                 {finding.category.toUpperCase()}
               </span>
               {lifecycle && (
                 <span
                   className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border ${
                     lifecycle === 'new'
-                      ? 'bg-sky-500/10 text-sky-300 border-sky-500/30'
+                      ? 'bg-gremlin-500/10 text-gremlin-300 border-gremlin-500/30'
                       : lifecycle === 'regressed'
                       ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
                       : lifecycle === 'fixed'
-                      ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                      : 'bg-slate-800 text-slate-400 border-slate-700'
+                      ? 'bg-gremlin-500/10 text-gremlin-300 border-gremlin-500/30'
+                      : 'bg-neutral-800 text-neutral-400 border-neutral-700'
                   }`}
                 >
                   {lifecycle.toUpperCase()}
                 </span>
               )}
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-neutral-400">
                 First detected at step {finding.firstDetectedStep}
               </span>
             </div>
-            <h4 className="font-semibold text-base text-slate-100">{finding.title}</h4>
+            <h4 className="font-semibold text-base text-neutral-100">{finding.title}</h4>
           </div>
         </div>
 
         <button
           onClick={() => setExpanded(!expanded)}
-          className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition flex-shrink-0"
+          className="p-1.5 rounded-lg bg-neutral-800/80 hover:bg-neutral-700 text-neutral-400 hover:text-white transition flex-shrink-0"
           aria-label={expanded ? 'Collapse' : 'Expand'}
         >
           {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
       </div>
 
-      <p className="mt-3 text-sm text-slate-300 leading-relaxed">{finding.description}</p>
+      <p className="mt-3 text-sm text-neutral-300 leading-relaxed">{finding.description}</p>
 
       {/* Suggested fix callout */}
-      <div className="mt-4 p-3.5 rounded-lg bg-slate-900/80 border border-slate-800/80 flex items-start gap-2.5 text-xs text-slate-300">
+      <div className="mt-4 p-3.5 rounded-lg bg-neutral-900/80 border border-neutral-800/80 flex items-start gap-2.5 text-xs text-neutral-300">
         <CheckCircle2 className="w-4 h-4 text-gremlin-400 flex-shrink-0 mt-0.5" />
         <div>
           <span className="font-semibold text-gremlin-400">Suggested Fix: </span>
@@ -106,7 +106,7 @@ export function FindingCard({ finding, lifecycle }: FindingCardProps) {
 
       {/* Visual Defect Annotation */}
       {finding.annotatedScreenshotPath && (
-        <div className="mt-4 p-3.5 rounded-xl bg-slate-950/90 border border-rose-900/40">
+        <div className="mt-4 p-3.5 rounded-xl bg-neutral-950/90 border border-rose-900/40">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-mono font-bold text-rose-400 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
@@ -116,12 +116,12 @@ export function FindingCard({ finding, lifecycle }: FindingCardProps) {
               href={getArtifactUrl(finding.runId, finding.annotatedScreenshotPath)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[10px] text-sky-400 hover:text-sky-300 font-mono underline"
+              className="text-[10px] text-gremlin-400 hover:text-gremlin-300 font-mono underline"
             >
               Open Full Vector Annotation ↗
             </a>
           </div>
-          <div className="relative rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
+          <div className="relative rounded-lg overflow-hidden border border-neutral-800 bg-neutral-900">
             <img
               src={getArtifactUrl(finding.runId, finding.annotatedScreenshotPath)}
               alt={`Defect annotation for ${finding.title}`}
@@ -133,11 +133,11 @@ export function FindingCard({ finding, lifecycle }: FindingCardProps) {
 
       {/* Expandable reproduction steps */}
       {expanded && (
-        <div className="mt-4 pt-4 border-t border-slate-800">
-          <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+        <div className="mt-4 pt-4 border-t border-neutral-800">
+          <h5 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
             Reproduction Steps
           </h5>
-          <ol className="space-y-1.5 text-xs text-slate-300 font-mono bg-slate-950/60 p-3 rounded-lg border border-slate-800/60">
+          <ol className="space-y-1.5 text-xs text-neutral-300 font-mono bg-neutral-950/60 p-3 rounded-lg border border-neutral-800/60">
             {finding.reproductionSteps.map((step, idx) => (
               <li key={idx} className="leading-relaxed">
                 {step}
@@ -147,10 +147,10 @@ export function FindingCard({ finding, lifecycle }: FindingCardProps) {
 
           {finding.evidence && Object.keys(finding.evidence).length > 0 && (
             <div className="mt-3">
-              <h5 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+              <h5 className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-1">
                 Telemetry Evidence
               </h5>
-              <pre className="text-xs text-slate-400 font-mono bg-slate-950/80 p-2.5 rounded border border-slate-800/80 overflow-x-auto">
+              <pre className="text-xs text-neutral-400 font-mono bg-neutral-950/80 p-2.5 rounded border border-neutral-800/80 overflow-x-auto">
                 {JSON.stringify(finding.evidence, null, 2)}
               </pre>
             </div>

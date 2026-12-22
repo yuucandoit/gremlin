@@ -2,6 +2,7 @@ import type { FindingLedgerStatus } from '@gremlin/shared';
 import { Elysia, t } from 'elysia';
 import { runsRepo } from '../db/repo/runs';
 import { getProjectKey, regressionLedger } from '../report/ledger';
+import { requireAuth } from '../middleware/requireAuth';
 
 const VALID_STATUSES: FindingLedgerStatus[] = [
   'open',
@@ -21,7 +22,8 @@ export const ledgerRoutes = new Elysia()
 
   .patch(
     '/ledger/:fingerprint',
-    ({ params: { fingerprint }, body, set }) => {
+    ({ headers, params: { fingerprint }, body, set }) => {
+      if (!requireAuth(headers as any, set)) return { error: 'Unauthorized' };
       const status = (body as any)?.status as FindingLedgerStatus | undefined;
       if (!status || !VALID_STATUSES.includes(status)) {
         set.status = 400;

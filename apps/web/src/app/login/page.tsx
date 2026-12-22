@@ -44,23 +44,23 @@ export default function LoginPage() {
       {/* Left Pane: Editorial Minimalist + Live CLI Beam */}
       <LoginAgentPreview />
 
-      {/* Right Pane: Clean shadcn/ui Login & Register Form */}
+      {/* Right Pane: Clean Login & Register Form */}
       <div className="flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md space-y-6">
           {/* Mobile Brand Header */}
           <div className="md:hidden text-center space-y-2">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl border border-border bg-card text-2xl shadow">
-              
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl border border-gremlin-500/20 bg-gremlin-500/5 text-2xl shadow">
+              👹
             </div>
             <div className="flex items-center justify-center gap-2">
               <h1 className="text-2xl font-bold tracking-tight text-foreground">GREMLIN</h1>
-              <Badge variant="secondary" className="font-mono text-[10px] uppercase">
+              <Badge variant="secondary" className="font-mono text-[10px] uppercase bg-gremlin-950/50 text-gremlin-400 border-gremlin-500/20">
                 QA Studio
               </Badge>
             </div>
           </div>
 
-          <Card>
+          <Card className="border-neutral-800">
             <CardHeader className="pb-4">
               <CardTitle className="text-lg">
                 {mode === 'login' ? 'Masuk ke Gremlin' : 'Buat Akun Baru'}
@@ -87,7 +87,7 @@ export default function LoginPage() {
                 <TabsContent value="login" className="pt-2">
                   <form onSubmit={handleSubmit} className="space-y-4">
                     {error && (
-                      <div className="p-3 rounded-md bg-destructive/20 border border-destructive/50 text-rose-300 text-xs">
+                      <div className="p-3 rounded-md bg-gremlin-500/10 border border-gremlin-500/30 text-gremlin-300 text-xs">
                         {error}
                       </div>
                     )}
@@ -128,7 +128,7 @@ export default function LoginPage() {
                       </div>
                     </div>
 
-                    <Button type="submit" className="w-full" disabled={loading}>
+                    <Button type="submit" className="w-full bg-gremlin-600 hover:bg-gremlin-500 text-white" disabled={loading}>
                       {loading ? 'Memverifikasi...' : 'Masuk'}
                       <ArrowRight className="w-4 h-4" />
                     </Button>
@@ -140,7 +140,7 @@ export default function LoginPage() {
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 text-xs gap-1"
+                          className="h-7 text-xs gap-1 hover:bg-gremlin-500/10 hover:text-gremlin-400"
                           onClick={() => {
                             setEmail('admin@gremlin.local');
                             setPassword('gremlin123');
@@ -156,7 +156,7 @@ export default function LoginPage() {
                 <TabsContent value="register" className="pt-2">
                   <form onSubmit={handleSubmit} className="space-y-4">
                     {error && (
-                      <div className="p-3 rounded-md bg-destructive/20 border border-destructive/50 text-rose-300 text-xs">
+                      <div className="p-3 rounded-md bg-gremlin-500/10 border border-gremlin-500/30 text-gremlin-300 text-xs">
                         {error}
                       </div>
                     )}
@@ -216,7 +216,7 @@ export default function LoginPage() {
                       </div>
                     </div>
 
-                    <Button type="submit" className="w-full" disabled={loading}>
+                    <Button type="submit" className="w-full bg-gremlin-600 hover:bg-gremlin-500 text-white" disabled={loading}>
                       {loading ? 'Mendaftarkan...' : 'Buat Akun & Masuk'}
                       <ArrowRight className="w-4 h-4" />
                     </Button>
