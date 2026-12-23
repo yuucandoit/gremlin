@@ -3,10 +3,13 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { type AuthUser, getCurrentUser, logoutGremlin } from '../lib/authApi';
+import { useI18n } from '../lib/i18n';
+import { LanguageToggle } from './LanguageToggle';
 import { Sidebar } from './Sidebar';
 import { ThemeToggle } from './ThemeToggle';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -45,7 +48,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground text-sm">
         <div className="flex items-center gap-2.5">
           <div className="w-4 h-4 border-2 border-gremlin-500 border-t-transparent rounded-full animate-spin" />
-          <span>Memeriksa sesi Gremlin...</span>
+          <span>{t('common.checkingSession')}</span>
         </div>
       </div>
     );
@@ -59,18 +62,18 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   // Page title mapping
   const getPageTitle = () => {
-    if (pathname === '/') return 'New Test';
-    if (pathname.startsWith('/studio')) return 'Chatbot QA Studio';
-    if (pathname.startsWith('/manual')) return 'Manual Builder';
-    if (pathname === '/dashboard') return 'Dashboard';
-    if (pathname === '/scope') return 'Scope & Authorization';
-    if (pathname === '/discovery') return 'Discovery & Map';
-    if (pathname === '/test-cases') return 'Test Cases';
-    if (pathname === '/bugs') return 'Bug Tracker';
-    if (pathname.startsWith('/runs')) return 'Runs';
-    if (pathname.startsWith('/projects')) return 'Projects';
-    if (pathname === '/reports') return 'Reports & KPI';
-    if (pathname === '/api-keys') return 'Open API';
+    if (pathname === '/') return t('nav.newTest');
+    if (pathname.startsWith('/studio')) return t('nav.studio');
+    if (pathname.startsWith('/manual')) return t('nav.manual');
+    if (pathname === '/dashboard') return t('nav.dashboard');
+    if (pathname === '/scope') return t('nav.scope');
+    if (pathname === '/discovery') return t('nav.discovery');
+    if (pathname === '/test-cases') return t('nav.testCases');
+    if (pathname === '/bugs') return t('nav.bugs');
+    if (pathname.startsWith('/runs')) return t('nav.runs');
+    if (pathname.startsWith('/projects')) return t('nav.projects');
+    if (pathname === '/reports') return t('nav.reports');
+    if (pathname === '/api-keys') return t('nav.openApi');
     return 'Gremlin';
   };
 
@@ -87,8 +90,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             <span className="text-xs text-neutral-500 font-mono">Gremlin QA Studio</span>
           </div>
           <div className="flex items-center gap-2">
+            <LanguageToggle />
             <ThemeToggle />
-            <span className="chip chip-pass text-[10px]">● Online</span>
+            <span className="chip chip-pass text-[10px]">● {t('common.online')}</span>
           </div>
         </header>
 

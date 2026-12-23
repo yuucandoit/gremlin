@@ -14,10 +14,12 @@ import {
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { API_BASE, createManualSession } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 type NewTestMode = 'ai' | 'manual';
 
 export default function HomePage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [mode, setMode] = useState<NewTestMode>('ai');
   const [url, setUrl] = useState('http://localhost:3002');
@@ -34,11 +36,11 @@ export default function HomePage() {
     e.preventDefault();
     setError(null);
     if (!url.trim()) {
-      setError('Target URL wajib diisi.');
+      setError(t('newTest.errUrl'));
       return;
     }
     if (!prompt.trim()) {
-      setError('Prompt pengujian wajib diisi.');
+      setError(t('newTest.errPrompt'));
       return;
     }
 
@@ -95,13 +97,17 @@ export default function HomePage() {
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-gremlin-500/30 bg-gremlin-500/10 px-3 py-1 text-xs text-gremlin-400">
             <span className="w-1.5 h-1.5 rounded-full bg-gremlin-500" />
-            AI Analisa &amp; Generate Script • Zero-AI Replay
+            {t('newTest.badge')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
-            Mulai Pengujian Baru
+            {t('newTest.title')}
           </h1>
           <p className="text-sm text-muted-foreground max-w-lg mx-auto">
-            Pilih mode <strong className="text-foreground">AI</strong> untuk analisa otomatis &amp; generate script Playwright, atau <strong className="text-foreground">Manual</strong> untuk input aksi langkah demi langkah.
+            {t('newTest.subtitlePrefix')}
+            <strong className="text-foreground">{t('newTest.subtitleAi')}</strong>
+            {t('newTest.subtitleMid')}
+            <strong className="text-foreground">{t('newTest.subtitleManual')}</strong>
+            {t('newTest.subtitleSuffix')}
           </p>
         </div>
 
@@ -122,7 +128,7 @@ export default function HomePage() {
               }`}
             >
               <Bot className={`w-4 h-4 ${mode === 'ai' ? 'text-gremlin-500' : ''}`} />
-              AI Mode
+              {t('newTest.aiTab')}
             </button>
             <button
               type="button"
@@ -137,7 +143,7 @@ export default function HomePage() {
               }`}
             >
               <MousePointerClick className={`w-4 h-4 ${mode === 'manual' ? 'text-gremlin-500' : ''}`} />
-              Manual Mode
+              {t('newTest.manualTab')}
             </button>
           </div>
 
@@ -150,7 +156,7 @@ export default function HomePage() {
           {mode === 'ai' ? (
             <form onSubmit={handleAiSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-muted-foreground">Target URL</label>
+                <label className="block text-xs font-medium text-muted-foreground">{t('newTest.targetUrl')}</label>
                 <input
                   type="url"
                   value={url}
@@ -163,22 +169,22 @@ export default function HomePage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-medium text-muted-foreground">
-                    Prompt Pengujian
+                    {t('newTest.promptLabel')}
                   </label>
                   <span className="text-[11px] text-muted-foreground">
-                    Sertakan email/password di prompt jika perlu login
+                    {t('newTest.promptHint')}
                   </span>
                 </div>
                 <textarea
                   rows={4}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="Contoh: Analisa semua fitur di web ini, login pakai user@mail.com / rahasia123, lalu buat test case & script E2E untuk CRUD project."
+                  placeholder={t('newTest.promptPlaceholder')}
                   className="w-full rounded-md border border-surface-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-gremlin-500/60 focus:outline-none resize-none"
                 />
               </div>
 
-              <ViewportPicker value={viewport} onChange={setViewport} />
+              <ViewportPicker value={viewport} onChange={setViewport} label={t('newTest.viewportLabel')} />
 
               <button
                 type="submit"
@@ -188,12 +194,12 @@ export default function HomePage() {
                 {startingAi ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Membuat Task &amp; Membuka Studio...
+                    {t('newTest.aiSubmitting')}
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    Kirim &amp; Analisa ke Chatbot Studio
+                    {t('newTest.aiSubmit')}
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -201,10 +207,10 @@ export default function HomePage() {
             </form>
           ) : (
             <form onSubmit={handleManualSubmit} className="space-y-4">
-              <ViewportPicker value={viewport} onChange={setViewport} label="Pilih Platform / Viewport" />
+              <ViewportPicker value={viewport} onChange={setViewport} label={t('newTest.platformLabel')} />
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-muted-foreground">Target URL</label>
+                <label className="block text-xs font-medium text-muted-foreground">{t('newTest.targetUrl')}</label>
                 <input
                   type="url"
                   value={url}
@@ -222,12 +228,12 @@ export default function HomePage() {
                 {startingManual ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Menyiapkan Live Chromium...
+                    {t('newTest.manualSubmitting')}
                   </>
                 ) : (
                   <>
                     <MousePointerClick className="w-4 h-4" />
-                    Mulai Manual Test
+                    {t('newTest.manualSubmit')}
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}

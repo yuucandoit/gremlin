@@ -34,8 +34,10 @@ import { useRunEvents } from '../../../lib/useRunEvents';
 import { ManualLiveView } from '../../../components/ManualLiveView';
 import { ManualActionPanel } from '../../../components/ManualActionPanel';
 import { StepTimeline } from '../../../components/StepTimeline';
+import { useI18n } from '../../../lib/i18n';
 
 export default function ManualSessionPage({ params }: { params: Promise<{ id: string }> }) {
+  const { t } = useI18n();
   const resolved = use(params);
   const runId = resolved.id;
 
@@ -187,7 +189,7 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
               ) : (
                 <Square className="h-3.5 w-3.5 fill-current" />
               )}
-              {finishing ? 'Menyusun Hasil...' : 'Selesaikan & Buat Hasil'}
+              {finishing ? t('manual.finishingBtn') : t('manual.finishBtn')}
             </button>
           )}
 
@@ -196,7 +198,7 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
               href={`/runs/${runId}`}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-raised border border-surface-border text-foreground text-xs font-semibold hover:bg-surface-hover transition"
             >
-              <ExternalLink className="h-3.5 w-3.5" /> Full Report
+              <ExternalLink className="h-3.5 w-3.5" /> {t('manual.fullReport')}
             </Link>
           )}
         </div>
@@ -216,9 +218,9 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
             <div>
               <div className="mb-1 flex items-center gap-2">
                 <span className="chip chip-pass text-[10px]">
-                  <CheckCircle2 className="h-3 w-3" /> Hasil Sesi Manual
+                  <CheckCircle2 className="h-3 w-3" /> {t('manual.resultBadge')}
                 </span>
-                <span className="font-mono text-xs text-muted-foreground">{steps.length} langkah terekam</span>
+                <span className="font-mono text-xs text-muted-foreground">{steps.length} {t('manual.stepsRecorded')}</span>
               </div>
               <h2 className="flex flex-wrap items-center gap-2 text-xl font-extrabold text-foreground">
                 {findings.length > 0 ? (
@@ -264,7 +266,7 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
                 className="inline-flex items-center gap-2 rounded-lg bg-gremlin-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-gremlin-500/15 transition hover:bg-gremlin-500 disabled:opacity-50"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? 'Tersalin!' : 'Salin Playwright Spec'}
+                {copied ? t('common.copied') : t('manual.copySpec')}
               </button>
               <button
                 type="button"
@@ -364,10 +366,10 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
             <div className="stat-card !p-5 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-gremlin-400" />
-                Sesi manual sudah ditutup. Browser Chromium telah dimatikan dan hasil telah disimpan.
+                {t('manual.closedNotice')}
               </div>
               <Link href={`/runs/${runId}`} className="flex items-center gap-1.5 font-semibold text-gremlin-400 hover:text-gremlin-300">
-                Buka laporan lengkap <ExternalLink className="h-3.5 w-3.5" />
+                {t('manual.openFullReport')} <ExternalLink className="h-3.5 w-3.5" />
               </Link>
             </div>
           )}
@@ -379,7 +381,7 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
             <div className="mb-4 flex items-center justify-between border-b border-surface-border pb-3">
               <div className="flex items-center gap-2">
                 <ListTree className="h-4 w-4 text-gremlin-400" />
-                <h3 className="text-sm font-bold text-foreground">Hasil & Rekaman</h3>
+                <h3 className="text-sm font-bold text-foreground">{t('manual.resultsAndRec')}</h3>
               </div>
               <span className="chip chip-muted text-[10px] font-mono">{steps.length} steps</span>
             </div>
@@ -444,7 +446,7 @@ export default function ManualSessionPage({ params }: { params: Promise<{ id: st
             {isQueued && (
               <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-500">
                 <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
-                Chromium sedang menyala...
+                {t('manual.startingChromium')}
               </div>
             )}
 

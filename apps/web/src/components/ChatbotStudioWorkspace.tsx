@@ -40,6 +40,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { API_BASE } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 export interface StudioScriptFile {
   id: string;
@@ -134,6 +135,7 @@ export function ChatbotStudioWorkspace({
   autoStart = false,
   onBackToPrompt,
 }: ChatbotStudioWorkspaceProps) {
+  const { t } = useI18n();
   const [url, setUrl] = useState(initialSession?.url || initialUrl);
   const [viewport, setViewport] = useState<ViewportMode>(initialSession?.viewport || initialViewport);
 
@@ -1050,13 +1052,13 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
               className="inline-flex items-center gap-1.5 rounded-md border border-surface-border bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Prompt Baru
+              {t('studio.newPrompt')}
             </button>
           )}
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-gremlin-500 shrink-0" />
             <span className="text-sm font-semibold tracking-tight truncate">
-              Chatbot QA Studio
+              {t('studio.title')}
             </span>
             <span className="hidden sm:inline-flex items-center rounded border border-surface-border bg-surface-raised px-2 py-0.5 font-mono text-[11px] text-muted-foreground truncate max-w-[260px]">
               {url}
@@ -1073,7 +1075,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
               className="inline-flex items-center gap-1.5 rounded-md border border-gremlin-500/40 bg-gremlin-500/10 px-2.5 py-1.5 text-xs font-medium text-gremlin-400 hover:bg-gremlin-500/20"
             >
               <Maximize2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Live Fullscreen</span>
+              <span className="hidden sm:inline">{t('studio.liveFullscreen')}</span>
             </button>
           )}
           <button
@@ -1082,16 +1084,16 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
             className="inline-flex items-center gap-1.5 rounded-md border border-surface-border bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <History className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Riwayat</span>
+            <span className="hidden sm:inline">{t('studio.history')}</span>
           </button>
 
           {showHistory && (
             <div className="absolute right-0 top-full mt-2 w-80 rounded-lg border border-surface-border bg-surface-card shadow-2xl p-2 z-30 max-h-80 overflow-y-auto space-y-1">
               <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Riwayat Chatbot QA Studio
+                {t('studio.historyTitle')}
               </div>
               {historyList.length === 0 ? (
-                <div className="px-2 py-3 text-xs text-muted-foreground">Belum ada riwayat sesi Studio.</div>
+                <div className="px-2 py-3 text-xs text-muted-foreground">{t('studio.historyEmpty')}</div>
               ) : (
                 historyList.map((item) => (
                   <Link
@@ -1145,7 +1147,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
               className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
-              Stop Run
+              {t('studio.stopRun')}
             </button>
           ) : (
             <button
@@ -1155,7 +1157,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
               className="inline-flex items-center gap-1.5 rounded-md bg-gremlin-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gremlin-500 disabled:opacity-40"
             >
               <PlayCircle className="w-3.5 h-3.5" />
-              Run All ({scripts.length})
+              {t('studio.runAll')} ({scripts.length})
             </button>
           )}
         </div>
@@ -1167,7 +1169,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
         <aside className="col-span-12 lg:col-span-3 border-b lg:border-b-0 lg:border-r border-surface-border bg-surface-card flex flex-col">
           <div className="flex items-center justify-between px-3 py-2 border-b border-surface-border">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Explorer
+              {t('studio.explorer')}
             </span>
             <button
               type="button"
@@ -1176,7 +1178,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
               className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-muted-foreground hover:bg-surface-raised hover:text-foreground"
             >
               <FilePlus2 className="w-3.5 h-3.5" />
-              Baru
+              {t('studio.newFile')}
             </button>
           </div>
 
@@ -1264,12 +1266,12 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
           <div className="flex items-center justify-between px-3.5 py-2 border-b border-surface-border bg-surface-card">
             <div className="flex items-center gap-2">
               <Bot className="w-4 h-4 text-gremlin-500" />
-              <span className="text-xs font-semibold">AI QA Analyst &amp; Chat</span>
+              <span className="text-xs font-semibold">{t('studio.chatHeader')}</span>
             </div>
             {generating && (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-gremlin-400">
                 <Loader2 className="w-3 h-3 animate-spin" />
-                Menganalisa...
+                {t('studio.analyzing')}
               </span>
             )}
           </div>
@@ -1294,8 +1296,8 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                   <Loader2 className="w-3 h-3 animate-spin shrink-0" />
                   <span className="truncate">
                     {genStage === 'codegen'
-                      ? 'Scan selesai — AI sedang menyusun script .spec.ts'
-                      : 'AI sedang inspect browser'}
+                      ? t('studio.writingScripts')
+                      : t('studio.inspectingBrowser')}
                   </span>
                   <span className="font-mono text-[10px] text-muted-foreground shrink-0">
                     {genElapsedSec}s
@@ -1306,11 +1308,11 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
               <button
                 type="button"
                 onClick={() => setLiveModalOpen(true)}
-                title="Perbesar Live Analysis"
+                title={t('studio.enlarge')}
                 className="inline-flex items-center gap-1 rounded border border-surface-border bg-surface-raised px-2 py-1 text-[11px] text-foreground hover:bg-surface-hover shrink-0"
               >
                 <Maximize2 className="w-3 h-3 text-gremlin-400" />
-                Perbesar
+                {t('studio.enlarge')}
               </button>
             </div>
           )}
@@ -1396,7 +1398,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
             {showTagMenu && scripts.length > 0 && (
               <div className="absolute bottom-full left-3 right-3 mb-1.5 rounded-md border border-surface-border bg-surface-raised shadow-xl p-1.5 z-20 max-h-44 overflow-y-auto">
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tag file agar AI fokus &amp; hemat token
+                  {t('studio.tagHint')}
                 </div>
                 {scripts.map((s) => (
                   <button
@@ -1423,7 +1425,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                 className="inline-flex items-center gap-1 rounded border border-surface-border bg-surface-raised px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
               >
                 <AtSign className="w-3 h-3 text-gremlin-400" />
-                Tag File
+                {t('studio.tagFile')}
               </button>
               {taggedFilenames.map((fn) => (
                 <span
@@ -1443,7 +1445,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
               ))}
               {taggedFilenames.length === 0 && activeScript && (
                 <span className="text-[11px] text-muted-foreground">
-                  Default konteks: <span className="font-mono text-foreground">@{activeScript.filename}</span>
+                  {t('studio.defaultContext')} <span className="font-mono text-foreground">@{activeScript.filename}</span>
                 </span>
               )}
             </div>
@@ -1459,7 +1461,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                     handleSendRevision();
                   }
                 }}
-                placeholder="Minta revisi ke AI (ketik @ untuk tag file)... mis: tambahin validasi form kosong"
+                placeholder={t('studio.chatPlaceholder')}
                 className="flex-1 resize-none rounded-md border border-surface-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-gremlin-500/60 focus:outline-none"
               />
               <button
@@ -1486,7 +1488,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                 }`}
               >
                 <Code2 className="w-3.5 h-3.5" />
-                Code Editor
+                {t('studio.codeEditor')}
               </button>
               <button
                 type="button"
@@ -1496,7 +1498,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                 }`}
               >
                 <Terminal className="w-3.5 h-3.5" />
-                Live Run
+                {t('studio.liveRun')}
                 {runStatus === 'running' && (
                   <span className="w-1.5 h-1.5 rounded-full bg-gremlin-500 animate-pulse" />
                 )}
@@ -1538,7 +1540,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                     className="inline-flex items-center gap-1 rounded border border-surface-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-hover disabled:opacity-40"
                   >
                     <Play className="w-3 h-3 text-gremlin-500" />
-                    Run File
+                    {t('studio.runFile')}
                   </button>
                 </>
               )}
@@ -1551,7 +1553,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
               {/* Active file info bar */}
               <div className="flex items-center justify-between px-3.5 py-1.5 border-b border-surface-border text-[11px] font-mono text-muted-foreground">
                 <span>{activeScript?.filename || 'No file selected'}</span>
-                <span>{lineCount} lines</span>
+                <span>{lineCount} {t('studio.lines')}</span>
               </div>
 
               {/* Inline AI Suggestion Card */}
@@ -1605,14 +1607,14 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
               <div className="rounded-md border border-surface-border bg-surface-card p-2.5 space-y-2">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-semibold text-muted-foreground uppercase tracking-wider">
-                    Eksekusi File (Zero-AI)
+                    {t('studio.execQueueTitle')}
                   </span>
                   <span className="font-mono text-gremlin-400">
                     {runStatus === 'running' && activeRunningFilename
                       ? `Running: ${activeRunningFilename}`
                       : runStatus === 'completed'
-                        ? 'Selesai'
-                        : 'Siap'}
+                        ? t('studio.statusDone')
+                        : t('studio.statusReady')}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -1706,7 +1708,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                       href={`/runs/${runSessionId}`}
                       className="inline-flex items-center gap-1 text-xs font-medium text-gremlin-400 hover:underline"
                     >
-                      Lihat di Runs <ExternalLink className="w-3 h-3" />
+                      {t('studio.viewInRuns')} <ExternalLink className="w-3 h-3" />
                     </Link>
                   </div>
 
@@ -1745,7 +1747,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                         className="ml-auto inline-flex items-center gap-1 rounded bg-red-500/15 border border-red-500/30 px-2.5 py-1 text-xs font-medium text-red-300 hover:bg-red-500/25"
                       >
                         <Wrench className="w-3.5 h-3.5" />
-                        Perbaiki via Chat (@file)
+                        {t('studio.fixViaChat')}
                       </button>
                     )}
                   </div>
@@ -1803,10 +1805,10 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                 />
                 <span className="text-sm font-semibold truncate">
                   {generating
-                    ? 'Live Analysis — AI Inspecting Browser'
+                    ? t('studio.modalAnalysisTitle')
                     : runStatus === 'running'
-                      ? `Live Zero-AI Run — ${activeRunningFilename || 'Playwright'}`
-                      : 'Live Chromium Preview'}
+                      ? `${t('studio.modalRunTitle')} — ${activeRunningFilename || 'Playwright'}`
+                      : t('studio.modalPreviewTitle')}
                 </span>
                 <span className="rounded border border-surface-border bg-surface-raised px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
                   {viewport}
@@ -1830,7 +1832,7 @@ test('Custom E2E Test #${nextIdx}', async ({ page }) => {
                   className="inline-flex items-center gap-1 rounded-md border border-surface-border bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface-hover"
                 >
                   <X className="w-4 h-4" />
-                  Tutup (Esc)
+                  {t('studio.modalClose')}
                 </button>
               </div>
             </div>

@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AuthUser } from '../lib/authApi';
+import { type TranslationKey, useI18n } from '../lib/i18n';
 
 interface SidebarProps {
   user: AuthUser;
@@ -30,7 +31,7 @@ interface SidebarProps {
 
 interface NavItem {
   href: string;
-  label: string;
+  labelKey: TranslationKey;
   icon: React.ReactNode;
   badge?: string;
   badgeColor?: string;
@@ -38,81 +39,81 @@ interface NavItem {
 }
 
 interface NavSection {
-  title: string;
+  titleKey: TranslationKey;
   items: NavItem[];
 }
 
 const navSections: NavSection[] = [
   {
-    title: 'Overview',
+    titleKey: 'nav.section.overview',
     items: [
       {
         href: '/dashboard',
-        label: 'Dashboard',
+        labelKey: 'nav.dashboard',
         icon: <LayoutDashboard className="w-4 h-4" />,
       },
       {
         href: '/',
-        label: 'New Test',
+        labelKey: 'nav.newTest',
         icon: <PlusCircle className="w-4 h-4" />,
       },
     ],
   },
   {
-    title: 'Governance',
+    titleKey: 'nav.section.governance',
     items: [
       {
         href: '/scope',
-        label: 'Scope & Izin',
+        labelKey: 'nav.scope',
         icon: <Shield className="w-4 h-4" />,
         badge: '✓',
         badgeColor: 'bg-emerald-500/15 text-emerald-400',
       },
       {
         href: '/discovery',
-        label: 'Discovery & Map',
+        labelKey: 'nav.discovery',
         icon: <Compass className="w-4 h-4" />,
       },
     ],
   },
   {
-    title: 'Testing',
+    titleKey: 'nav.section.testing',
     items: [
       {
         href: '/test-cases',
-        label: 'Test Cases',
+        labelKey: 'nav.testCases',
         icon: <CheckSquare className="w-4 h-4" />,
       },
       {
         href: '/bugs',
-        label: 'Bug Tracker',
+        labelKey: 'nav.bugs',
         icon: <Bug className="w-4 h-4" />,
       },
       {
         href: '/runs',
-        label: 'Runs',
+        labelKey: 'nav.runs',
         icon: <Clock className="w-4 h-4" />,
         matchPrefix: true,
       },
       {
         href: '/projects',
-        label: 'Projects',
+        labelKey: 'nav.projects',
         icon: <FolderKanban className="w-4 h-4" />,
         matchPrefix: true,
       },
     ],
   },
   {
-    title: 'Intelligence',
+    titleKey: 'nav.section.intelligence',
     items: [
       {
         href: '/reports',
-        label: 'Reports & KPI',
+        labelKey: 'nav.reports',
         icon: <BarChart3 className="w-4 h-4" />,
       },
       {
         href: '/api-keys',
-        label: 'Open API',
+        labelKey: 'nav.openApi',
         icon: <KeyRound className="w-4 h-4" />,
       },
     ],
@@ -120,6 +121,7 @@ const navSections: NavSection[] = [
 ];
 
 export function Sidebar({ user, onLogout }: SidebarProps) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -159,8 +161,8 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
       <div className="flex flex-col">
         {/* Brand */}
         <div className="px-4 py-4 flex items-center gap-3 border-b border-surface-border">
-          <Link href="/dashboard" className="w-8 h-8 rounded-lg bg-gremlin-600 flex items-center justify-center text-white text-base shrink-0">
-            👹
+          <Link href="/dashboard" className="w-8 h-8 rounded-lg overflow-hidden border border-surface-border bg-black flex items-center justify-center shrink-0">
+            <img src="/gremlin-logo.jpg" alt="Gremlin Logo" className="w-full h-full object-cover" />
           </Link>
           {(!collapsed || isMobile) && (
             <>
@@ -201,10 +203,10 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
         {/* Nav Items */}
         <nav className="p-3 flex flex-col gap-0.5">
           {navSections.map((section) => (
-            <div key={section.title}>
+            <div key={section.titleKey}>
               {(!collapsed || isMobile) && (
                 <div className="text-[10px] font-semibold text-neutral-600 uppercase tracking-wider px-3 py-2 mt-2 first:mt-0">
-                  {section.title}
+                  {t(section.titleKey)}
                 </div>
               )}
               {section.items.map((item) => (
@@ -212,10 +214,10 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
                   key={item.href}
                   href={item.href}
                   className={`sidebar-item ${isActive(item) ? 'active' : ''}`}
-                  title={collapsed && !isMobile ? item.label : undefined}
+                  title={collapsed && !isMobile ? t(item.labelKey) : undefined}
                 >
                   {item.icon}
-                  {(!collapsed || isMobile) && <span className="sidebar-label">{item.label}</span>}
+                  {(!collapsed || isMobile) && <span className="sidebar-label">{t(item.labelKey)}</span>}
                   {(!collapsed || isMobile) && item.badge && (
                     <span className={`sidebar-label badge ${item.badgeColor || 'bg-surface-hover text-neutral-400'}`}>
                       {item.badge}
@@ -235,7 +237,7 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
               className="sidebar-item mt-2 text-neutral-500"
             >
               <ExternalLink className="w-4 h-4" />
-              <span className="sidebar-label">Demo App</span>
+              <span className="sidebar-label">{t('nav.demoApp')}</span>
             </a>
           )}
         </nav>

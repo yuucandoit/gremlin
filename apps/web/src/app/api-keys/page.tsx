@@ -21,6 +21,7 @@ import { Label } from '../../components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs';
 import { API_BASE } from '../../lib/api';
 import { getStoredToken } from '../../lib/authApi';
+import { useI18n } from '../../lib/i18n';
 
 interface ApiKeyItem {
   id: string;
@@ -42,6 +43,7 @@ const ALL_SCOPES = [
 ];
 
 export default function ApiKeysPage() {
+  const { lang, t } = useI18n();
   const [keys, setKeys] = useState<ApiKeyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [keyName, setKeyName] = useState('');
@@ -194,10 +196,10 @@ print(resp.json())`;
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <KeyRound className="w-5 h-5" /> Open API &amp; API Keys
+            <KeyRound className="w-5 h-5" /> {t('apiKeys.title')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Generate API Key agar Telegram Bot, AI Agent eksternal, atau CI/CD dapat men-generate &amp; menjalankan pengujian Gremlin secara otomatis.
+            {t('apiKeys.subtitle')}
           </p>
         </div>
 
@@ -219,10 +221,13 @@ print(resp.json())`;
         <Card className="border-gremlin-500/40 bg-gremlin-950/20">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm text-gremlin-400 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4" /> API Key Berhasil Dibuat — Salin Sekarang!
+              <ShieldCheck className="w-4 h-4" />{' '}
+              {lang === 'en' ? 'API Key Created — Copy Now!' : 'API Key Berhasil Dibuat — Salin Sekarang!'}
             </CardTitle>
             <CardDescription>
-              Demi keamanan, key asli hanya ditampilkan satu kali ini saja (di database disimpan dalam bentuk hash SHA-256).
+              {lang === 'en'
+                ? 'For security, the raw key is only shown once (stored as a SHA-256 hash in SQLite).'
+                : 'Demi keamanan, key asli hanya ditampilkan satu kali ini saja (di database disimpan dalam bentuk hash SHA-256).'}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-2">

@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 import { ChatbotStudioWorkspace, type StudioSessionData } from '../../../components/ChatbotStudioWorkspace';
 import { API_BASE } from '../../../lib/api';
+import { useI18n } from '../../../lib/i18n';
 
 export default function StudioSessionPage({ params }: { params: Promise<{ id: string }> }) {
+  const { t } = useI18n();
   const { id } = use(params);
   const [session, setSession] = useState<StudioSessionData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,7 @@ export default function StudioSessionPage({ params }: { params: Promise<{ id: st
     return (
       <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center bg-background text-muted-foreground text-xs gap-2">
         <Loader2 className="w-4 h-4 animate-spin text-gremlin-500" />
-        Memuat sesi Studio...
+        {t('studio.loadingSession')}
       </div>
     );
   }
@@ -57,12 +59,12 @@ export default function StudioSessionPage({ params }: { params: Promise<{ id: st
   if (notFound || !session) {
     return (
       <div className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center bg-background text-foreground gap-3 p-6">
-        <p className="text-sm text-muted-foreground">Sesi Studio tidak ditemukan.</p>
+        <p className="text-sm text-muted-foreground">{t('studio.notFound')}</p>
         <Link
           href="/"
           className="rounded-md bg-gremlin-600 px-4 py-2 text-xs font-semibold text-white hover:bg-gremlin-500"
         >
-          Kembali ke New Test
+          {t('studio.backToNewTest')}
         </Link>
       </div>
     );

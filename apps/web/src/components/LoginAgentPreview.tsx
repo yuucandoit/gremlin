@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useI18n } from '../lib/i18n';
 import { Badge } from './ui/badge';
 
 interface CliDemo {
@@ -30,6 +31,7 @@ const CLI_DEMOS: CliDemo[] = [
 ];
 
 export function LoginAgentPreview() {
+  const { t } = useI18n();
   const [demoIdx, setDemoIdx] = useState(0);
   const [typedLen, setTypedLen] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -115,7 +117,11 @@ export function LoginAgentPreview() {
       {/* Top Brand */}
       <div className="relative z-10 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="text-lg">👹</span>
+          <img
+            src="/gremlin-logo.jpg"
+            alt="Gremlin Logo"
+            className="w-7 h-7 rounded-md object-cover border border-gremlin-500/30 bg-black"
+          />
           <span className="font-semibold tracking-tight text-foreground text-base">GREMLIN</span>
           <Badge variant="outline" className="font-mono text-[10px] uppercase text-gremlin-400 border-gremlin-500/30">
             QA Studio
@@ -128,16 +134,19 @@ export function LoginAgentPreview() {
       <div className="relative z-10 my-auto space-y-8 max-w-lg">
         <div className="space-y-3">
           <p className="text-xs font-mono uppercase tracking-[0.2em] text-gremlin-500/70">
-            Autonomous QA Engineering
+            {t('login.heroEyebrow')}
           </p>
           <h2 className="text-4xl font-semibold tracking-tight text-foreground leading-[1.12]">
-            Ship faster.
+            {t('login.heroTitle1')}
             <br />
-            <span className="text-muted-foreground">Let Gremlin <span className="text-gremlin-500">break</span> it first.</span>
+            <span className="text-muted-foreground">
+              {t('login.heroTitle2')}
+              <span className="text-gremlin-500">{t('login.heroTitleHighlight')}</span>
+              {t('login.heroTitle3')}
+            </span>
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed pt-1">
-            Tulis satu prompt untuk menghasilkan skenario E2E, chaos testing, bukti video, dan
-            script Playwright yang siap dipasang di CI/CD.
+            {t('login.heroDesc')}
           </p>
         </div>
 

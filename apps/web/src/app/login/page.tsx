@@ -3,7 +3,9 @@
 import { ArrowRight, KeyRound, Lock, Mail, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { LanguageToggle } from '../../components/LanguageToggle';
 import { LoginAgentPreview } from '../../components/LoginAgentPreview';
+import { useI18n } from '../../lib/i18n';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
@@ -13,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/ta
 import { loginGremlin, registerGremlin } from '../../lib/authApi';
 
 export default function LoginPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [name, setName] = useState('');
@@ -45,12 +48,15 @@ export default function LoginPage() {
       <LoginAgentPreview />
 
       {/* Right Pane: Clean Login & Register Form */}
-      <div className="flex items-center justify-center p-6 sm:p-10">
+      <div className="relative flex items-center justify-center p-6 sm:p-10">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
+          <LanguageToggle />
+        </div>
         <div className="w-full max-w-md space-y-6">
           {/* Mobile Brand Header */}
           <div className="md:hidden text-center space-y-2">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl border border-gremlin-500/20 bg-gremlin-500/5 text-2xl shadow">
-              👹
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl overflow-hidden border border-gremlin-500/30 bg-black shadow">
+              <img src="/gremlin-logo.jpg" alt="Gremlin Logo" className="w-full h-full object-cover" />
             </div>
             <div className="flex items-center justify-center gap-2">
               <h1 className="text-2xl font-bold tracking-tight text-foreground">GREMLIN</h1>
@@ -63,12 +69,10 @@ export default function LoginPage() {
           <Card className="border-neutral-800">
             <CardHeader className="pb-4">
               <CardTitle className="text-lg">
-                {mode === 'login' ? 'Masuk ke Gremlin' : 'Buat Akun Baru'}
+                {mode === 'login' ? t('login.title') : t('login.registerTitle')}
               </CardTitle>
               <CardDescription>
-                {mode === 'login'
-                  ? 'Gunakan email dan password akun Gremlin Anda.'
-                  : 'Daftar akun tim QA untuk mulai mengelola pengujian.'}
+                {mode === 'login' ? t('login.subtitle') : t('login.registerSubtitle')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -80,8 +84,8 @@ export default function LoginPage() {
                 }}
               >
                 <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="login">Sign In</TabsTrigger>
-                  <TabsTrigger value="register">Register</TabsTrigger>
+                  <TabsTrigger value="login">{t('login.tabLogin')}</TabsTrigger>
+                  <TabsTrigger value="register">{t('login.tabRegister')}</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="login" className="pt-2">
@@ -129,7 +133,7 @@ export default function LoginPage() {
                     </div>
 
                     <Button type="submit" className="w-full bg-gremlin-600 hover:bg-gremlin-500 text-white" disabled={loading}>
-                      {loading ? 'Memverifikasi...' : 'Masuk'}
+                      {loading ? t('login.submitting') : t('login.submitLogin')}
                       <ArrowRight className="w-4 h-4" />
                     </Button>
 

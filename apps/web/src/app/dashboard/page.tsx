@@ -15,6 +15,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { listRuns } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
 import { getKpiReport, type KpiReport } from '../../lib/scopeApi';
 import type { Run } from '@gremlin/shared';
 
@@ -129,6 +130,7 @@ function computeGates(kpi: KpiReport | null, runs: Run[]) {
 
 /* ───── Dashboard Page ───── */
 export default function DashboardPage() {
+  const { lang } = useI18n();
   const [runs, setRuns] = useState<Run[]>([]);
   const [kpi, setKpi] = useState<KpiReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -189,7 +191,7 @@ export default function DashboardPage() {
       {/* KPI Metrics — real data from API */}
       <section>
         <h2 className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">
-          KPI Metrik · SOP §15
+          {lang === 'en' ? 'KPI Metrics · SOP §15' : 'KPI Metrik · SOP §15'}
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <KpiCard

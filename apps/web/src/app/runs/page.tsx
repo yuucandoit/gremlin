@@ -4,9 +4,11 @@ import type { Run } from '@gremlin/shared';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { clearAllRuns, deleteRun, listRuns } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
 import { ArrowUpRight, CheckCircle2, Clock, Play, RefreshCw, Trash2, XCircle } from 'lucide-react';
 
 export default function RunsHistoryPage() {
+  const { lang, t } = useI18n();
   const [runs, setRuns] = useState<Run[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -99,9 +101,9 @@ export default function RunsHistoryPage() {
     <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Exploratory Runs History</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('runs.title')}</h1>
           <p className="text-xs text-muted-foreground mt-1">
-            Browse all past and active AI testing sessions.
+            {t('runs.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -112,30 +114,30 @@ export default function RunsHistoryPage() {
               className="px-3 py-2 rounded-lg bg-gremlin-950/40 border border-gremlin-900/60 hover:bg-gremlin-900/60 text-gremlin-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>{clearing ? 'Clearing...' : 'Clear All'}</span>
+              <span>{clearing ? (lang === 'en' ? 'Clearing...' : 'Menghapus...') : (lang === 'en' ? 'Clear All' : 'Hapus Semua')}</span>
             </button>
           )}
           <button
             onClick={fetchRuns}
             className="px-3 py-2 rounded-lg bg-card border border-border hover:bg-secondary text-muted-foreground hover:text-foreground text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> {t('common.refresh')}
           </button>
         </div>
       </div>
 
       {runs.length === 0 && !loading ? (
         <div className="p-12 text-center bg-card border border-border rounded-2xl">
-          <span className="text-4xl">👹</span>
-          <h3 className="mt-4 font-semibold text-foreground">No test runs recorded yet</h3>
+          <img src="/gremlin-logo.jpg" alt="Gremlin" className="w-12 h-12 rounded-xl object-cover border border-surface-border mx-auto" />
+          <h3 className="mt-4 font-semibold text-foreground">{t('runs.empty')}</h3>
           <p className="text-xs text-muted-foreground mt-1 mb-6">
-            Launch your first autonomous session to hunt bugs.
+            {lang === 'en' ? 'Launch your first autonomous session to hunt bugs.' : 'Mulai sesi pengujian pertamamu sekarang.'}
           </p>
           <Link
             href="/"
             className="px-4 py-2 rounded-lg bg-gremlin-600 hover:bg-gremlin-500 text-white font-bold text-xs inline-flex items-center gap-1.5 transition"
           >
-            <Play className="w-3.5 h-3.5 fill-white" /> Start First Run
+            <Play className="w-3.5 h-3.5 fill-white" /> {t('runs.newTest')}
           </Link>
         </div>
       ) : (
