@@ -95,6 +95,19 @@ interface RepoAuditDetail {
   createdAt: string;
 }
 
+const RULE_SHORT_LABELS: Record<string, string> = {
+  SECRET_AWS_KEY: 'AWS Access Key',
+  SECRET_TOKEN_LITERAL: 'API / Private Token',
+  SECRET_HARDCODED_CREDENTIAL: 'Hardcoded Credentials',
+  SQL_INJECTION_RISK: 'SQL Injection',
+  COMMAND_INJECTION_RISK: 'Command / Eval',
+  XSS_UNSAFE_HTML: 'Unsafe HTML / XSS',
+  CORS_WILDCARD: 'CORS Wildcard',
+  WEAK_CRYPTO_MD5_SHA1: 'Weak Crypto',
+  PATH_TRAVERSAL_RISK: 'Path Traversal',
+  SSRF_RISK: 'SSRF',
+};
+
 function methodBadgeClass(method: string): string {
   switch (method.toUpperCase()) {
     case 'GET':
@@ -542,8 +555,8 @@ export default function RepoAuditDetailPage({ params }: { params: Promise<{ id: 
                     : 'border-red-500/30 bg-red-500/10 text-red-300'
                 }`}
               >
-                <span className="truncate font-mono text-[10px]" title={chk.title}>
-                  {chk.ruleId}
+                <span className="truncate text-[11px] font-medium" title={chk.title}>
+                  {RULE_SHORT_LABELS[chk.ruleId] || chk.ruleId}
                 </span>
                 {chk.status === 'PASS' ? (
                   <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-400 shrink-0">

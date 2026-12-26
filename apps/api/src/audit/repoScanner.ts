@@ -110,9 +110,9 @@ export const STATIC_RULES: StaticRule[] = [
     title: 'Potential Command / Code Injection (`eval` / `exec`)',
     severity: 'CRITICAL',
     category: 'owasp',
-    pattern: /\b(shell_exec|passthru|eval)\s*\(|child_process.*\bexec\s*\(/,
+    pattern: /(?<![.\w])(?:shell_exec|passthru|eval)\s*\(|child_process.*\bexec\s*\(/,
     explanation: 'Eksekusi perintah shell atau `eval()` berisiko Remote Code Execution (RCE) bila menerima input user.',
-    defaultFix: 'Gunakan `execFile` dengan argumen array (tanpa shell interpolation) dan hindari `eval()`.',
+    defaultFix: 'Gunakan `execFile` / `subprocess.run([...], shell=False)` dengan argumen array dan hindari `eval()`.',
   },
   {
     ruleId: 'XSS_UNSAFE_HTML',

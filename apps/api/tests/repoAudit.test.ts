@@ -127,4 +127,37 @@ describe('Repo Security & Code Audit', () => {
     // 10 LOW -> capped at -10 penalty (score 90)
     expect(computeSecurityScore(Array.from({ length: 10 }, (_, i) => mk('LOW', i)))).toBe(90);
   });
+
+  it('does not flag PyTorch self._model.eval() as COMMAND_INJECTION_RISK', async () => {
+    const tmpRepo = `/tmp/gremlin-pytorch-repo-${Date.now()}`;
+    mkdirSync(`${tmpRepo}/services/worker-ai/nlp`, { recursive: true });
+    writeFileSync(`${tmpRepo}/services/worker-ai/requirements.txt`, `torch\ntransformers\n`);
+    writeFileSync(
+      `${tmpRepo}/services/worker-ai/nlp/embedder.py`,
+      `class Embedder:\n    def load(self):\n        self._model.eval()\n`
+    );
+
+    try {
+      const project = projectsRepo.create({
+        name: `PyTorch Test ${Date.now()}`,
+        baseUrl: 'http://localhost:8000',
+      });
+      const auditId = `audit-pytorch-${Date.now()}`;
+      repoAuditsRepo.create({
+        id: auditId,
+        projectId: project.id,
+        projectName: project.name,
+        repoUrl: tmpRepo,
+        branch: 'main',
+        auditScope: 'full',
+      });
+
+      await runRepoAuditJob({ auditId, repoUrl: tmpRepo, branch: 'main', auditScope: 'full' });
+      const completed = repoAuditsRepo.getById(auditId)!;
+      expect(completed.findings.some((f) => f.ruleId === 'COMMAND_INJECTION_RISK')).toBe(false);
+      expect(completed.securityScore).toBe(100);
+    } finally {
+      rmSync(tmpRepo, { recursive: true, force: true });
+    }
+  });
 });
