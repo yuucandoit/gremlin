@@ -11,6 +11,7 @@ import {
   CheckSquare,
   Bug,
   Clock,
+  FolderGit2,
   FolderKanban,
   BarChart3,
   KeyRound,
@@ -101,6 +102,12 @@ const navSections: NavSection[] = [
         icon: <FolderKanban className="w-4 h-4" />,
         matchPrefix: true,
       },
+      {
+        href: '/repo-audit',
+        labelKey: 'nav.repoAudit',
+        icon: <FolderGit2 className="w-4 h-4" />,
+        matchPrefix: true,
+      },
     ],
   },
   {
@@ -158,7 +165,7 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
 
   const sidebarContent = (isMobile: boolean) => (
     <>
-      <div className="flex flex-col">
+      <div className="flex flex-col flex-1 min-h-0">
         {/* Brand */}
         <div className="px-4 py-4 flex items-center gap-3 border-b border-surface-border">
           <Link href="/dashboard" className="w-8 h-8 rounded-lg overflow-hidden border border-surface-border bg-black flex items-center justify-center shrink-0">
@@ -201,7 +208,7 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
         </div>
 
         {/* Nav Items */}
-        <nav className="p-3 flex flex-col gap-0.5">
+        <nav className="p-3 flex-1 overflow-y-auto flex flex-col gap-0.5">
           {navSections.map((section) => (
             <div key={section.titleKey}>
               {(!collapsed || isMobile) && (
@@ -244,7 +251,7 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
       </div>
 
       {/* User Footer */}
-      <div className="sidebar-footer px-4 py-3 border-t border-surface-border flex items-center gap-3">
+      <div className="sidebar-footer shrink-0 px-4 py-3 border-t border-surface-border flex items-center gap-3">
         <div className="w-8 h-8 rounded-full bg-gremlin-900/60 border border-gremlin-800/50 flex items-center justify-center text-gremlin-400 text-xs font-bold shrink-0">
           {user.email?.charAt(0).toUpperCase() || 'U'}
         </div>
@@ -273,7 +280,7 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
       <aside
         className={`${
           collapsed ? 'w-[60px]' : 'w-[240px]'
-        } shrink-0 min-h-screen bg-surface-card border-r border-surface-border hidden md:flex flex-col justify-between transition-all duration-200`}
+        } shrink-0 h-screen sticky top-0 overflow-hidden bg-surface-card border-r border-surface-border hidden md:flex flex-col transition-all duration-200`}
       >
         {sidebarContent(false)}
       </aside>

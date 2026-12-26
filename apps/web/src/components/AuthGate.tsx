@@ -72,16 +72,17 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     if (pathname === '/bugs') return t('nav.bugs');
     if (pathname.startsWith('/runs')) return t('nav.runs');
     if (pathname.startsWith('/projects')) return t('nav.projects');
+    if (pathname.startsWith('/repo-audit')) return t('nav.repoAudit');
     if (pathname === '/reports') return t('nav.reports');
     if (pathname === '/api-keys') return t('nav.openApi');
     return 'Gremlin';
   };
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex h-screen overflow-hidden">
       <Sidebar user={user} onLogout={handleLogout} />
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Top Bar */}
         <header className="h-14 shrink-0 bg-surface-card border-b border-surface-border px-4 md:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0 pl-10 md:pl-0">

@@ -80,6 +80,48 @@ export function runMigrations(): void {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS repo_audits (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      project_name TEXT NOT NULL,
+      repo_url TEXT NOT NULL,
+      branch TEXT NOT NULL DEFAULT 'main',
+      audit_scope TEXT NOT NULL DEFAULT 'full',
+      status TEXT NOT NULL DEFAULT 'running',
+      tech_stack_json TEXT NOT NULL DEFAULT '[]',
+      structure_json TEXT NOT NULL DEFAULT '{}',
+      findings_json TEXT NOT NULL DEFAULT '[]',
+      summary TEXT,
+      security_score INTEGER NOT NULL DEFAULT 100,
+      files_scanned INTEGER NOT NULL DEFAULT 0,
+      total_files INTEGER NOT NULL DEFAULT 0,
+      ai_verified INTEGER NOT NULL DEFAULT 0,
+      dismissed_json TEXT NOT NULL DEFAULT '[]',
+      advisories_json TEXT NOT NULL DEFAULT '[]',
+      checks_summary_json TEXT NOT NULL DEFAULT '[]',
+      error TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
+
+  try {
+    db.exec(`ALTER TABLE repo_audits ADD COLUMN total_files INTEGER NOT NULL DEFAULT 0;`);
+  } catch {}
+  try {
+    db.exec(`ALTER TABLE repo_audits ADD COLUMN ai_verified INTEGER NOT NULL DEFAULT 0;`);
+  } catch {}
+  try {
+    db.exec(`ALTER TABLE repo_audits ADD COLUMN dismissed_json TEXT NOT NULL DEFAULT '[]';`);
+  } catch {}
+  try {
+    db.exec(`ALTER TABLE repo_audits ADD COLUMN advisories_json TEXT NOT NULL DEFAULT '[]';`);
+  } catch {}
+  try {
+    db.exec(`ALTER TABLE repo_audits ADD COLUMN checks_summary_json TEXT NOT NULL DEFAULT '[]';`);
+  } catch {}
 }
 
 // Auto-run when executed directly

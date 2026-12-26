@@ -16,6 +16,7 @@ import { openApiRoutes } from './routes/openApi';
 import { usersRepo } from './db/repo/users';
 import { manualRoutes } from './routes/manual';
 import { projectsRoutes } from './routes/projects';
+import { repoAuditRoutes } from './routes/repoAudit';
 import { reportRoutes } from './routes/report';
 import { runsRoutes } from './routes/runs';
 import { verifyRoutes } from './routes/verify';
@@ -71,6 +72,7 @@ const app = new Elysia()
   .use(openApiRoutes)
   .use(runsRoutes)
   .use(projectsRoutes)
+  .use(repoAuditRoutes)
   .use(verifyRoutes)
   .use(manualRoutes)
   .use(eventsRoutes)
